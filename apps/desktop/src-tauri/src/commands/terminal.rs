@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use harbor_app::Launch;
+use harbor_app::{ports::Git, Launch, NewSession};
 use harbor_domain::SessionId;
 use harbor_pty::{locate, Event, Spawn, TerminalId};
 use serde::Serialize;
@@ -41,6 +41,52 @@ pub fn resume_session(
         .find(&project, &SessionId(id))
         .map_err(|e| e.to_string())?;
     let launch = Launch::resume(&session);
+    let program =
+        locate(&launch.program).map_or(launch.program, |p| p.to_string_lossy().into_owned());
+    let spawn = Spawn {
+        program,
+        args: launch.args,
+        cwd: launch.cwd.map(Into::into),
+        cols,
+        rows,
+    };
+    start(&state, spawn, events)
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewSessionForm {
+    cwd: String,
+    model: Option<String>,
+    prompt: Option<String>,
+    add_dirs: Vec<String>,
+    worktree_branch: Option<String>,
+}
+
+#[tauri::command]
+pub fn start_session(
+    state: State<'_, AppState>,
+    form: NewSessionForm,
+    cols: u16,
+    rows: u16,
+    events: Channel<TerminalEvent>,
+) -> Result<u64, String> {
+    let mut folder = PathBuf::from(&form.cwd);
+    if !folder.is_dir() {
+        return Err(format!("{} is not a folder", form.cwd));
+    }
+    if let Some(branch) = form.worktree_branch.filter(|b| !b.trim().is_empty()) {
+        folder = state
+            .git
+            .add_worktree(&folder, branch.trim())
+            .map_err(|e| e.to_string())?;
+    }
+    let launch = Launch::start(NewSession {
+        cwd: folder.to_string_lossy().into_owned(),
+        model: form.model,
+        prompt: form.prompt,
+        add_dirs: form.add_dirs,
+    });
     let program =
         locate(&launch.program).map_or(launch.program, |p| p.to_string_lossy().into_owned());
     let spawn = Spawn {

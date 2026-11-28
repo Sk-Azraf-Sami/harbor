@@ -1,6 +1,8 @@
 import type { Session } from '@harbor/bindings';
 import { Channel, invoke } from '@tauri-apps/api/core';
 
+import type { NewSessionForm } from '../../features/new-session/form';
+
 type TerminalEvent = { kind: 'output'; bytes: number[] } | { kind: 'exit' };
 
 export interface TerminalHandle {
@@ -40,6 +42,11 @@ export const resumeSession =
   (session: Pick<Session, 'project' | 'id'>): TerminalStarter =>
   (size, handlers) =>
     start('resume_session', { project: session.project, id: session.id, ...size }, `$ claude --resume ${session.id}`, handlers);
+
+export const startSession =
+  (form: NewSessionForm): TerminalStarter =>
+  (size, handlers) =>
+    start('start_session', { form, ...size }, `$ cd ${form.cwd}\r\n$ claude`, handlers);
 
 export const openShell =
   (cwd: string | null): TerminalStarter =>

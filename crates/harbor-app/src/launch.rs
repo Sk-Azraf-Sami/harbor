@@ -8,7 +8,38 @@ pub struct Launch {
     pub cwd: Option<String>,
 }
 
+/// What the user chose in the New session dialog.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NewSession {
+    pub cwd: String,
+    pub model: Option<String>,
+    pub prompt: Option<String>,
+    pub add_dirs: Vec<String>,
+}
+
 impl Launch {
+    pub fn start(new: NewSession) -> Self {
+        let mut args = Vec::new();
+        if let Some(model) = new.model.filter(|m| !m.trim().is_empty()) {
+            args.extend(["--model".to_string(), model]);
+        }
+        for dir in new.add_dirs.into_iter().filter(|d| !d.trim().is_empty()) {
+            args.extend(["--add-dir".to_string(), dir]);
+        }
+        if let Some(prompt) = new.prompt.filter(|p| !p.trim().is_empty()) {
+            // A prompt that starts with a dash would be read as a flag, so only then is `--` put before it.
+            if prompt.starts_with('-') {
+                args.push("--".to_string());
+            }
+            args.push(prompt);
+        }
+        Self {
+            program: "claude".into(),
+            args,
+            cwd: Some(new.cwd),
+        }
+    }
+
     /// Claude Code looks sessions up by the folder it is started in, so the session's own folder is required.
     pub fn resume(session: &Session) -> Self {
         Self {
@@ -24,6 +55,42 @@ mod tests {
     use harbor_domain::{SessionDetails, SessionId};
 
     use super::*;
+
+    #[test]
+    fn start_builds_flags_in_a_fixed_order_and_skips_blanks() {
+        let launch = Launch::start(NewSession {
+            cwd: "/home/me/app".into(),
+            model: Some("opus".into()),
+            prompt: Some("--help me fix this".into()),
+            add_dirs: vec!["../shared".into(), "  ".into()],
+        });
+        assert_eq!(
+            launch.args,
+            [
+                "--model",
+                "opus",
+                "--add-dir",
+                "../shared",
+                "--",
+                "--help me fix this"
+            ]
+        );
+        assert_eq!(launch.cwd.as_deref(), Some("/home/me/app"));
+
+        let plain = Launch::start(NewSession {
+            cwd: "/x".into(),
+            prompt: Some("fix the bug".into()),
+            ..Default::default()
+        });
+        assert_eq!(plain.args, ["fix the bug"]);
+
+        let bare = Launch::start(NewSession {
+            cwd: "/x".into(),
+            model: Some(String::new()),
+            ..Default::default()
+        });
+        assert!(bare.args.is_empty());
+    }
 
     #[test]
     fn resume_runs_claude_in_the_session_folder() {

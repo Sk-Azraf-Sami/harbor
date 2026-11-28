@@ -5,6 +5,8 @@
   import GitPanel from '../features/details/GitPanel.svelte';
   import UsagePanel from '../features/details/UsagePanel.svelte';
   import UsagePage from '../features/usage/UsagePage.svelte';
+  import NewSessionDialog from '../features/new-session/NewSessionDialog.svelte';
+  import { repositories } from '../features/sessions/views';
   import DiffView from '../features/preview/DiffView.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
@@ -14,9 +16,9 @@
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
   import { listSessions, setPinned } from '../lib/api/sessions';
-  import { openShell as shellStarter, resumeSession } from '../lib/api/terminal';
+  import { openShell as shellStarter, resumeSession, startSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
-  import { closeTab, endSession, openPage, openSession, resume, tabs } from '../lib/stores/tabs.svelte';
+  import { closeTab, endSession, openLaunch, openPage, openSession, resume, tabs } from '../lib/stores/tabs.svelte';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
   import Toolbar from './Toolbar.svelte';
@@ -24,6 +26,7 @@
   let sessions = $state<Session[]>([]);
   let error = $state('');
   let view = $state<View>({ kind: 'all' });
+  let creating = $state(false);
   let preview = $state<{ sessionId: string; file: string } | null>(null);
 
   const byId = $derived(new Map(sessions.map((s) => [s.id, s])));
@@ -68,6 +71,7 @@
       {view}
       onview={(next) => (view = next)}
       onusage={() => openPage('usage')}
+      onnew={() => (creating = true)}
       usageOpen={activeTab?.kind === 'page' && activeTab.page === 'usage'}
     />
   {/if}
@@ -107,7 +111,11 @@
         <!-- Terminals stay mounted while their tab is in the background, so the programs keep running. -->
         {#each tabs.items as tab (tab.key)}
           {@const active = tab.key === tabs.active}
-          {#if tab.kind === 'shell'}
+          {#if tab.kind === 'launch'}
+            <div class="term" hidden={!active}>
+              <Terminal start={startSession(tab.form)} {active} onexit={() => closeTab(tab.key)} />
+            </div>
+          {:else if tab.kind === 'shell'}
             <div class="term" hidden={!active}>
               <Terminal start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
             </div>
@@ -170,6 +178,18 @@
       {/if}
     </div>
   </main>
+
+  {#if creating}
+    <NewSessionDialog
+      folders={repositories(sessions).map((r) => r.cwd)}
+      initialFolder={selected?.cwd ?? null}
+      oncreate={(form) => {
+        creating = false;
+        openLaunch(form);
+      }}
+      onclose={() => (creating = false)}
+    />
+  {/if}
 </div>
 
 <style>

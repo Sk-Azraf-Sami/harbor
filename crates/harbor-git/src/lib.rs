@@ -2,7 +2,7 @@ mod diff;
 mod porcelain;
 
 use std::{
-    path::{Component, Path},
+    path::{Component, Path, PathBuf},
     process::Command,
 };
 
@@ -75,6 +75,45 @@ impl Git for CliGit {
         };
         Ok(parse_diff(&String::from_utf8_lossy(&text)))
     }
+
+    fn add_worktree(&self, repository: &Path, branch: &str) -> Result<PathBuf, AppError> {
+        let valid = Command::new("git")
+            .args(["check-ref-format", "--branch", branch])
+            .output();
+        if branch.starts_with('-') || !valid.is_ok_and(|o| o.status.success()) {
+            return Err(AppError::Git(format!(
+                "“{branch}” is not a valid branch name"
+            )));
+        }
+        let name = repository
+            .file_name()
+            .ok_or(AppError::InvalidReference)?
+            .to_string_lossy();
+        let slug: String = branch
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+            .collect();
+        let folder = repository.with_file_name(format!("{name}-{slug}"));
+        if folder.exists() {
+            return Err(AppError::Git(format!(
+                "{} already exists",
+                folder.display()
+            )));
+        }
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(repository)
+            .args(["worktree", "add", "-b", branch])
+            .arg(&folder)
+            .output()
+            .map_err(|e| AppError::Git(e.to_string()))?;
+        if !output.status.success() {
+            return Err(AppError::Git(
+                String::from_utf8_lossy(&output.stderr).trim().to_string(),
+            ));
+        }
+        Ok(folder)
+    }
 }
 
 #[cfg(test)]
@@ -135,6 +174,31 @@ mod tests {
 
         assert_eq!((changed.added, changed.removed), (1, 1));
         assert_eq!((fresh.added, fresh.removed), (1, 0));
+    }
+
+    #[test]
+    fn adds_a_worktree_beside_the_repository() {
+        let base = std::env::temp_dir().join(format!("harbor-git-wt-{}", std::process::id()));
+        let repo = base.join("app");
+        fs::create_dir_all(&repo).unwrap();
+        git(&repo, &["init", "-q", "-b", "trunk"]);
+        git(&repo, &["config", "user.email", "t@example.com"]);
+        git(&repo, &["config", "user.name", "t"]);
+        fs::write(repo.join("a.txt"), "one").unwrap();
+        git(&repo, &["add", "a.txt"]);
+        git(&repo, &["commit", "-q", "-m", "first"]);
+
+        let made = CliGit.add_worktree(&repo, "feat/new-task");
+        let again = CliGit.add_worktree(&repo, "feat/new-task");
+        let bad = CliGit.add_worktree(&repo, "--force");
+        let has_file = made
+            .as_ref()
+            .is_ok_and(|folder| folder.join("a.txt").is_file());
+        fs::remove_dir_all(&base).unwrap();
+
+        assert_eq!(made.unwrap(), base.join("app-feat-new-task"));
+        assert!(has_file);
+        assert!(again.is_err() && bad.is_err());
     }
 
     #[test]

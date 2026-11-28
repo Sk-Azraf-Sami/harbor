@@ -9,16 +9,20 @@
     onview: (view: View) => void;
     onusage: () => void;
     usageOpen: boolean;
+    onnew: () => void;
   }
 
-  let { sessions, view, onview, onusage, usageOpen }: Props = $props();
+  let { sessions, view, onview, onusage, usageOpen, onnew }: Props = $props();
 
   const repos = $derived(repositories(sessions));
   const pinned = $derived(sessions.filter((s) => s.pinned).length);
 </script>
 
 <nav aria-label="Views">
-  <p class="brand">Harbor</p>
+  <div class="head">
+    <p class="brand">Harbor</p>
+    <button class="new" onclick={onnew}>New session</button>
+  </div>
 
   <h2>Sessions</h2>
   <button aria-current={view.kind === 'all'} onclick={() => onview({ kind: 'all' })}>
@@ -63,10 +67,32 @@
     border-right: 1px solid var(--border-subtle);
   }
 
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 0 4px 8px;
+  }
+
   .brand {
+    flex: 1;
     margin: 0;
-    padding: 2px 8px 6px;
     font-weight: 550;
+  }
+
+  button.new {
+    width: auto;
+    height: 26px;
+    padding: 0 9px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  button.new:hover {
+    background: var(--accent-hover);
+    color: var(--on-accent);
   }
 
   h2 {

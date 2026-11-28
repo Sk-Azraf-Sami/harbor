@@ -1,0 +1,241 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+
+  import { type Draft, MODELS, type NewSessionForm, preview, problem, toForm } from './form';
+
+  interface Props {
+    folders: string[];
+    initialFolder: string | null;
+    oncreate: (form: NewSessionForm) => void;
+    onclose: () => void;
+  }
+
+  let { folders, initialFolder, oncreate, onclose }: Props = $props();
+
+  let dialog: HTMLDialogElement;
+  let draft = $state<Draft>({
+    // Only the starting value is wanted; the field must not jump when the list behind the dialog refreshes.
+    cwd: untrack(() => initialFolder ?? folders[0] ?? ''),
+    model: '',
+    prompt: '',
+    addDirs: '',
+    worktree: false,
+    branch: '',
+  });
+  let tried = $state(false);
+
+  const issue = $derived(problem(draft));
+  const isHome = $derived(/^\/(home|Users)\/[^/]+\/?$/.test(draft.cwd.trim()));
+
+  // showModal gives a focus trap, Escape to close and an inert page behind, with no extra code.
+  $effect(() => dialog.showModal());
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    tried = true;
+    if (!issue) oncreate(toForm(draft));
+  }
+</script>
+
+<dialog bind:this={dialog} onclose={onclose} aria-labelledby="new-session-title">
+  <form onsubmit={submit}>
+    <h2 id="new-session-title">New session</h2>
+
+    <label for="ns-folder">Project folder</label>
+    <input id="ns-folder" class="mono" list="ns-folders" bind:value={draft.cwd} placeholder="/home/you/project" />
+    <datalist id="ns-folders">
+      {#each folders as folder (folder)}<option value={folder}></option>{/each}
+    </datalist>
+    <p class="help">Claude works inside this folder and loads its CLAUDE.md and settings. It cannot be changed later.</p>
+    {#if isHome}<p class="warn">This is your home folder. Claude would get every file in it as its workspace.</p>{/if}
+
+    <div class="pair">
+      <div>
+        <label for="ns-model">Model</label>
+        <select id="ns-model" bind:value={draft.model}>
+          {#each MODELS as model (model.value)}<option value={model.value}>{model.label}</option>{/each}
+        </select>
+      </div>
+      <div>
+        <label for="ns-dirs">Extra folders <span class="soft">(optional)</span></label>
+        <input id="ns-dirs" class="mono" bind:value={draft.addDirs} placeholder="../shared-types" />
+      </div>
+    </div>
+
+    <label for="ns-prompt">Starting prompt <span class="soft">(optional)</span></label>
+    <textarea id="ns-prompt" rows="2" bind:value={draft.prompt} placeholder="What should Claude start with?"></textarea>
+
+    <label class="check"><input type="checkbox" bind:checked={draft.worktree} /> Work in a new git worktree</label>
+    {#if draft.worktree}
+      <label for="ns-branch">New branch name</label>
+      <input id="ns-branch" class="mono" bind:value={draft.branch} placeholder="feat/new-task" />
+    {/if}
+
+    <p class="label">Harbor will run</p>
+    <pre>{preview(draft)}</pre>
+
+    {#if tried && issue}<p role="alert">{issue}</p>{/if}
+
+    <div class="actions">
+      <button type="button" onclick={() => dialog.close()}>Cancel</button>
+      <button type="submit" class="primary">Create session</button>
+    </div>
+  </form>
+</dialog>
+
+<style>
+  dialog {
+    width: min(580px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text-1);
+    box-shadow: 0 20px 56px rgb(0 0 0 / 38%);
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    overflow-y: auto;
+  }
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 550;
+  }
+
+  label,
+  .label {
+    margin: 8px 0 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .soft {
+    font-weight: 400;
+    color: var(--text-3);
+  }
+
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    width: 100%;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-0);
+    color: var(--text-1);
+    font: inherit;
+  }
+
+  input:not([type='checkbox']),
+  select {
+    height: 30px;
+  }
+
+  textarea {
+    padding: 7px 9px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 0 12px;
+  }
+
+  .pair > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-1);
+    font-size: inherit;
+  }
+
+  .check input {
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  .help,
+  .warn {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  .warn {
+    color: var(--warning-text);
+  }
+
+  pre {
+    margin: 0;
+    padding: 9px 11px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--surface-inset);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  [role='alert'] {
+    margin: 4px 0 0;
+    color: var(--danger-text);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  button {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-1);
+    font-weight: 500;
+  }
+
+  button:hover {
+    background: var(--surface-3);
+  }
+
+  .primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .primary:hover {
+    background: var(--accent-hover);
+  }
+</style>

@@ -1,6 +1,9 @@
+import type { NewSessionForm } from '../../features/new-session/form';
+
 export type Tab =
   | { key: string; kind: 'session'; sessionId: string }
   | { key: string; kind: 'shell'; title: string; cwd: string | null }
+  | { key: string; kind: 'launch'; title: string; form: NewSessionForm }
   | { key: string; kind: 'page'; page: PageId; title: string };
 
 export type PageId = 'usage';
@@ -27,6 +30,13 @@ export function openShell(cwd: string | null) {
   tabs.shells += 1;
   const key = `shell:${tabs.shells}`;
   tabs.items.push({ key, kind: 'shell', title: `shell ${tabs.shells}`, cwd });
+  tabs.active = key;
+}
+
+export function openLaunch(form: NewSessionForm) {
+  tabs.shells += 1;
+  const key = `launch:${tabs.shells}`;
+  tabs.items.push({ key, kind: 'launch', title: 'New session', form });
   tabs.active = key;
 }
 

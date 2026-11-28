@@ -1,4 +1,7 @@
-use std::{collections::HashSet, path::Path};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 
 use harbor_domain::{FileDiff, GitStatus, Session, SessionId, Turn};
 
@@ -19,4 +22,6 @@ pub trait Git: Send + Sync {
     fn status(&self, folder: &Path) -> Result<Option<GitStatus>, AppError>;
     /// Changes to one file since the last commit. `file` is relative to `folder`.
     fn diff(&self, folder: &Path, file: &str) -> Result<FileDiff, AppError>;
+    /// Creates a worktree beside the repository on a new branch and returns its folder.
+    fn add_worktree(&self, repository: &Path, branch: &str) -> Result<PathBuf, AppError>;
 }

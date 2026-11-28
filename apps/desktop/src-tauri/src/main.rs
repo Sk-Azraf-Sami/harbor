@@ -17,6 +17,7 @@ fn main() {
             commands::sessions::set_pinned,
             commands::terminal::resume_session,
             commands::terminal::open_shell,
+            commands::terminal::start_session,
             commands::terminal::terminal_write,
             commands::terminal::terminal_resize,
             commands::terminal::terminal_close
