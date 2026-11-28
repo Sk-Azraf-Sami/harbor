@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+chrono.workspace = true
 harbor-app.workspace = true
 harbor-domain.workspace = true
 serde.workspace = true

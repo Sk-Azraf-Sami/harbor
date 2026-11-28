@@ -11,7 +11,7 @@ describe('lastDays', () => {
       { day: '2026-11-28', usage: usage(30) },
       { day: '2026-10-01', usage: usage(500) },
     ];
-    const bars = lastDays(days, 3, new Date('2026-11-28T09:00:00Z'));
+    const bars = lastDays(days, 3, new Date(2026, 10, 28, 9));
     expect(bars.map((b) => [b.day, b.fresh])).toEqual([
       ['2026-11-26', 10],
       ['2026-11-27', 0],
@@ -26,7 +26,7 @@ describe('tokensToday', () => {
       { daily: [{ day: '2026-11-28', usage: usage(10) }, { day: '2026-11-27', usage: usage(99) }] },
       { daily: [{ day: '2026-11-28', usage: usage(5) }] },
     ];
-    expect(tokensToday(sessions, new Date('2026-11-28T23:00:00Z'))).toBe(15);
+    expect(tokensToday(sessions, new Date(2026, 10, 28, 23, 30))).toBe(15);
   });
 });
 

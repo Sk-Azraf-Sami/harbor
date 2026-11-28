@@ -1,3 +1,4 @@
+import { localDay } from '../../features/usage/report';
 import type {
   Activity,
   FileDiff,
@@ -102,7 +103,7 @@ export function sampleUsage(): UsageReport {
   const perDay = [420, 610, 380, 890, 240, 1310, 760].map((k) => k * 1000);
   const days = perDay.map((fresh, i) => {
     const date = new Date(Date.now() - (perDay.length - 1 - i) * 86_400_000);
-    return { day: date.toISOString().slice(0, 10), usage: usage(fresh) };
+    return { day: localDay(date), usage: usage(fresh) };
   });
   return {
     total: usage(4_610_000),

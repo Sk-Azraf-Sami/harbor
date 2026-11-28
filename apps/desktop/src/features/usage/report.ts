@@ -8,20 +8,26 @@ export interface DayBar {
   fresh: number;
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The calendar day on this computer's clock, written the way the backend writes days. */
+export const localDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
 /** The last `count` calendar days ending today, with zero for days that had no activity. */
 export function lastDays(days: DailyUsage[], count: number, today: Date): DayBar[] {
   const byDay = new Map(days.map((d) => [d.day, freshTokens(d.usage)]));
   return Array.from({ length: count }, (_, i) => {
-    const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - (count - 1 - i)));
-    const day = date.toISOString().slice(0, 10);
-    const label = date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+    // Noon keeps the step back from landing on the wrong day when clocks change.
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1 - i), 12);
+    const day = localDay(date);
+    const label = date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
     return { day, label, fresh: byDay.get(day) ?? 0 };
   });
 }
 
-/** New tokens used today across every session. Days are UTC, as in the session files. */
+/** New tokens used today, by this computer's clock, across every session. */
 export function tokensToday(sessions: { daily: DailyUsage[] }[], today: Date): number {
-  const day = today.toISOString().slice(0, 10);
+  const day = localDay(today);
   let sum = 0;
   for (const s of sessions) for (const d of s.daily) if (d.day === day) sum += freshTokens(d.usage);
   return sum;

@@ -3,13 +3,22 @@ use std::{
     io::BufRead,
 };
 
+use chrono::{DateTime, Local, TimeZone};
 use harbor_domain::{DailyUsage, SessionDetails, TokenUsage};
 
 use crate::line::{self, Content};
 
 const TITLE_MAX: usize = 80;
 
+/// Days are the user's own calendar days, so "today" means what it does on their clock.
 pub fn summarise(reader: impl BufRead) -> SessionDetails {
+    summarise_in(reader, &Local)
+}
+
+fn summarise_in<Tz: TimeZone>(reader: impl BufRead, zone: &Tz) -> SessionDetails
+where
+    Tz::Offset: std::fmt::Display,
+{
     let mut details = SessionDetails::default();
     let mut first_prompt = None;
     let mut seen = HashSet::new();
@@ -54,8 +63,8 @@ pub fn summarise(reader: impl BufRead) -> SessionDetails {
                 if let (true, Some(raw)) = (fresh, message.usage) {
                     let usage = TokenUsage::from(raw);
                     details.usage.add(usage);
-                    if let Some(day) = line.timestamp.as_deref().and_then(|t| t.get(..10)) {
-                        daily.entry(day.to_string()).or_default().add(usage);
+                    if let Some(day) = line.timestamp.as_deref().and_then(|t| day_in(t, zone)) {
+                        daily.entry(day).or_default().add(usage);
                     }
                     details.context_tokens = usage.context();
                     details.messages += 1;
@@ -90,6 +99,14 @@ fn shorten(text: &str) -> String {
     format!("{}…", cut.trim_end())
 }
 
+fn day_in<Tz: TimeZone>(timestamp: &str, zone: &Tz) -> Option<String>
+where
+    Tz::Offset: std::fmt::Display,
+{
+    let moment = DateTime::parse_from_rfc3339(timestamp).ok()?;
+    Some(moment.with_timezone(zone).format("%Y-%m-%d").to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -106,7 +123,7 @@ not json at all
 
     #[test]
     fn collects_details_and_counts_each_reply_once() {
-        let d = summarise(SAMPLE.as_bytes());
+        let d = summarise_in(SAMPLE.as_bytes(), &chrono::Utc);
         assert_eq!(d.title.as_deref(), Some("Fix the login bug"));
         assert_eq!(d.cwd.as_deref(), Some("/home/me/app"));
         assert_eq!(d.git_branch.as_deref(), Some("feat/x"));
@@ -141,5 +158,19 @@ not json at all
         let title = summarise(text.as_bytes()).title.unwrap();
         assert_eq!(title.chars().count(), TITLE_MAX + 1);
         assert!(title.ends_with('…'));
+    }
+
+    #[test]
+    fn a_late_evening_reply_counts_on_the_local_day() {
+        let east = chrono::FixedOffset::east_opt(6 * 3600).unwrap();
+        assert_eq!(
+            day_in("2026-11-28T19:30:00.000Z", &east).as_deref(),
+            Some("2026-11-29")
+        );
+        assert_eq!(
+            day_in("2026-11-28T19:30:00.000Z", &chrono::Utc).as_deref(),
+            Some("2026-11-28")
+        );
+        assert_eq!(day_in("not a time", &chrono::Utc), None);
     }
 }

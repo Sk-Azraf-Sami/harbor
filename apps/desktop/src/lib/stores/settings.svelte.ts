@@ -22,7 +22,7 @@ export const SETTINGS_DEFAULTS = {
   projects: {} as Record<string, ProjectDefaults>,
   /** Letters chosen in place of the built-in ones, by shortcut id. Always used with Ctrl+Shift. */
   keys: {} as Record<string, string>,
-  /** New tokens per day, counted in UTC days as the session files are. Zero means no budget. */
+  /** New tokens per calendar day. Zero means no budget. */
   dailyBudget: 0,
   /** Daily budgets for Harbor folders, by folder id. */
   folderBudgets: {} as Record<string, number>,

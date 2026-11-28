@@ -1452,6 +1452,7 @@ dependencies = [
 name = "harbor-transcript"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "harbor-app",
  "harbor-domain",
  "serde",
