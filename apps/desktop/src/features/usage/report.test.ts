@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lastDays } from './report';
+import { lastDays, tokensToday } from './report';
 
 const usage = (input: number) => ({ input, output: 0, cacheRead: 999, cacheWrite: 0 });
 
@@ -17,5 +17,15 @@ describe('lastDays', () => {
       ['2026-11-27', 0],
       ['2026-11-28', 30],
     ]);
+  });
+});
+
+describe('tokensToday', () => {
+  it('adds up only today across sessions', () => {
+    const sessions = [
+      { daily: [{ day: '2026-11-28', usage: usage(10) }, { day: '2026-11-27', usage: usage(99) }] },
+      { daily: [{ day: '2026-11-28', usage: usage(5) }] },
+    ];
+    expect(tokensToday(sessions, new Date('2026-11-28T23:00:00Z'))).toBe(15);
   });
 });

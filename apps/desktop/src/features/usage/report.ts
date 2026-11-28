@@ -18,3 +18,11 @@ export function lastDays(days: DailyUsage[], count: number, today: Date): DayBar
     return { day, label, fresh: byDay.get(day) ?? 0 };
   });
 }
+
+/** New tokens used today across every session. Days are UTC, as in the session files. */
+export function tokensToday(sessions: { daily: DailyUsage[] }[], today: Date): number {
+  const day = today.toISOString().slice(0, 10);
+  let sum = 0;
+  for (const s of sessions) for (const d of s.daily) if (d.day === day) sum += freshTokens(d.usage);
+  return sum;
+}

@@ -41,6 +41,7 @@
   import { sendToTerminal } from '../lib/stores/terminals';
   import themes from '@harbor/tokens/themes.json';
   import Sidebar from './Sidebar.svelte';
+  import StatusBar from './StatusBar.svelte';
   import TabBar from './TabBar.svelte';
   import Toolbar from './Toolbar.svelte';
 
@@ -341,6 +342,12 @@
         </div>
       {/if}
     </div>
+    <StatusBar
+      {sessions}
+      {selected}
+      running={tabs.items.filter(hasTerminal).length}
+      onusage={() => openPage('usage')}
+    />
   </main>
 
   {#if paletteOpen}
