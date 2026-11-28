@@ -6,6 +6,13 @@ mod links;
 mod state;
 
 fn main() {
+    // `harbor-desktop hook <event>` records a Claude Code hook event and exits without opening a window,
+    // so the plugin still works where the separate `harbor` command was not installed.
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() == Some("hook") {
+        return hook(&args.next().unwrap_or_default());
+    }
+
     tauri::Builder::default()
         // First, so a second launch hands its link to the running window and exits before doing anything else.
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
@@ -57,4 +64,19 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Harbor");
+}
+
+/// Never fails and never prints: a hook that did either would get in Claude Code's way.
+fn hook(event: &str) {
+    use std::io::Read;
+
+    const MAX_INPUT_BYTES: u64 = 1 << 20;
+    let mut input = String::new();
+    let _ = std::io::stdin()
+        .take(MAX_INPUT_BYTES)
+        .read_to_string(&mut input);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let _ = harbor_hooks::record(&harbor_hooks::default_dir(), event, &input, now);
 }

@@ -5,6 +5,8 @@ event="$1"
 
 if command -v harbor >/dev/null 2>&1; then
   harbor hook "$event" >/dev/null 2>&1
+elif command -v harbor-desktop >/dev/null 2>&1; then
+  harbor-desktop hook "$event" >/dev/null 2>&1
 elif command -v flatpak >/dev/null 2>&1 && flatpak info io.github.sk_azraf_sami.harbor >/dev/null 2>&1; then
   flatpak run --command=harbor io.github.sk_azraf_sami.harbor hook "$event" >/dev/null 2>&1
 else

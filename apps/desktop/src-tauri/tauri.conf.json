@@ -7,22 +7,54 @@
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "pnpm build",
-    "frontendDist": "../dist"
+    "frontendDist": "../dist",
+    "beforeBundleCommand": "cargo build --release -p harbor-cli"
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Harbor", "width": 1280, "height": 800, "minWidth": 900, "minHeight": 560 }
+      {
+        "label": "main",
+        "title": "Harbor",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 560
+      }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     }
   },
   "plugins": {
-    "deep-link": { "desktop": { "schemes": ["harbor"] } }
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "harbor"
+        ]
+      }
+    }
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"]
+    "targets": [
+      "deb",
+      "appimage"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/bin/harbor": "../../../target/release/harbor"
+        }
+      }
+    },
+    "category": "DeveloperTool",
+    "shortDescription": "Organise and resume Claude Code sessions",
+    "license": "MIT"
   }
 }
