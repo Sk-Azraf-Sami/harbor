@@ -4,6 +4,7 @@
 
   import GitPanel from '../features/details/GitPanel.svelte';
   import UsagePanel from '../features/details/UsagePanel.svelte';
+  import UsagePage from '../features/usage/UsagePage.svelte';
   import DiffView from '../features/preview/DiffView.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
@@ -15,7 +16,7 @@
   import { listSessions, setPinned } from '../lib/api/sessions';
   import { openShell as shellStarter, resumeSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
-  import { closeTab, endSession, openSession, resume, tabs } from '../lib/stores/tabs.svelte';
+  import { closeTab, endSession, openPage, openSession, resume, tabs } from '../lib/stores/tabs.svelte';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
   import Toolbar from './Toolbar.svelte';
@@ -62,7 +63,13 @@
 
 <div class="app th-{layout.theme}">
   {#if layout.sidebarOpen}
-    <Sidebar {sessions} {view} onview={(next) => (view = next)} />
+    <Sidebar
+      {sessions}
+      {view}
+      onview={(next) => (view = next)}
+      onusage={() => openPage('usage')}
+      usageOpen={activeTab?.kind === 'page' && activeTab.page === 'usage'}
+    />
   {/if}
   {#if layout.listOpen}
     <aside style:width="{layout.listWidth}px">
@@ -104,7 +111,7 @@
             <div class="term" hidden={!active}>
               <Terminal start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
             </div>
-          {:else if tabs.live.includes(tab.sessionId) && byId.has(tab.sessionId)}
+          {:else if tab.kind === 'session' && tabs.live.includes(tab.sessionId) && byId.has(tab.sessionId)}
             <div class="term" hidden={!active}>
               <Terminal
                 start={resumeSession(byId.get(tab.sessionId)!)}
@@ -115,7 +122,9 @@
           {/if}
         {/each}
 
-        {#if selected && !isLive}
+        {#if activeTab?.kind === 'page'}
+          <div class="scroll"><UsagePage onopen={openSession} /></div>
+        {:else if selected && !isLive}
           <div class="scroll"><Transcript session={selected} /></div>
           <ResumeBar session={selected} onresume={() => resume(selected.id)} />
         {:else if !activeTab}

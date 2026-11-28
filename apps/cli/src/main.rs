@@ -23,6 +23,8 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Token totals by day, repository and model
+    Usage,
     /// Find text inside every session
     Search {
         text: String,
@@ -61,6 +63,27 @@ fn main() -> ExitCode {
                 let title = s.details.title.as_deref().unwrap_or("(untitled)");
                 let pin = if s.pinned { "*" } else { " " };
                 println!("{pin} {}\t{}\t{}", s.id.0, place, title);
+            }
+        }),
+        Command::Usage => sessions.usage().map(|report| {
+            println!(
+                "{} sessions, {} new tokens, {} cached reads",
+                report.sessions,
+                report.total.fresh(),
+                report.total.cache_read
+            );
+            for (label, list) in [
+                ("By repository", &report.by_repo),
+                ("By model", &report.by_model),
+            ] {
+                println!("\n{label}");
+                for bucket in list.iter().take(8) {
+                    println!("  {:>12}  {}", bucket.usage.fresh(), bucket.name);
+                }
+            }
+            println!("\nLast days");
+            for day in report.days.iter().rev().take(7).rev() {
+                println!("  {:>12}  {}", day.usage.fresh(), day.day);
             }
         }),
         Command::Search { text, regex } => sessions.search(&text, regex).map(|hits| {

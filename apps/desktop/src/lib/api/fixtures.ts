@@ -1,4 +1,4 @@
-import type { FileDiff, GitStatus, SearchHit, Session, Turn } from '@harbor/bindings';
+import type { FileDiff, GitStatus, SearchHit, Session, TokenUsage, Turn, UsageReport } from '@harbor/bindings';
 
 const now = Math.floor(Date.now() / 1000);
 
@@ -15,6 +15,7 @@ const make = (id: string, title: string, cwd: string, gitBranch: string | null, 
   messages: 40,
   usage: { input: total * 0.02, output: total * 0.05, cacheRead: total * 0.82, cacheWrite: total * 0.11 },
   contextTokens: context,
+  daily: [],
 });
 
 export const sampleSessions = (): Session[] => [
@@ -80,3 +81,33 @@ export const sampleSearch = (): SearchHit[] => [
     ],
   },
 ];
+
+const usage = (fresh: number): TokenUsage => ({ input: fresh * 0.2, output: fresh * 0.5, cacheWrite: fresh * 0.3, cacheRead: fresh * 4.5 });
+
+export function sampleUsage(): UsageReport {
+  const perDay = [420, 610, 380, 890, 240, 1310, 760].map((k) => k * 1000);
+  const days = perDay.map((fresh, i) => {
+    const date = new Date(Date.now() - (perDay.length - 1 - i) * 86_400_000);
+    return { day: date.toISOString().slice(0, 10), usage: usage(fresh) };
+  });
+  return {
+    total: usage(4_610_000),
+    sessions: 7,
+    days,
+    byRepo: [
+      { name: 'weather', usage: usage(1_900_000) },
+      { name: 'shop-api', usage: usage(1_500_000) },
+      { name: 'charts', usage: usage(800_000) },
+      { name: 'Home folder', usage: usage(410_000) },
+    ],
+    byModel: [
+      { name: 'claude-opus', usage: usage(3_300_000) },
+      { name: 'claude-sonnet', usage: usage(1_310_000) },
+    ],
+    topSessions: [
+      { sessionId: 's4', title: 'Weather station data import', repo: 'weather', usage: usage(1_900_000) },
+      { sessionId: 's1', title: 'Cart total ignores discount codes', repo: 'shop-api', usage: usage(1_240_000) },
+      { sessionId: 's6', title: 'Compare charting libraries', repo: 'charts', usage: usage(800_000) },
+    ],
+  };
+}

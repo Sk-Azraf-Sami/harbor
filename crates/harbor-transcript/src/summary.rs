@@ -1,6 +1,9 @@
-use std::{collections::HashSet, io::BufRead};
+use std::{
+    collections::{BTreeMap, HashSet},
+    io::BufRead,
+};
 
-use harbor_domain::{SessionDetails, TokenUsage};
+use harbor_domain::{DailyUsage, SessionDetails, TokenUsage};
 
 use crate::line::{self, Content};
 
@@ -10,6 +13,7 @@ pub fn summarise(reader: impl BufRead) -> SessionDetails {
     let mut details = SessionDetails::default();
     let mut first_prompt = None;
     let mut seen = HashSet::new();
+    let mut daily: BTreeMap<String, TokenUsage> = BTreeMap::new();
 
     for text in reader.lines().map_while(Result::ok) {
         let Some(line) = line::parse(&text) else {
@@ -50,6 +54,9 @@ pub fn summarise(reader: impl BufRead) -> SessionDetails {
                 if let (true, Some(raw)) = (fresh, message.usage) {
                     let usage = TokenUsage::from(raw);
                     details.usage.add(usage);
+                    if let Some(day) = line.timestamp.as_deref().and_then(|t| t.get(..10)) {
+                        daily.entry(day.to_string()).or_default().add(usage);
+                    }
                     details.context_tokens = usage.context();
                     details.messages += 1;
                 }
@@ -60,6 +67,10 @@ pub fn summarise(reader: impl BufRead) -> SessionDetails {
             _ => {}
         }
     }
+    details.daily = daily
+        .into_iter()
+        .map(|(day, usage)| DailyUsage { day, usage })
+        .collect();
     if details.title.is_none() {
         details.title = first_prompt;
     }
@@ -90,7 +101,7 @@ mod tests {
 {"type":"assistant","message":{"id":"m1","model":"claude-opus","content":[{"type":"tool_use","name":"Read"}],"usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":100}}}
 {"type":"assistant","isSidechain":true,"message":{"id":"side","usage":{"input_tokens":999}}}
 not json at all
-{"type":"assistant","message":{"id":"m2","usage":{"input_tokens":20,"output_tokens":1,"cache_read_input_tokens":200}}}
+{"type":"assistant","timestamp":"2026-11-28T06:30:00.000Z","message":{"id":"m2","usage":{"input_tokens":20,"output_tokens":1,"cache_read_input_tokens":200}}}
 "#;
 
     #[test]
@@ -107,6 +118,11 @@ not json at all
             (30, 6, 300)
         );
         assert_eq!(d.context_tokens, 220);
+        assert_eq!(d.daily.len(), 1);
+        assert_eq!(
+            (d.daily[0].day.as_str(), d.daily[0].usage.input),
+            ("2026-11-28", 20)
+        );
     }
 
     #[test]

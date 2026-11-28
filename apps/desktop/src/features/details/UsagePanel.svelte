@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
 
-  import { CONTEXT_WINDOW, contextLevel, contextPercent, formatTokens } from '../../lib/utils/format';
+  import { CONTEXT_WINDOW, contextLevel, contextPercent, formatTokens, freshTokens } from '../../lib/utils/format';
 
   let { session }: { session: Session } = $props();
 
@@ -9,7 +9,7 @@
   const level = $derived(contextLevel(percent));
   const usage = $derived(session.usage);
   const total = $derived(usage.input + usage.output + usage.cacheRead + usage.cacheWrite);
-  const fresh = $derived(usage.input + usage.output);
+  const fresh = $derived(freshTokens(usage));
   const rows = $derived([
     ['Input', usage.input],
     ['Output', usage.output],

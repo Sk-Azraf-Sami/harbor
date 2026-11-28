@@ -11,6 +11,7 @@ pub(crate) struct Line {
     pub cwd: Option<String>,
     pub git_branch: Option<String>,
     pub permission_mode: Option<String>,
+    pub timestamp: Option<String>,
     pub is_meta: bool,
     pub is_sidechain: bool,
     pub message: Option<Message>,

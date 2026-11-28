@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { closeTab, openSession, openShell, resetTabs, resume, tabs } from './tabs.svelte';
+import { closeTab, openPage, openSession, openShell, resetTabs, resume, tabs } from './tabs.svelte';
 
 beforeEach(resetTabs);
 
@@ -30,6 +30,14 @@ describe('tabs', () => {
     resume('a');
     closeTab('session:a');
     expect(tabs.live).toEqual([]);
+  });
+
+  it('opens a page once', () => {
+    openPage('usage');
+    openSession('a');
+    openPage('usage');
+    expect(tabs.items.map((t) => t.key)).toEqual(['page:usage', 'session:a']);
+    expect(tabs.active).toBe('page:usage');
   });
 
   it('numbers shell tabs', () => {

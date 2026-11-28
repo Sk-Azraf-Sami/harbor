@@ -1,7 +1,7 @@
-import type { FileDiff, GitStatus, SearchHit, Session, Turn } from '@harbor/bindings';
+import type { FileDiff, GitStatus, SearchHit, Session, Turn, UsageReport } from '@harbor/bindings';
 
 import { call } from './client';
-import { sampleDiff, sampleGitStatus, sampleSearch, sampleSessions, sampleTranscript } from './fixtures';
+import { sampleDiff, sampleGitStatus, sampleSearch, sampleSessions, sampleTranscript, sampleUsage } from './fixtures';
 
 export const listSessions = () => call<Session[]>('list_sessions', {}, sampleSessions);
 
@@ -18,3 +18,5 @@ export const getFileDiff = (session: Pick<Session, 'project' | 'id'>, file: stri
 
 export const searchSessions = (query: string, regex: boolean) =>
   call<SearchHit[]>('search_sessions', { query, regex }, sampleSearch);
+
+export const getUsageReport = () => call<UsageReport>('get_usage_report', {}, sampleUsage);

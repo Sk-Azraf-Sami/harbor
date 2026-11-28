@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+
+import { lastDays } from './report';
+
+const usage = (input: number) => ({ input, output: 0, cacheRead: 999, cacheWrite: 0 });
+
+describe('lastDays', () => {
+  it('fills missing days with zero and ignores cached reads', () => {
+    const days = [
+      { day: '2026-11-26', usage: usage(10) },
+      { day: '2026-11-28', usage: usage(30) },
+      { day: '2026-10-01', usage: usage(500) },
+    ];
+    const bars = lastDays(days, 3, new Date('2026-11-28T09:00:00Z'));
+    expect(bars.map((b) => [b.day, b.fresh])).toEqual([
+      ['2026-11-26', 10],
+      ['2026-11-27', 0],
+      ['2026-11-28', 30],
+    ]);
+  });
+});

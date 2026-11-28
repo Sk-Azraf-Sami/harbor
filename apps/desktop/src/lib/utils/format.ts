@@ -6,6 +6,11 @@ export function formatTokens(n: number): string {
   return String(n);
 }
 
+/** Tokens sent or written for the first time; cached reads are the cheap remainder. */
+export function freshTokens(usage: { input: number; output: number; cacheWrite: number }): number {
+  return usage.input + usage.output + usage.cacheWrite;
+}
+
 export function contextPercent(tokens: number, window = CONTEXT_WINDOW): number {
   return Math.min(100, Math.round((tokens / window) * 100));
 }

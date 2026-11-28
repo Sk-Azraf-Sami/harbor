@@ -1,6 +1,11 @@
 export type Tab =
   | { key: string; kind: 'session'; sessionId: string }
-  | { key: string; kind: 'shell'; title: string; cwd: string | null };
+  | { key: string; kind: 'shell'; title: string; cwd: string | null }
+  | { key: string; kind: 'page'; page: PageId; title: string };
+
+export type PageId = 'usage';
+
+const PAGE_TITLES: Record<PageId, string> = { usage: 'Token usage' };
 
 export const tabs = $state({
   items: [] as Tab[],
@@ -22,6 +27,12 @@ export function openShell(cwd: string | null) {
   tabs.shells += 1;
   const key = `shell:${tabs.shells}`;
   tabs.items.push({ key, kind: 'shell', title: `shell ${tabs.shells}`, cwd });
+  tabs.active = key;
+}
+
+export function openPage(page: PageId) {
+  const key = `page:${page}`;
+  if (!tabs.items.some((t) => t.key === key)) tabs.items.push({ key, kind: 'page', page, title: PAGE_TITLES[page] });
   tabs.active = key;
 }
 

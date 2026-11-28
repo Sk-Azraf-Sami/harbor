@@ -1,10 +1,10 @@
 use std::cmp::Reverse;
 
-use harbor_domain::{SearchHit, Session, SessionId, Turn};
+use harbor_domain::{SearchHit, Session, SessionId, Turn, UsageReport};
 
 use crate::{
     ports::{Marks, SessionStore},
-    AppError, Query,
+    usage_report, AppError, Query,
 };
 
 const MATCHES_PER_SESSION: usize = 5;
@@ -67,5 +67,9 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
             });
         }
         Ok(hits)
+    }
+
+    pub fn usage(&self) -> Result<UsageReport, AppError> {
+        Ok(usage_report(&self.recent()?))
     }
 }

@@ -9,12 +9,24 @@ pub struct TokenUsage {
     pub cache_write: u64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DailyUsage {
+    /// `YYYY-MM-DD`, in UTC as recorded by Claude Code.
+    pub day: String,
+    pub usage: TokenUsage,
+}
+
 impl TokenUsage {
     pub fn add(&mut self, other: TokenUsage) {
         self.input += other.input;
         self.output += other.output;
         self.cache_read += other.cache_read;
         self.cache_write += other.cache_write;
+    }
+
+    /// Tokens sent or written for the first time. Cached reads are the cheap remainder.
+    pub fn fresh(&self) -> u64 {
+        self.input + self.output + self.cache_write
     }
 
     pub fn total(&self) -> u64 {

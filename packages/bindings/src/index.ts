@@ -19,6 +19,7 @@ export interface Session {
   messages: number;
   usage: TokenUsage;
   contextTokens: number;
+  daily: DailyUsage[];
 }
 
 export interface Turn {
@@ -68,4 +69,30 @@ export interface SearchHit {
   title: string | null;
   matches: SearchMatch[];
   total: number;
+}
+
+export interface DailyUsage {
+  day: string;
+  usage: TokenUsage;
+}
+
+export interface UsageBucket {
+  name: string;
+  usage: TokenUsage;
+}
+
+export interface SessionUsage {
+  sessionId: string;
+  title: string | null;
+  repo: string;
+  usage: TokenUsage;
+}
+
+export interface UsageReport {
+  total: TokenUsage;
+  sessions: number;
+  days: DailyUsage[];
+  byRepo: UsageBucket[];
+  byModel: UsageBucket[];
+  topSessions: SessionUsage[];
 }

@@ -7,9 +7,11 @@
     sessions: Session[];
     view: View;
     onview: (view: View) => void;
+    onusage: () => void;
+    usageOpen: boolean;
   }
 
-  let { sessions, view, onview }: Props = $props();
+  let { sessions, view, onview, onusage, usageOpen }: Props = $props();
 
   const repos = $derived(repositories(sessions));
   const pinned = $derived(sessions.filter((s) => s.pinned).length);
@@ -26,9 +28,12 @@
     <span class="name">Pinned</span><span class="count">{pinned}</span>
   </button>
 
-  <h2>Find</h2>
+  <h2>Workspace</h2>
   <button aria-current={view.kind === 'search'} onclick={() => onview({ kind: 'search' })}>
     <span class="name">Search transcripts</span>
+  </button>
+  <button aria-current={usageOpen} onclick={onusage}>
+    <span class="name">Token usage</span>
   </button>
 
   <h2>Repositories</h2>
