@@ -30,11 +30,14 @@ Check the runtime version first; `49` was current when this was written.
 1. **Try it in the sandbox.** Harbor starts `claude`, `git`, editors and your own scripts through
    `flatpak-spawn --host` when it finds itself in a Flatpak (`crates/harbor-host`). The command lines
    it builds are unit-tested, but nothing has been run inside a real sandbox yet.
-2. **Build without network.** Flathub forbids `--share=network` at build time. The Rust side can be
-   listed with `flatpak-cargo-generator.py` from
-   [flatpak-builder-tools](https://github.com/flatpak/flatpak-builder-tools). The frontend uses pnpm,
-   which `flatpak-node-generator` does not read; either add an npm or yarn lockfile for packaging, or
-   check whether pnpm support has landed. Then drop `build-args` from the manifest.
+2. **Build without network.** Flathub forbids `--share=network` at build time. Run
+   `packaging/flatpak/generate-sources.sh`; it writes `cargo-sources.json` and `node-sources.json`
+   with the official generators (pnpm lockfiles are supported). Then in the manifest: add both files
+   under `sources`, drop `build-args`, set `CARGO_NET_OFFLINE: 'true'`, fetch with
+   `cargo --offline fetch`, install with `pnpm install --offline --frozen-lockfile`, and add pnpm
+   itself as a source in place of the `npm install --global` line. The generator's README does not
+   say where it puts the pnpm store, so check the top of `node-sources.json` for the folder to point
+   `pnpm config set store-dir` at. None of this has been run yet.
 3. **Make the screenshots reachable.** The metainfo file points at `docs/screenshots/` on GitHub; the
    links work once the repository is public. They are taken from sample data, not real sessions.
 4. **Confirm the name and ID.** "Harbor" is a working name; the ID and the `harbor://` link scheme
