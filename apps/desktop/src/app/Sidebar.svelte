@@ -26,6 +26,11 @@
     <span class="name">Pinned</span><span class="count">{pinned}</span>
   </button>
 
+  <h2>Find</h2>
+  <button aria-current={view.kind === 'search'} onclick={() => onview({ kind: 'search' })}>
+    <span class="name">Search transcripts</span>
+  </button>
+
   <h2>Repositories</h2>
   <div class="scroll">
     {#each repos as repo (repo.cwd)}

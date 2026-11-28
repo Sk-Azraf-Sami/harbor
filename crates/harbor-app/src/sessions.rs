@@ -1,11 +1,13 @@
 use std::cmp::Reverse;
 
-use harbor_domain::{Session, SessionId, Turn};
+use harbor_domain::{SearchHit, Session, SessionId, Turn};
 
 use crate::{
     ports::{Marks, SessionStore},
-    AppError,
+    AppError, Query,
 };
+
+const MATCHES_PER_SESSION: usize = 5;
 
 pub struct SessionService<S, M> {
     store: S,
@@ -41,5 +43,29 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
 
     pub fn set_pinned(&self, id: &SessionId, pinned: bool) -> Result<(), AppError> {
         self.marks.set_pinned(id, pinned)
+    }
+
+    /// Newest sessions first. A session whose file cannot be read is skipped, not treated as a failure.
+    pub fn search(&self, text: &str, is_regex: bool) -> Result<Vec<SearchHit>, AppError> {
+        let query = Query::new(text, is_regex)?;
+        let mut hits = Vec::new();
+        for session in self.recent()? {
+            let Ok(turns) = self.store.transcript(&session.project, &session.id) else {
+                continue;
+            };
+            let mut matches = query.matches(&turns);
+            if matches.is_empty() {
+                continue;
+            }
+            let total = matches.len() as u32;
+            matches.truncate(MATCHES_PER_SESSION);
+            hits.push(SearchHit {
+                session_id: session.id,
+                title: session.details.title,
+                matches,
+                total,
+            });
+        }
+        Ok(hits)
     }
 }

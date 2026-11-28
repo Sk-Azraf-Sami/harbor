@@ -8,6 +8,7 @@
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
   import { applyView, type View, viewTitle } from '../features/sessions/views';
+  import SearchPanel from '../features/search/SearchPanel.svelte';
   import ResumeBar from '../features/terminal/ResumeBar.svelte';
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
@@ -65,7 +66,16 @@
   {/if}
   {#if layout.listOpen}
     <aside style:width="{layout.listWidth}px">
-      <SessionList title={viewTitle(view)} sessions={applyView(sessions, view)} selectedId={selected?.id ?? null} onselect={openSession} />
+      {#if view.kind === 'search'}
+        <SearchPanel onopen={openSession} />
+      {:else}
+        <SessionList
+          title={viewTitle(view)}
+          sessions={applyView(sessions, view)}
+          selectedId={selected?.id ?? null}
+          onselect={openSession}
+        />
+      {/if}
     </aside>
     <Splitter
       label="Resize session list"

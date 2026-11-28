@@ -1,7 +1,7 @@
-import type { FileDiff, GitStatus, Session, Turn } from '@harbor/bindings';
+import type { FileDiff, GitStatus, SearchHit, Session, Turn } from '@harbor/bindings';
 
 import { call } from './client';
-import { sampleDiff, sampleGitStatus, sampleSessions, sampleTranscript } from './fixtures';
+import { sampleDiff, sampleGitStatus, sampleSearch, sampleSessions, sampleTranscript } from './fixtures';
 
 export const listSessions = () => call<Session[]>('list_sessions', {}, sampleSessions);
 
@@ -15,3 +15,6 @@ export const setPinned = (id: string, pinned: boolean) => call<void>('set_pinned
 
 export const getFileDiff = (session: Pick<Session, 'project' | 'id'>, file: string) =>
   call<FileDiff>('get_file_diff', { project: session.project, id: session.id, file }, sampleDiff);
+
+export const searchSessions = (query: string, regex: boolean) =>
+  call<SearchHit[]>('search_sessions', { query, regex }, sampleSearch);

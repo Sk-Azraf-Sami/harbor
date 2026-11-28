@@ -33,3 +33,15 @@ fn pinning_marks_only_that_session() {
         [("new".to_string(), false), ("old".to_string(), true)]
     );
 }
+
+#[test]
+fn search_returns_matching_sessions_newest_first() {
+    let hits = service().search("prompt in", false).unwrap();
+    let ids: Vec<_> = hits.iter().map(|h| h.session_id.0.as_str()).collect();
+    assert_eq!(ids, ["new", "old"]);
+    assert_eq!(service().search("in old", false).unwrap().len(), 1);
+    assert!(service()
+        .search("nothing like this", false)
+        .unwrap()
+        .is_empty());
+}

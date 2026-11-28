@@ -4,7 +4,7 @@ use harbor_app::{
     ports::{Marks, SessionStore},
     AppError,
 };
-use harbor_domain::{Session, SessionDetails, SessionId, Turn};
+use harbor_domain::{Role, Session, SessionDetails, SessionId, Turn};
 
 pub struct FakeSessionStore {
     sessions: Vec<Session>,
@@ -21,8 +21,12 @@ impl SessionStore for FakeSessionStore {
         Ok(self.sessions.clone())
     }
 
-    fn transcript(&self, _project: &str, _id: &SessionId) -> Result<Vec<Turn>, AppError> {
-        Ok(Vec::new())
+    fn transcript(&self, _project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError> {
+        Ok(vec![Turn {
+            role: Role::User,
+            text: format!("prompt in {}", id.0),
+            tools: Vec::new(),
+        }])
     }
 }
 

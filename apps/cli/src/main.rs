@@ -23,6 +23,13 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Find text inside every session
+    Search {
+        text: String,
+        /// Treat the text as a regular expression
+        #[arg(long)]
+        regex: bool,
+    },
 }
 
 fn projects_dir() -> PathBuf {
@@ -40,23 +47,39 @@ fn main() -> ExitCode {
     };
     let sessions = SessionService::new(FsSessionStore::new(projects_dir()), marks);
 
-    match cli.command {
-        Command::Ls { json } => match sessions.recent() {
-            Ok(list) if json => println!(
-                "{}",
-                serde_json::to_string_pretty(&list).unwrap_or_default()
-            ),
-            Ok(list) => list.iter().for_each(|s| {
+    let result = match cli.command {
+        Command::Ls { json } => sessions.recent().map(|list| {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&list).unwrap_or_default()
+                );
+                return;
+            }
+            for s in &list {
                 let place = s.details.cwd.as_deref().unwrap_or(&s.project);
                 let title = s.details.title.as_deref().unwrap_or("(untitled)");
                 let pin = if s.pinned { "*" } else { " " };
                 println!("{pin} {}\t{}\t{}", s.id.0, place, title);
-            }),
-            Err(err) => {
-                eprintln!("harbor: {err}");
-                return ExitCode::FAILURE;
             }
-        },
+        }),
+        Command::Search { text, regex } => sessions.search(&text, regex).map(|hits| {
+            for hit in &hits {
+                println!(
+                    "{}  {}  ({} matches)",
+                    hit.session_id.0,
+                    hit.title.as_deref().unwrap_or("(untitled)"),
+                    hit.total
+                );
+                for m in &hit.matches {
+                    println!("    {}[{}]{}", m.before, m.hit, m.after);
+                }
+            }
+        }),
+    };
+    if let Err(err) = result {
+        eprintln!("harbor: {err}");
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }

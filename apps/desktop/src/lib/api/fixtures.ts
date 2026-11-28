@@ -1,4 +1,4 @@
-import type { FileDiff, GitStatus, Session, Turn } from '@harbor/bindings';
+import type { FileDiff, GitStatus, SearchHit, Session, Turn } from '@harbor/bindings';
 
 const now = Math.floor(Date.now() / 1000);
 
@@ -68,3 +68,15 @@ export const sampleDiff = (): FileDiff => ({
     { kind: 'context', old: 9, new: 11, text: '}' },
   ],
 });
+
+export const sampleSearch = (): SearchHit[] => [
+  {
+    sessionId: 's1',
+    title: 'Cart total ignores discount codes',
+    total: 3,
+    matches: [
+      { role: 'assistant', before: 'I will apply the ', hit: 'discount', after: ' inside cartTotal() and clamp the result…' },
+      { role: 'user', before: 'Add a test for a ', hit: 'discount', after: ' larger than the cart.' },
+    ],
+  },
+];

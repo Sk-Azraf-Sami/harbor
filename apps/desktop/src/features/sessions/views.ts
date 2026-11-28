@@ -2,7 +2,7 @@ import type { Session } from '@harbor/bindings';
 
 import { repoName } from '../../lib/utils/format';
 
-export type View = { kind: 'all' } | { kind: 'pinned' } | { kind: 'repo'; cwd: string };
+export type View = { kind: 'all' } | { kind: 'pinned' } | { kind: 'repo'; cwd: string } | { kind: 'search' };
 
 export interface Repository {
   cwd: string;
@@ -18,6 +18,7 @@ export function applyView(sessions: Session[], view: View): Session[] {
 
 export function viewTitle(view: View): string {
   if (view.kind === 'pinned') return 'Pinned';
+  if (view.kind === 'search') return 'Search';
   return view.kind === 'repo' ? repoName(view.cwd) : 'All sessions';
 }
 

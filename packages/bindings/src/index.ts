@@ -55,3 +55,17 @@ export interface FileDiff {
   binary: boolean;
   truncated: boolean;
 }
+
+export interface SearchMatch {
+  role: 'user' | 'assistant';
+  before: string;
+  hit: string;
+  after: string;
+}
+
+export interface SearchHit {
+  sessionId: string;
+  title: string | null;
+  matches: SearchMatch[];
+  total: number;
+}

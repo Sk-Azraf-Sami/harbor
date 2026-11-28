@@ -4,6 +4,8 @@ pub enum AppError {
     Store(String),
     #[error("git failed: {0}")]
     Git(String),
+    #[error("that is not a valid pattern: {0}")]
+    InvalidPattern(String),
     #[error("session not found")]
     NotFound,
     #[error("not a valid session reference")]

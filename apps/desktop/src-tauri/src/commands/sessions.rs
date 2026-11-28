@@ -1,12 +1,13 @@
 use std::path::Path;
 
 use harbor_app::ports::Git;
-use harbor_domain::{FileDiff, GitStatus, Session, SessionId, Turn};
+use harbor_domain::{FileDiff, GitStatus, SearchHit, Session, SessionId, Turn};
 use tauri::State;
 
 use crate::state::AppState;
 
-#[tauri::command]
+// Reading every session file takes long enough to freeze the window, so these run off the main thread.
+#[tauri::command(async)]
 pub fn list_sessions(state: State<'_, AppState>) -> Result<Vec<Session>, String> {
     state.sessions.recent().map_err(|e| e.to_string())
 }
@@ -65,5 +66,17 @@ pub fn get_file_diff(
     state
         .git
         .diff(Path::new(&folder), &file)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+pub fn search_sessions(
+    state: State<'_, AppState>,
+    query: String,
+    regex: bool,
+) -> Result<Vec<SearchHit>, String> {
+    state
+        .sessions
+        .search(&query, regex)
         .map_err(|e| e.to_string())
 }
