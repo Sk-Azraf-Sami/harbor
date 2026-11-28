@@ -40,3 +40,18 @@ export interface GitStatus {
   behind: number;
   files: ChangedFile[];
 }
+
+export interface DiffLine {
+  kind: 'context' | 'added' | 'removed' | 'hunk';
+  old: number | null;
+  new: number | null;
+  text: string;
+}
+
+export interface FileDiff {
+  lines: DiffLine[];
+  added: number;
+  removed: number;
+  binary: boolean;
+  truncated: boolean;
+}

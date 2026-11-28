@@ -11,6 +11,7 @@ fn main() {
             commands::sessions::list_sessions,
             commands::sessions::get_transcript,
             commands::sessions::get_git_status,
+            commands::sessions::get_file_diff,
             commands::sessions::set_pinned,
             commands::terminal::resume_session,
             commands::terminal::open_shell,

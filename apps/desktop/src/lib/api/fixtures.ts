@@ -1,4 +1,4 @@
-import type { GitStatus, Session, Turn } from '@harbor/bindings';
+import type { FileDiff, GitStatus, Session, Turn } from '@harbor/bindings';
 
 const now = Math.floor(Date.now() / 1000);
 
@@ -50,5 +50,21 @@ export const sampleGitStatus = (): GitStatus => ({
     { path: 'src/cart/total.ts', state: 'modified' },
     { path: 'docs/checkout-flow.svg', state: 'modified' },
     { path: 'test/cartTotal.discount.test.ts', state: 'untracked' },
+  ],
+});
+
+export const sampleDiff = (): FileDiff => ({
+  added: 3,
+  removed: 1,
+  binary: false,
+  truncated: false,
+  lines: [
+    { kind: 'hunk', old: null, new: null, text: '@@ -7,4 +7,6 @@ export function cartTotal(' },
+    { kind: 'context', old: 7, new: 7, text: '  const sum = addUp(items);' },
+    { kind: 'removed', old: 8, new: null, text: '  return sum;' },
+    { kind: 'added', old: null, new: 8, text: '  if (!code) return sum;' },
+    { kind: 'added', old: null, new: 9, text: '  // A discount larger than the cart must not make the total negative.' },
+    { kind: 'added', old: null, new: 10, text: '  return Math.max(0, sum - discountFor(code, sum));' },
+    { kind: 'context', old: 9, new: 11, text: '}' },
   ],
 });

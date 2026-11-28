@@ -1,6 +1,6 @@
 use std::{collections::HashSet, path::Path};
 
-use harbor_domain::{GitStatus, Session, SessionId, Turn};
+use harbor_domain::{FileDiff, GitStatus, Session, SessionId, Turn};
 
 use crate::AppError;
 
@@ -17,4 +17,6 @@ pub trait Marks: Send + Sync {
 pub trait Git: Send + Sync {
     /// `None` when the folder is not inside a git repository.
     fn status(&self, folder: &Path) -> Result<Option<GitStatus>, AppError>;
+    /// Changes to one file since the last commit. `file` is relative to `folder`.
+    fn diff(&self, folder: &Path, file: &str) -> Result<FileDiff, AppError>;
 }

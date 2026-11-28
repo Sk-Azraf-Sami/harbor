@@ -3,7 +3,13 @@
 
   import { getGitStatus } from '../../lib/api/sessions';
 
-  let { session }: { session: Session } = $props();
+  interface Props {
+    session: Session;
+    openFile: string | null;
+    onopen: (path: string) => void;
+  }
+
+  let { session, openFile, onopen }: Props = $props();
 
   let status = $state<GitStatus | null>(null);
   let loaded = $state(false);
@@ -52,8 +58,10 @@
       <ul>
         {#each status.files as file (file.path)}
           <li>
-            <span class="state {file.state}">{LABEL[file.state]}</span>
-            <span class="path" title={file.path}>{file.path}</span>
+            <button aria-current={file.path === openFile} title="Show changes in {file.path}" onclick={() => onopen(file.path)}>
+              <span class="state {file.state}">{LABEL[file.state]}</span>
+              <span class="path">{file.path}</span>
+            </button>
           </li>
         {/each}
       </ul>
@@ -98,17 +106,29 @@
   ul {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 1px;
     margin: 2px 0 0;
     padding: 0;
     list-style: none;
   }
 
-  li {
+  button {
     display: flex;
     align-items: baseline;
     gap: 8px;
+    width: 100%;
+    padding: 3px 6px;
+    margin: 0 -6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
     font-size: 12px;
+    text-align: left;
+  }
+
+  button:hover,
+  button[aria-current='true'] {
+    background: var(--surface-3);
   }
 
   .state {

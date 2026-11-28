@@ -1,10 +1,15 @@
+mod diff;
 mod porcelain;
 
-use std::{path::Path, process::Command};
+use std::{
+    path::{Component, Path},
+    process::Command,
+};
 
 use harbor_app::{ports::Git, AppError};
-use harbor_domain::GitStatus;
+use harbor_domain::{FileDiff, GitStatus};
 
+pub use diff::parse_diff;
 pub use porcelain::parse_status;
 
 /// Runs the user's own `git`, so results match what they see in their terminal.
@@ -33,6 +38,42 @@ impl Git for CliGit {
             return Ok(None);
         }
         Ok(Some(parse_status(&String::from_utf8_lossy(&output.stdout))))
+    }
+
+    fn diff(&self, folder: &Path, file: &str) -> Result<FileDiff, AppError> {
+        // The path comes from the UI: it must stay inside the folder and must not be read as an option.
+        let inside = Path::new(file)
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)));
+        if file.is_empty() || !inside {
+            return Err(AppError::InvalidReference);
+        }
+        let run = |args: &[&str]| {
+            Command::new("git")
+                .arg("-C")
+                .arg(folder)
+                .args(args)
+                .arg("--")
+                .arg(file)
+                .env("GIT_OPTIONAL_LOCKS", "0")
+                .output()
+                .map_err(|e| AppError::Git(e.to_string()))
+        };
+        let tracked = run(&["diff", "--no-color", "--no-ext-diff", "HEAD"])?;
+        let text = if tracked.status.success() && !tracked.stdout.is_empty() {
+            tracked.stdout
+        } else {
+            // Untracked files, and repositories with no commit yet, are shown as all new.
+            run(&[
+                "diff",
+                "--no-color",
+                "--no-ext-diff",
+                "--no-index",
+                "/dev/null",
+            ])?
+            .stdout
+        };
+        Ok(parse_diff(&String::from_utf8_lossy(&text)))
     }
 }
 
@@ -63,6 +104,37 @@ mod tests {
         let status = CliGit.status(&folder).unwrap();
         fs::remove_dir_all(&folder).unwrap();
         assert!(status.is_none());
+    }
+
+    #[test]
+    fn diff_refuses_paths_outside_the_folder() {
+        for file in ["../secret", "/etc/passwd", "", "--output=x", "a/../../b"] {
+            let got = CliGit.diff(Path::new("/tmp"), file);
+            let refused = matches!(got, Err(AppError::InvalidReference));
+            // A leading dash is a normal file name once it follows `--`, so it is allowed through.
+            assert_eq!(refused, file != "--output=x", "{file}");
+        }
+    }
+
+    #[test]
+    fn diffs_tracked_and_new_files() {
+        let folder = std::env::temp_dir().join(format!("harbor-git-diff-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        git(&folder, &["init", "-q", "-b", "trunk"]);
+        git(&folder, &["config", "user.email", "t@example.com"]);
+        git(&folder, &["config", "user.name", "t"]);
+        fs::write(folder.join("a.txt"), "one\ntwo\n").unwrap();
+        git(&folder, &["add", "a.txt"]);
+        git(&folder, &["commit", "-q", "-m", "first"]);
+        fs::write(folder.join("a.txt"), "one\nTWO\n").unwrap();
+        fs::write(folder.join("new.txt"), "fresh\n").unwrap();
+
+        let changed = CliGit.diff(&folder, "a.txt").unwrap();
+        let fresh = CliGit.diff(&folder, "new.txt").unwrap();
+        fs::remove_dir_all(&folder).unwrap();
+
+        assert_eq!((changed.added, changed.removed), (1, 1));
+        assert_eq!((fresh.added, fresh.removed), (1, 0));
     }
 
     #[test]

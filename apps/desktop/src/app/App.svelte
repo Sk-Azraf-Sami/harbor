@@ -4,6 +4,7 @@
 
   import GitPanel from '../features/details/GitPanel.svelte';
   import UsagePanel from '../features/details/UsagePanel.svelte';
+  import DiffView from '../features/preview/DiffView.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
   import { applyView, type View, viewTitle } from '../features/sessions/views';
@@ -21,11 +22,13 @@
   let sessions = $state<Session[]>([]);
   let error = $state('');
   let view = $state<View>({ kind: 'all' });
+  let preview = $state<{ sessionId: string; file: string } | null>(null);
 
   const byId = $derived(new Map(sessions.map((s) => [s.id, s])));
   const activeTab = $derived(tabs.items.find((t) => t.key === tabs.active) ?? null);
   const selected = $derived(activeTab?.kind === 'session' ? (byId.get(activeTab.sessionId) ?? null) : null);
   const isLive = $derived(selected !== null && tabs.live.includes(selected.id));
+  const previewFile = $derived(selected && preview?.sessionId === selected.id ? preview.file : null);
 
   const linked = new URLSearchParams(location.search).get('session');
   if (linked) openSession(linked);
@@ -37,6 +40,14 @@
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));
+
+  // Below this window width the terminal, a diff and the details cannot all stay readable side by side.
+  const ROOMY_WIDTH = 1600;
+
+  function openPreview(sessionId: string, file: string) {
+    preview = { sessionId, file };
+    if (window.innerWidth < ROOMY_WIDTH) layout.detailsOpen = false;
+  }
 
   async function pin(session: Session, pinned: boolean) {
     try {
@@ -104,6 +115,21 @@
         {/if}
       </div>
 
+      {#if selected && previewFile}
+        <Splitter
+          label="Resize file preview"
+          value={layout.previewWidth}
+          min={320}
+          max={900}
+          direction={-1}
+          reset={LAYOUT_DEFAULTS.previewWidth}
+          onchange={(w) => (layout.previewWidth = w)}
+        />
+        <div class="preview" style:width="{layout.previewWidth}px">
+          <DiffView session={selected} file={previewFile} onclose={() => (preview = null)} />
+        </div>
+      {/if}
+
       {#if selected && layout.detailsOpen}
         <Splitter
           label="Resize session details"
@@ -116,7 +142,11 @@
         />
         <div class="details" style:width="{layout.detailsWidth}px">
           <UsagePanel session={selected} />
-          <GitPanel session={selected} />
+          <GitPanel
+            session={selected}
+            openFile={previewFile}
+            onopen={(file) => openPreview(selected.id, file)}
+          />
         </div>
       {/if}
     </div>
@@ -131,9 +161,15 @@
     background: var(--surface-0);
   }
 
-  aside,
-  .details {
+  aside {
     flex: none;
+    min-height: 0;
+  }
+
+  .preview,
+  .details {
+    flex: 0 1 auto;
+    min-width: 220px;
     min-height: 0;
   }
 
@@ -149,6 +185,7 @@
     display: flex;
     flex: 1;
     min-height: 0;
+    overflow: hidden;
   }
 
   .pane,
