@@ -46,7 +46,7 @@ export const sampleTranscript = (): Turn[] => [
   { role: 'user', text: 'Why is the cart total wrong when a discount code is used?', tools: [] },
   {
     role: 'assistant',
-    text: 'The total is worked out before the discount is applied, so the code changes nothing.',
+    text: 'The total is worked out **before the discount is applied**, so the code changes nothing.\n\n1. `cartTotal()` adds up the items\n2. The discount is taken off *after* the total is saved\n\n```ts\nconst total = items.reduce((sum, i) => sum + i.price, 0);\n```',
     tools: ['Read  src/cart/total.ts'],
   },
   { role: 'user', text: 'Apply the discount before saving the total, and never let it go below zero.', tools: [] },

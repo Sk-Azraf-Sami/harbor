@@ -2,6 +2,7 @@
   import type { Session, Turn } from '@harbor/bindings';
 
   import { getTranscript } from '../../lib/api/sessions';
+  import Markdown from '../../lib/components/Markdown.svelte';
 
   let { session, focusPrompt = null }: { session: Session; focusPrompt?: number | null } = $props();
 
@@ -49,7 +50,8 @@
         <span class="mark" aria-hidden="true">{turn.role === 'user' ? '>' : '●'}</span>
         <div class="body">
           <span class="sr-only">{turn.role === 'user' ? 'You' : 'Claude'}:</span>
-          {#if turn.text}<p>{turn.text}</p>{/if}
+          <!-- Your own prompts stay exactly as typed; only Claude's replies are written in Markdown. -->
+          {#if turn.text && turn.role === 'user'}<p>{turn.text}</p>{:else if turn.text}<Markdown text={turn.text} />{/if}
           {#each turn.tools as tool, t (t)}
             <p class="tool">⎿ {tool}</p>
           {/each}

@@ -3,7 +3,7 @@
 
   import { getMemory } from '../../lib/api/sessions';
   import { formatTokens, repoName } from '../../lib/utils/format';
-  import { toBlocks } from '../../lib/utils/markdown';
+  import Markdown from '../../lib/components/Markdown.svelte';
 
   let { session }: { session: Session | null } = $props();
 
@@ -65,17 +65,7 @@
         <p class="path">{current.path}</p>
         <p class="note">Read-only here. Edit the file in your editor; token count is an estimate.</p>
       </header>
-      {#each toBlocks(current.content) as block, i (i)}
-        {#if block.kind === 'heading'}
-          <p class="h h{block.level}">{block.text}</p>
-        {:else if block.kind === 'item'}
-          <p class="item">{block.text}</p>
-        {:else if block.kind === 'code'}
-          <pre>{block.text}</pre>
-        {:else}
-          <p>{block.text}</p>
-        {/if}
-      {/each}
+      <Markdown text={current.content} />
     {/if}
   </article>
 </div>
@@ -191,42 +181,11 @@
     color: var(--text-3);
   }
 
-  .h {
-    margin-top: 8px;
-    font-weight: 550;
-  }
 
-  .h1 {
-    font-size: 16px;
-  }
 
-  .h2 {
-    font-size: 14px;
-  }
 
-  .item {
-    padding-left: 16px;
-    text-indent: -12px;
-  }
 
-  .item::before {
-    content: '•';
-    display: inline-block;
-    width: 12px;
-    text-indent: 0;
-    color: var(--text-3);
-  }
 
-  pre {
-    margin: 0;
-    padding: 10px 12px;
-    overflow-x: auto;
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    background: var(--surface-inset);
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
 
   [role='alert'] {
     color: var(--danger-text);
