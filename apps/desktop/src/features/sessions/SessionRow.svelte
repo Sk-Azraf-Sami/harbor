@@ -6,18 +6,27 @@
   interface Props {
     session: Session;
     selected: boolean;
+    marked: boolean;
     now: number;
     onselect: (id: string) => void;
   }
 
-  let { session, selected, now, onselect }: Props = $props();
+  let { session, selected, marked, now, onselect }: Props = $props();
 
   const percent = $derived(contextPercent(session.contextTokens));
   const level = $derived(contextLevel(percent));
   const ticket = $derived(ticketOf(session.gitBranch));
 </script>
 
-<button class="row" class:selected aria-current={selected} onclick={() => onselect(session.id)}>
+<button
+  id="session-row-{session.id}"
+  class="row"
+  class:selected
+  class:marked
+  aria-current={selected}
+  tabindex="-1"
+  onclick={() => onselect(session.id)}
+>
   <span class="line">
     <span class="title">{session.title ?? 'Untitled session'}</span>
     <span class="time">{relativeTime(session.updatedUnix, now)}</span>
@@ -48,6 +57,11 @@
 
   .row.selected {
     background: var(--surface-3);
+  }
+
+  .row.marked {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
   }
 
   .line {

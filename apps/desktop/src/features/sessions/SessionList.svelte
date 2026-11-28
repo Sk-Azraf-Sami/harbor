@@ -28,6 +28,22 @@
       (g) => g.items.length > 0,
     );
   });
+
+  let cursor = $state(-1);
+  const flat = $derived(groups.flatMap((g) => g.items));
+
+  function key(event: KeyboardEvent) {
+    if ((event.target as HTMLElement).tagName === 'INPUT') return;
+    const step = event.key === 'j' || event.key === 'ArrowDown' ? 1 : event.key === 'k' || event.key === 'ArrowUp' ? -1 : 0;
+    if (step) {
+      event.preventDefault();
+      cursor = Math.max(0, Math.min(flat.length - 1, cursor + step));
+      document.getElementById(`session-row-${flat[cursor]?.id}`)?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter' && flat[cursor]) {
+      event.preventDefault();
+      onselect(flat[cursor].id);
+    }
+  }
 </script>
 
 <section aria-label="Sessions">
@@ -37,11 +53,12 @@
     <input id="session-filter" type="search" placeholder="Filter by title, folder or branch" bind:value={query} />
   </header>
 
-  <div class="scroll">
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+  <div class="scroll" role="group" aria-label="Session list. j and k move, Enter opens." tabindex="0" onkeydown={key}>
     {#each groups as group (group.name)}
       <h3>{group.name}</h3>
       {#each group.items as session (session.id)}
-        <SessionRow {session} {now} selected={session.id === selectedId} {onselect} />
+        <SessionRow {session} {now} selected={session.id === selectedId} marked={flat[cursor]?.id === session.id} {onselect} />
       {/each}
     {:else}
       <p class="empty">{query ? 'No session matches that filter.' : 'No sessions yet.'}</p>

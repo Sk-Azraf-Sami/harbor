@@ -6,6 +6,8 @@
   import UsagePage from '../features/usage/UsagePage.svelte';
   import NewSessionDialog from '../features/new-session/NewSessionDialog.svelte';
   import { repositories } from '../features/sessions/views';
+  import type { Command } from '../features/palette/commands';
+  import Palette from '../features/palette/Palette.svelte';
   import DiffView from '../features/preview/DiffView.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
@@ -17,7 +19,18 @@
   import { listSessions, setPinned } from '../lib/api/sessions';
   import { openShell as shellStarter, resumeSession, startSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
-  import { closeTab, endSession, openLaunch, openPage, openSession, resume, tabs } from '../lib/stores/tabs.svelte';
+  import { matchShortcut, SHORTCUT_LABELS } from '../lib/shortcuts';
+  import {
+    closeTab,
+    endSession,
+    openLaunch,
+    openPage,
+    openSession,
+    openShell as newShellTab,
+    resume,
+    tabs,
+  } from '../lib/stores/tabs.svelte';
+  import themes from '@harbor/tokens/themes.json';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
   import Toolbar from './Toolbar.svelte';
@@ -26,6 +39,7 @@
   let error = $state('');
   let view = $state<View>({ kind: 'all' });
   let creating = $state(false);
+  let paletteOpen = $state(false);
   let focus = $state<{ sessionId: string; prompt: number } | null>(null);
   let preview = $state<{ sessionId: string; file: string } | null>(null);
 
@@ -54,6 +68,49 @@
     if (window.innerWidth < ROOMY_WIDTH) layout.detailsOpen = false;
   }
 
+  const actions: Record<string, [string, () => void]> = {
+    'new-session': ['New session', () => (creating = true)],
+    shell: ['New shell tab', () => newShellTab(selected?.cwd ?? null)],
+    search: ['Search transcripts', () => ((layout.listOpen = true), (view = { kind: 'search' }))],
+    usage: ['Open token usage', () => openPage('usage')],
+    sidebar: ['Toggle sidebar', () => (layout.sidebarOpen = !layout.sidebarOpen)],
+    list: ['Toggle session list', () => (layout.listOpen = !layout.listOpen)],
+    details: ['Toggle session details', () => (layout.detailsOpen = !layout.detailsOpen)],
+  };
+
+  const commands = $derived<Command[]>([
+    ...sessions.map((s) => ({
+      id: `session:${s.id}`,
+      group: 'Sessions' as const,
+      label: s.title ?? 'Untitled session',
+      run: () => openSession(s.id),
+    })),
+    ...Object.entries(actions).map(([id, [label, run]]) => ({
+      id: `action:${id}`,
+      group: 'Actions' as const,
+      label,
+      hint: SHORTCUT_LABELS[id],
+      run,
+    })),
+    ...themes.map((t) => ({
+      id: `theme:${t.id}`,
+      group: 'Themes' as const,
+      label: `Theme: ${t.name}`,
+      run: () => (layout.theme = t.id),
+    })),
+  ]);
+
+  function shortcut(event: KeyboardEvent) {
+    const hit = matchShortcut(event);
+    if (!hit) return;
+    // Stopped here, in the capture phase, so the terminal never sees a key Harbor has taken.
+    event.preventDefault();
+    event.stopPropagation();
+    if (hit.id === 'palette') paletteOpen = !paletteOpen;
+    else if (hit.id === 'tab') tabs.active = tabs.items[hit.index]?.key ?? tabs.active;
+    else actions[hit.id][1]();
+  }
+
   async function pin(session: Session, pinned: boolean) {
     try {
       await setPinned(session.id, pinned);
@@ -63,6 +120,8 @@
     }
   }
 </script>
+
+<svelte:window onkeydowncapture={shortcut} />
 
 <div class="app th-{layout.theme}">
   {#if layout.sidebarOpen}
@@ -180,6 +239,10 @@
       {/if}
     </div>
   </main>
+
+  {#if paletteOpen}
+    <Palette {commands} onclose={() => (paletteOpen = false)} />
+  {/if}
 
   {#if creating}
     <NewSessionDialog
