@@ -39,7 +39,7 @@
 
 <section aria-label="Changes in {file}">
   <header>
-    <span class="path" title={file}>{file}</span>
+    <span class="path" title={file}>&lrm;{file}</span>
     {#if diff}
       <span class="added">+{diff.added}</span>
       <span class="removed">−{diff.removed}</span>

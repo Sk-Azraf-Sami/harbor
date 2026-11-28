@@ -9,6 +9,8 @@ body,
 #app {
   height: 100%;
   margin: 0;
+  /* The window itself never scrolls; only panels inside it do. */
+  overflow: hidden;
 }
 
 :root {

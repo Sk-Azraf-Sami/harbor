@@ -40,7 +40,8 @@
     {#each activity.files as file (file.path)}
       <div class="file">
         <span class="op {file.op}">{OP[file.op]}</span>
-        <span class="path" title={file.path}>{file.path}</span>
+        <!-- The mark keeps a leading slash at the front; right-to-left truncation would move it to the end. -->
+        <span class="path" title={file.path}>&lrm;{file.path}</span>
         {#if file.times > 1}<span class="times" title="Times touched">×{file.times}</span>{/if}
       </div>
     {:else}

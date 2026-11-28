@@ -494,6 +494,10 @@
 
 <style>
   .app {
+    /* Visually hidden labels are absolutely placed. Without these two lines one deep inside a long
+       transcript sits far below the window and makes the whole page scroll. */
+    position: relative;
+    overflow: clip;
     display: flex;
     height: 100%;
     font-family: var(--font-ui);
@@ -592,6 +596,7 @@
   }
 
   .scroll {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;

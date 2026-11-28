@@ -39,7 +39,7 @@
 
 <section aria-label="Preview of {file}">
   <header>
-    <span class="path" title={file}>{file}</span>
+    <span class="path" title={file}>&lrm;{file}</span>
     <button class="text" onclick={() => (layout.imageBackdrop = dark ? 'light' : 'dark')}>
       {dark ? 'Dark backdrop' : 'Light backdrop'}
     </button>
