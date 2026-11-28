@@ -4,14 +4,25 @@
   import type { DataPaths, Folder } from '@harbor/bindings';
 
   import { getDataPaths } from '../../lib/api/sessions';
-  import { SHORTCUT_LIST } from '../../lib/shortcuts';
+  import { shortcutList } from '../../lib/shortcuts';
+  import type { Repository } from '../sessions/views';
   import { EDITORS, layout } from '../../lib/stores/layout.svelte';
   import { settings } from '../../lib/stores/settings.svelte';
   import { MODELS } from '../new-session/form';
 
   const SIZES = [11, 12, 13, 14, 15, 16];
 
-  let { folders }: { folders: Folder[] } = $props();
+  let { folders, projects }: { folders: Folder[]; projects: Repository[] } = $props();
+
+  function setKey(id: string, letter: string) {
+    if (/^[a-zA-Z]$/.test(letter)) settings.keys[id] = letter.toLowerCase();
+  }
+
+  function projectField(cwd: string, field: 'model' | 'addDirs', value: string) {
+    const next = { ...(settings.projects[cwd] ?? { model: '', addDirs: '' }), [field]: value };
+    if (next.model || next.addDirs.trim()) settings.projects[cwd] = next;
+    else delete settings.projects[cwd];
+  }
 
   let paths = $state<DataPaths | null>(null);
 
@@ -135,6 +146,41 @@
     {/each}
   </section>
 
+  <section aria-labelledby="set-projects">
+    <h2 id="set-projects">Project defaults</h2>
+    <p class="note">What the New session dialog starts with for each project folder.</p>
+    {#each projects as project (project.cwd)}
+      <div class="row" title={project.cwd}>
+        <span>{project.name}</span>
+        <span class="fields">
+          <select
+            aria-label="Model for {project.name}"
+            value={settings.projects[project.cwd]?.model ?? ''}
+            onchange={(e) => projectField(project.cwd, 'model', e.currentTarget.value)}
+          >
+            {#each MODELS as model (model.value)}<option value={model.value}>{model.label}</option>{/each}
+          </select>
+          <input
+            aria-label="Extra folders for {project.name}"
+            placeholder="Extra folders"
+            value={settings.projects[project.cwd]?.addDirs ?? ''}
+            onchange={(e) => projectField(project.cwd, 'addDirs', e.currentTarget.value)}
+          />
+        </span>
+      </div>
+    {:else}
+      <p class="note">No projects yet.</p>
+    {/each}
+  </section>
+
+  <section aria-labelledby="set-start">
+    <h2 id="set-start">Startup</h2>
+    <label class="row">
+      <span>Reopen the tabs from last time</span>
+      <input type="checkbox" bind:checked={settings.restoreTabs} />
+    </label>
+  </section>
+
   <section aria-labelledby="set-templates">
     <h2 id="set-templates">Templates</h2>
     <p class="note">Starting prompts offered in the New session dialog.</p>
@@ -156,10 +202,34 @@
     <h2 id="set-keys">Keyboard</h2>
     <p class="note">Every shortcut uses Ctrl+Shift or Alt, so plain Ctrl keys always reach the terminal.</p>
     <dl>
-      {#each SHORTCUT_LIST as shortcut (shortcut.id)}
-        <div class="row"><dt>{shortcut.name}</dt><dd><kbd>{shortcut.keys}</kbd></dd></div>
+      {#each shortcutList(settings.keys) as shortcut (shortcut.id)}
+        <div class="row">
+          <dt>{shortcut.name}</dt>
+          <dd>
+            {#if shortcut.letter}
+              <kbd>Ctrl+Shift+</kbd>
+              <!-- Typing replaces the letter at once; a letter already in use is refused and the old one stays. -->
+              <input
+                class="key"
+                aria-label="Letter for {shortcut.name}"
+                maxlength="1"
+                value={shortcut.letter}
+                oninput={(e) => {
+                  setKey(shortcut.id, e.currentTarget.value);
+                  e.currentTarget.value = shortcutList(settings.keys).find((s) => s.id === shortcut.id)?.letter ?? '';
+                }}
+                onfocus={(e) => e.currentTarget.select()}
+              />
+            {:else}
+              <kbd>{shortcut.keys}</kbd>
+            {/if}
+          </dd>
+        </div>
       {/each}
     </dl>
+    {#if Object.keys(settings.keys).length}
+      <div><button onclick={() => (settings.keys = {})}>Reset to the built-in letters</button></div>
+    {/if}
   </section>
 
   <section aria-labelledby="set-data">
@@ -338,6 +408,20 @@
     background: var(--surface-inset);
     font-family: var(--font-mono);
     font-size: 11.5px;
+  }
+
+  .key {
+    width: 30px;
+    padding: 2px 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .fields {
+    display: flex;
+    gap: 6px;
   }
 
   .num {

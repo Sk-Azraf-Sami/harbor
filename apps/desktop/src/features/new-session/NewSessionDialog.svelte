@@ -31,6 +31,16 @@
   });
   let template = $state('');
 
+  // A project's saved defaults fill the fields that are still untouched.
+  $effect(() => {
+    const saved = settings.projects[draft.cwd.trim()];
+    if (!saved) return;
+    untrack(() => {
+      if (!draft.model) draft.model = saved.model;
+      if (!draft.addDirs) draft.addDirs = saved.addDirs;
+    });
+  });
+
   function useTemplate() {
     const chosen = settings.templates.find((t) => t.id === template);
     if (!chosen) return;

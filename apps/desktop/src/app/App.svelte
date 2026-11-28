@@ -27,7 +27,7 @@
   import { openShell as shellStarter, resumeSession, startSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
   import { isImage } from '../lib/utils/format';
-  import { matchShortcut, SHORTCUT_LABELS } from '../lib/shortcuts';
+  import { matchShortcut, shortcutList } from '../lib/shortcuts';
   import {
     closeTab,
     endSession,
@@ -128,6 +128,10 @@
     focus: ['Toggle focus mode', () => (layout.focus = !layout.focus)],
   };
 
+  const shortcutLabels = $derived<Record<string, string>>(
+    Object.fromEntries(shortcutList(settings.keys).map((s) => [s.id, s.keys])),
+  );
+
   const commands = $derived<Command[]>([
     ...sessions.map((s) => ({
       id: `session:${s.id}`,
@@ -139,7 +143,7 @@
       id: `action:${id}`,
       group: 'Actions' as const,
       label,
-      hint: SHORTCUT_LABELS[id],
+      hint: shortcutLabels[id],
       run,
     })),
     ...themes.map((t) => ({
@@ -151,7 +155,7 @@
   ]);
 
   function shortcut(event: KeyboardEvent) {
-    const hit = matchShortcut(event);
+    const hit = matchShortcut(event, settings.keys);
     if (!hit) return;
     // Stopped here, in the capture phase, so the terminal never sees a key Harbor has taken.
     event.preventDefault();
@@ -333,7 +337,7 @@
               {:else if activeTab.page === 'config'}
                 <div class="scroll"><ConfigPage session={lastSession} /></div>
               {:else if activeTab.page === 'settings'}
-                <div class="scroll"><SettingsPage {folders} /></div>
+                <div class="scroll"><SettingsPage {folders} projects={repositories(sessions)} /></div>
               {:else}
                 <div class="scroll"><UsagePage {sessions} {folders} onopen={openSession} /></div>
               {/if}

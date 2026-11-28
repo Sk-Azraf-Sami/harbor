@@ -8,7 +8,18 @@ export interface Template {
   model: string;
 }
 
+export interface ProjectDefaults {
+  model: string;
+  addDirs: string;
+}
+
 export const SETTINGS_DEFAULTS = {
+  /** Reopen the session and page tabs that were open when Harbor was closed. */
+  restoreTabs: true,
+  /** What the New session dialog starts with for a project folder, by path. */
+  projects: {} as Record<string, ProjectDefaults>,
+  /** Letters chosen in place of the built-in ones, by shortcut id. Always used with Ctrl+Shift. */
+  keys: {} as Record<string, string>,
   /** New tokens per day, counted in UTC days as the session files are. Zero means no budget. */
   dailyBudget: 0,
   /** Daily budgets for Harbor folders, by folder id. */

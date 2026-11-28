@@ -1,4 +1,5 @@
 import type { NewSessionForm } from '../../features/new-session/form';
+import { settings } from './settings.svelte';
 
 export type Tab =
   | { key: string; kind: 'session'; sessionId: string }
@@ -21,6 +22,7 @@ export function savedTabs(items: Tab[], active: string | null): { items: Tab[]; 
 
 function load(): { items: Tab[]; active: string | null } {
   try {
+    if (!settings.restoreTabs) return { items: [], active: null };
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return Array.isArray(saved?.items) ? savedTabs(saved.items, saved.active ?? null) : { items: [], active: null };
   } catch {
