@@ -29,6 +29,20 @@
   <launchable type="desktop-id">io.github.sk_azraf_sami.harbor.desktop</launchable>
   <url type="homepage">https://github.com/Sk-Azraf-Sami/harbor</url>
   <url type="bugtracker">https://github.com/Sk-Azraf-Sami/harbor/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>A saved session with its token use beside it</caption>
+      <image>https://raw.githubusercontent.com/Sk-Azraf-Sami/harbor/main/docs/screenshots/session.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Token use by day, repository and model</caption>
+      <image>https://raw.githubusercontent.com/Sk-Azraf-Sami/harbor/main/docs/screenshots/usage.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Themes and other settings</caption>
+      <image>https://raw.githubusercontent.com/Sk-Azraf-Sami/harbor/main/docs/screenshots/settings.png</image>
+    </screenshot>
+  </screenshots>
   <categories>
     <category>Development</category>
   </categories>

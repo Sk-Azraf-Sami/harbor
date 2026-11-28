@@ -15,6 +15,7 @@ harbor-transcript = { path = "crates/harbor-transcript" }
 harbor-git = { path = "crates/harbor-git" }
 harbor-scheduler = { path = "crates/harbor-scheduler" }
 harbor-store = { path = "crates/harbor-store" }
+harbor-host = { path = "crates/harbor-host" }
 harbor-pty = { path = "crates/harbor-pty" }
 harbor-testkit = { path = "crates/harbor-testkit" }
 

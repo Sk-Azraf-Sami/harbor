@@ -9,6 +9,7 @@ use std::{
     thread,
 };
 
+use harbor_host::HostCommand;
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 
 #[derive(Debug, thiserror::Error)]
@@ -69,10 +70,19 @@ impl Terminals {
             .openpty(size(spawn.cols, spawn.rows))
             .map_err(|e| fail(&e))?;
 
-        let mut command = CommandBuilder::new(&spawn.program);
-        command.args(&spawn.args);
-        command.env("TERM", "xterm-256color");
+        let mut host = HostCommand::new(&spawn.program)
+            .args(spawn.args)
+            .env("TERM", "xterm-256color");
         if let Some(cwd) = spawn.cwd {
+            host = host.cwd(cwd);
+        }
+        let (program, args) = host.argv();
+        let mut command = CommandBuilder::new(program);
+        command.args(args);
+        for (key, value) in host.local_env() {
+            command.env(key, value);
+        }
+        if let Some(cwd) = host.local_cwd() {
             command.cwd(cwd);
         }
         let child = pair.slave.spawn_command(command).map_err(|e| fail(&e))?;
@@ -148,15 +158,19 @@ impl Drop for Terminals {
 /// Finds a program the way the user's terminal would. Apps started from the desktop get a short `PATH`
 /// that misses tools installed by version managers, so the login shell is asked as a fallback.
 pub fn locate(program: &str) -> Option<PathBuf> {
-    let on_path = std::env::var_os("PATH").and_then(|paths| {
-        std::env::split_paths(&paths)
-            .map(|dir| dir.join(program))
-            .find(|candidate| candidate.is_file())
-    });
+    // In a sandbox this process's own PATH says nothing about the host, so only the host's shell is asked.
+    let on_path = std::env::var_os("PATH")
+        .filter(|_| !harbor_host::sandboxed())
+        .and_then(|paths| {
+            std::env::split_paths(&paths)
+                .map(|dir| dir.join(program))
+                .find(|candidate| candidate.is_file())
+        });
     on_path.or_else(|| {
         let shell = std::env::var("SHELL").unwrap_or_else(|_| "sh".into());
-        let found = std::process::Command::new(shell)
-            .args(["-lic", &format!("command -v {program}")])
+        let found = HostCommand::new(shell)
+            .args(["-lic".to_string(), format!("command -v {program}")])
+            .build()
             .stdin(std::process::Stdio::null())
             .output()
             .ok()?;

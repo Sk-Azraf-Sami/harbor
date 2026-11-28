@@ -1,10 +1,8 @@
-use std::{
-    path::PathBuf,
-    process::{Command, Stdio},
-};
+use std::{path::PathBuf, process::Stdio};
 
 use harbor_app::{Editor, Launch};
 use harbor_domain::SessionId;
+use harbor_host::HostCommand;
 use harbor_pty::locate;
 use tauri::State;
 
@@ -37,12 +35,13 @@ pub fn open_in_editor(
     let launch = Launch::editor(editor, &path).map_err(|e| e.to_string())?;
     let program = locate(&launch.program)
         .ok_or_else(|| format!("{} is not installed or not on PATH", launch.program))?;
-    detach(Command::new(program).args(launch.args))
+    detach(HostCommand::new(program.to_string_lossy()).args(launch.args))
 }
 
 /// Starts a program that outlives this call, with nothing attached to it.
-fn detach(command: &mut Command) -> Result<(), String> {
+fn detach(command: HostCommand) -> Result<(), String> {
     let mut child = command
+        .build()
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -84,12 +83,13 @@ pub fn open_external_terminal(
         .iter()
         .find_map(|(name, flags)| locate(name).map(|path| (path, flags)))
         .ok_or("no terminal program was found")?;
-    let mut command = Command::new(program);
-    command.current_dir(&folder).args(*flags);
+    let mut command = HostCommand::new(program.to_string_lossy())
+        .cwd(&folder)
+        .args(flags.iter().copied());
     if !flags.is_empty() {
-        command.arg(&folder);
+        command = command.arg(folder.to_string_lossy());
     }
-    detach(&mut command)
+    detach(command)
 }
 
 fn scripts_dir() -> PathBuf {
@@ -106,17 +106,17 @@ fn is_plain_name(name: &str) -> bool {
 
 /// Tells a user's command which session it is running for.
 fn with_context(
-    command: &mut Command,
+    mut command: HostCommand,
     event: &str,
     session: Option<String>,
     cwd: Option<String>,
 ) -> Result<(), String> {
-    command.env("HARBOR_EVENT", event);
+    command = command.env("HARBOR_EVENT", event);
     if let Some(session) = session {
-        command.env("HARBOR_SESSION_ID", session);
+        command = command.env("HARBOR_SESSION_ID", session);
     }
     if let Some(cwd) = cwd.filter(|c| PathBuf::from(c).is_dir()) {
-        command.env("HARBOR_CWD", &cwd).current_dir(cwd);
+        command = command.env("HARBOR_CWD", &cwd).cwd(cwd);
     }
     detach(command)
 }
@@ -136,7 +136,7 @@ pub fn run_automation(
         return Ok(());
     }
     with_context(
-        Command::new("sh").args(["-c", &command]),
+        HostCommand::new("sh").args(["-c", command.as_str()]),
         &event,
         session,
         cwd,
@@ -175,7 +175,7 @@ pub fn run_script(
         return Err(format!("{name} is not a script in Harbor's scripts folder"));
     }
     with_context(
-        &mut Command::new(scripts_dir().join(&name)),
+        HostCommand::new(scripts_dir().join(&name).to_string_lossy()),
         "script",
         session,
         cwd,

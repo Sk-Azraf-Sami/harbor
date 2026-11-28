@@ -28,6 +28,14 @@ fn check_relative(file: &str) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Harbor only looks, so every call gives up git's optional locks: it must never take the index lock
+/// away from a running session.
+fn git_command() -> Command {
+    let mut command = harbor_host::HostCommand::new("git").build();
+    command.arg("--no-optional-locks");
+    command
+}
+
 /// Runs the user's own `git`, so results match what they see in their terminal.
 #[derive(Default)]
 pub struct CliGit;
@@ -37,7 +45,7 @@ impl Git for CliGit {
         if !folder.is_dir() {
             return Ok(None);
         }
-        let output = Command::new("git")
+        let output = git_command()
             .arg("-C")
             .arg(folder)
             .args([
@@ -46,8 +54,6 @@ impl Git for CliGit {
                 "--branch",
                 "--untracked-files=all",
             ])
-            // Harbor only looks; it must never take the index lock away from a running session.
-            .env("GIT_OPTIONAL_LOCKS", "0")
             .output()
             .map_err(|e| AppError::Git(e.to_string()))?;
         if !output.status.success() {
@@ -59,13 +65,12 @@ impl Git for CliGit {
     fn diff(&self, folder: &Path, file: &str) -> Result<FileDiff, AppError> {
         check_relative(file)?;
         let run = |args: &[&str]| {
-            Command::new("git")
+            git_command()
                 .arg("-C")
                 .arg(folder)
                 .args(args)
                 .arg("--")
                 .arg(file)
-                .env("GIT_OPTIONAL_LOCKS", "0")
                 .output()
                 .map_err(|e| AppError::Git(e.to_string()))
         };
@@ -88,13 +93,12 @@ impl Git for CliGit {
 
     fn versions(&self, folder: &Path, file: &str) -> Result<FileVersions, AppError> {
         check_relative(file)?;
-        let head = Command::new("git")
+        let head = git_command()
             .arg("-C")
             .arg(folder)
             .arg("show")
             // `./` makes the path relative to the folder even when the folder is not the repository root.
             .arg(format!("HEAD:./{file}"))
-            .env("GIT_OPTIONAL_LOCKS", "0")
             .output()
             .map_err(|e| AppError::Git(e.to_string()))?;
         let before = head
@@ -116,7 +120,7 @@ impl Git for CliGit {
     }
 
     fn add_worktree(&self, repository: &Path, branch: &str) -> Result<PathBuf, AppError> {
-        let valid = Command::new("git")
+        let valid = git_command()
             .args(["check-ref-format", "--branch", branch])
             .output();
         if branch.starts_with('-') || !valid.is_ok_and(|o| o.status.success()) {
@@ -139,7 +143,7 @@ impl Git for CliGit {
                 folder.display()
             )));
         }
-        let output = Command::new("git")
+        let output = git_command()
             .arg("-C")
             .arg(repository)
             .args(["worktree", "add", "-b", branch])
@@ -164,7 +168,7 @@ mod tests {
     use super::*;
 
     fn git(folder: &Path, args: &[&str]) {
-        let ok = Command::new("git")
+        let ok = git_command()
             .arg("-C")
             .arg(folder)
             .args(args)

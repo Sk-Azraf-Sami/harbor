@@ -27,16 +27,19 @@ Check the runtime version first; `49` was current when this was written.
 
 ## Before Flathub
 
-1. **Run host programs from the sandbox.** Harbor starts `claude` and `git`, which live on the host.
-   Inside Flatpak they must be started through `flatpak-spawn --host`. `harbor-pty` and `harbor-git`
-   do not do this yet, so resume, new session, shell tabs and git status will not work in the Flatpak.
-2. **Build without network.** Flathub forbids `--share=network` at build time. Generate
-   `cargo-sources.json` and a Node source list with
-   [flatpak-builder-tools](https://github.com/flatpak/flatpak-builder-tools) and drop `build-args`.
+1. **Try it in the sandbox.** Harbor starts `claude`, `git`, editors and your own scripts through
+   `flatpak-spawn --host` when it finds itself in a Flatpak (`crates/harbor-host`). The command lines
+   it builds are unit-tested, but nothing has been run inside a real sandbox yet.
+2. **Build without network.** Flathub forbids `--share=network` at build time. The Rust side can be
+   listed with `flatpak-cargo-generator.py` from
+   [flatpak-builder-tools](https://github.com/flatpak/flatpak-builder-tools). The frontend uses pnpm,
+   which `flatpak-node-generator` does not read; either add an npm or yarn lockfile for packaging, or
+   check whether pnpm support has landed. Then drop `build-args` from the manifest.
 3. **Choose a licence.** The repository has none, and `project_license` says so. Flathub needs an
    open-source licence.
-4. **Add screenshots** to the metainfo file. They must be reachable by URL, so the repository or the
-   images have to be public.
-5. **Confirm the name and ID.** "Harbor" is a working name; the ID cannot change after publication.
+4. **Make the screenshots reachable.** The metainfo file points at `docs/screenshots/` on GitHub; the
+   links work once the repository is public. They are taken from sample data, not real sessions.
+5. **Confirm the name and ID.** "Harbor" is a working name; the ID and the `harbor://` link scheme
+   cannot change after publication.
 6. **Narrow the permissions if possible.** `--filesystem=home` and talking to
    `org.freedesktop.Flatpak` both draw review questions. Each has a comment in the manifest saying why.

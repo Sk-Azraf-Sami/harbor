@@ -1545,6 +1545,7 @@ dependencies = [
  "harbor-app",
  "harbor-domain",
  "harbor-git",
+ "harbor-host",
  "harbor-pty",
  "harbor-scheduler",
  "harbor-store",
@@ -1570,6 +1571,7 @@ version = "0.1.0"
 dependencies = [
  "harbor-app",
  "harbor-domain",
+ "harbor-host",
 ]
 
 [[package]]
@@ -1577,9 +1579,14 @@ name = "harbor-hooks"
 version = "0.1.0"
 
 [[package]]
+name = "harbor-host"
+version = "0.1.0"
+
+[[package]]
 name = "harbor-pty"
 version = "0.1.0"
 dependencies = [
+ "harbor-host",
  "portable-pty",
  "thiserror 2.0.21",
 ]
