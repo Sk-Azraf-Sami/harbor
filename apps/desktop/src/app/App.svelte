@@ -29,6 +29,7 @@
   import {
     closeTab,
     endSession,
+    openFork,
     openLaunch,
     openPage,
     openSession,
@@ -61,6 +62,7 @@
   const hasTerminal = (tab: Tab) =>
     tab.kind === 'launch' ||
     tab.kind === 'shell' ||
+    (tab.kind === 'fork' && byId.has(tab.sessionId)) ||
     (tab.kind === 'session' && tabs.live.includes(tab.sessionId) && byId.has(tab.sessionId));
   const besideTab = $derived(
     tabs.beside !== tabs.active && activeTab?.kind !== 'page' ? (tabs.items.find((t) => t.key === tabs.beside) ?? null) : null,
@@ -145,6 +147,14 @@
     if (hit.id === 'palette') paletteOpen = !paletteOpen;
     else if (hit.id === 'tab') tabs.active = tabs.items[hit.index]?.key ?? tabs.active;
     else actions[hit.id][1]();
+  }
+
+  /** A new or forked session has ended, so the list is read again to show the file Claude Code wrote. */
+  function finished(key: string) {
+    closeTab(key);
+    listSessions()
+      .then((list) => (sessions = list))
+      .catch((e) => (error = String(e)));
   }
 
   /** Saves a mark, then shows it; a failed save leaves the screen as it was. */
@@ -256,9 +266,16 @@
             <div class="term" class:second hidden={!active && !second}>
               {#if second}{@render besideHead(tab)}{/if}
               {#if tab.kind === 'launch'}
-                <Terminal name={tab.key} start={startSession(tab.form)} {active} onexit={() => closeTab(tab.key)} />
+                <Terminal name={tab.key} start={startSession(tab.form)} {active} onexit={() => finished(tab.key)} />
               {:else if tab.kind === 'shell'}
                 <Terminal name={tab.key} start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
+              {:else if tab.kind === 'fork'}
+                <Terminal
+                  name={tab.key}
+                  start={resumeSession(byId.get(tab.sessionId)!, true)}
+                  {active}
+                  onexit={() => finished(tab.key)}
+                />
               {:else if tab.kind === 'session'}
                 <Terminal
                   name={tab.key}
@@ -285,7 +302,11 @@
               <div class="scroll">
                 <Transcript session={selected} focusPrompt={focus?.sessionId === selected.id ? focus.prompt : null} />
               </div>
-              <ResumeBar session={selected} onresume={() => resume(selected.id)} />
+              <ResumeBar
+                session={selected}
+                onresume={() => resume(selected.id)}
+                onfork={() => openFork(selected.id, selected.title ?? 'Untitled session')}
+              />
             {:else if !activeTab}
               <p class="hint">Pick a session from the list, or press + for a shell.</p>
             {:else if activeTab.kind === 'session' && sessions.length > 0}

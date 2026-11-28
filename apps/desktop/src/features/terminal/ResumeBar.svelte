@@ -4,9 +4,10 @@
   interface Props {
     session: Session;
     onresume: () => void;
+    onfork: () => void;
   }
 
-  let { session, onresume }: Props = $props();
+  let { session, onresume, onfork }: Props = $props();
 
   const RECENT_SECONDS = 120;
   const recent = $derived(session.updatedUnix !== null && Date.now() / 1000 - session.updatedUnix < RECENT_SECONDS);
@@ -21,6 +22,7 @@
       <b>Saved transcript.</b> Nothing is running. Resume starts Claude Code in {session.cwd ?? 'its project folder'}.
     {/if}
   </p>
+  <button class="quiet" title="Continue in a copy. This session stays as it is." onclick={onfork}>Fork</button>
   <button onclick={onresume}>{recent ? 'Resume anyway' : 'Resume session'}</button>
 </div>
 
@@ -81,5 +83,17 @@
     border-color: var(--warning-border);
     background: transparent;
     color: inherit;
+  }
+
+  .bar button.quiet,
+  .bar button.quiet:hover {
+    border-color: var(--border);
+    background: transparent;
+    color: var(--text-2);
+  }
+
+  .bar button.quiet:hover {
+    background: var(--surface-3);
+    color: var(--text-1);
   }
 </style>

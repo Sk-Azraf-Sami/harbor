@@ -4,6 +4,7 @@ export type Tab =
   | { key: string; kind: 'session'; sessionId: string }
   | { key: string; kind: 'shell'; title: string; cwd: string | null }
   | { key: string; kind: 'launch'; title: string; form: NewSessionForm }
+  | { key: string; kind: 'fork'; title: string; sessionId: string }
   | { key: string; kind: 'page'; page: PageId; title: string };
 
 export type PageId = 'usage' | 'memory' | 'settings';
@@ -62,6 +63,14 @@ export function openLaunch(form: NewSessionForm) {
   tabs.shells += 1;
   const key = `launch:${tabs.shells}`;
   tabs.items.push({ key, kind: 'launch', title: 'New session', form });
+  tabs.active = key;
+}
+
+/** A copy of a session, continued in its own terminal. The original is left as it is. */
+export function openFork(sessionId: string, title: string) {
+  tabs.shells += 1;
+  const key = `fork:${tabs.shells}`;
+  tabs.items.push({ key, kind: 'fork', title: `Copy of ${title}`, sessionId });
   tabs.active = key;
 }
 

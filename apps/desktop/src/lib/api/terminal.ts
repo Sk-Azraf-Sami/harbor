@@ -39,9 +39,14 @@ async function start(command: string, args: Record<string, unknown>, banner: str
 }
 
 export const resumeSession =
-  (session: Pick<Session, 'project' | 'id'>): TerminalStarter =>
+  (session: Pick<Session, 'project' | 'id'>, fork = false): TerminalStarter =>
   (size, handlers) =>
-    start('resume_session', { project: session.project, id: session.id, ...size }, `$ claude --resume ${session.id}`, handlers);
+    start(
+      'resume_session',
+      { project: session.project, id: session.id, fork, ...size },
+      `$ claude --resume ${session.id}${fork ? ' --fork-session' : ''}`,
+      handlers,
+    );
 
 export const startSession =
   (form: NewSessionForm): TerminalStarter =>

@@ -27,11 +27,24 @@ fn start(state: &AppState, spawn: Spawn, events: Channel<TerminalEvent>) -> Resu
     terminal.map(|t| t.0).map_err(|e| e.to_string())
 }
 
+fn spawn_of(launch: Launch, cols: u16, rows: u16) -> Spawn {
+    let program =
+        locate(&launch.program).map_or(launch.program, |p| p.to_string_lossy().into_owned());
+    Spawn {
+        program,
+        args: launch.args,
+        cwd: launch.cwd.map(Into::into),
+        cols,
+        rows,
+    }
+}
+
 #[tauri::command]
 pub fn resume_session(
     state: State<'_, AppState>,
     project: String,
     id: String,
+    fork: bool,
     cols: u16,
     rows: u16,
     events: Channel<TerminalEvent>,
@@ -40,17 +53,12 @@ pub fn resume_session(
         .sessions
         .find(&project, &SessionId(id))
         .map_err(|e| e.to_string())?;
-    let launch = Launch::resume(&session);
-    let program =
-        locate(&launch.program).map_or(launch.program, |p| p.to_string_lossy().into_owned());
-    let spawn = Spawn {
-        program,
-        args: launch.args,
-        cwd: launch.cwd.map(Into::into),
-        cols,
-        rows,
+    let launch = if fork {
+        Launch::fork(&session)
+    } else {
+        Launch::resume(&session)
     };
-    start(&state, spawn, events)
+    start(&state, spawn_of(launch, cols, rows), events)
 }
 
 #[derive(serde::Deserialize)]
@@ -87,16 +95,7 @@ pub fn start_session(
         prompt: form.prompt,
         add_dirs: form.add_dirs,
     });
-    let program =
-        locate(&launch.program).map_or(launch.program, |p| p.to_string_lossy().into_owned());
-    let spawn = Spawn {
-        program,
-        args: launch.args,
-        cwd: launch.cwd.map(Into::into),
-        cols,
-        rows,
-    };
-    start(&state, spawn, events)
+    start(&state, spawn_of(launch, cols, rows), events)
 }
 
 #[tauri::command]

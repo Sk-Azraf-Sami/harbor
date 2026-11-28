@@ -48,6 +48,13 @@ impl Launch {
             cwd: session.details.cwd.clone(),
         }
     }
+
+    /// Continues from a copy: Claude Code writes a new session and leaves the original as it is.
+    pub fn fork(session: &Session) -> Self {
+        let mut launch = Self::resume(session);
+        launch.args.push("--fork-session".into());
+        launch
+    }
 }
 
 #[cfg(test)]
@@ -111,5 +118,25 @@ mod tests {
         assert_eq!(launch.program, "claude");
         assert_eq!(launch.args, ["--resume", "abc"]);
         assert_eq!(launch.cwd.as_deref(), Some("/home/me/app"));
+    }
+
+    #[test]
+    fn fork_resumes_with_the_fork_flag() {
+        let session = Session {
+            id: SessionId("abc".into()),
+            project: "p".into(),
+            updated_unix: None,
+            pinned: false,
+            archived: false,
+            renamed: false,
+            folder_id: None,
+            details: SessionDetails {
+                cwd: Some("/work".into()),
+                ..SessionDetails::default()
+            },
+        };
+        let launch = Launch::fork(&session);
+        assert_eq!(launch.args, ["--resume", "abc", "--fork-session"]);
+        assert_eq!(launch.cwd.as_deref(), Some("/work"));
     }
 }

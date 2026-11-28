@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   closeTab,
+  openFork,
   openPage,
   openSession,
   openShell,
@@ -46,6 +47,13 @@ describe('tabs', () => {
     toggleBeside('session:a');
     closeTab('session:a');
     expect(tabs.beside).toBeNull();
+  });
+
+  it('a fork opens in its own tab and is not kept for the next start', () => {
+    openSession('a');
+    openFork('a', 'Fix login');
+    expect(tabs.items.at(-1)).toMatchObject({ kind: 'fork', title: 'Copy of Fix login', sessionId: 'a' });
+    expect(savedTabs(tabs.items, tabs.active).items.map((t) => t.kind)).toEqual(['session']);
   });
 
   it('closing a session tab ends its terminal', () => {
