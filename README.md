@@ -26,3 +26,7 @@ The same tasks are in the `justfile`.
 ## Layout
 
 See [docs/architecture.md](docs/architecture.md).
+
+## License
+
+[MIT](LICENSE)

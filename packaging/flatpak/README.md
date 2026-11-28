@@ -35,11 +35,9 @@ Check the runtime version first; `49` was current when this was written.
    [flatpak-builder-tools](https://github.com/flatpak/flatpak-builder-tools). The frontend uses pnpm,
    which `flatpak-node-generator` does not read; either add an npm or yarn lockfile for packaging, or
    check whether pnpm support has landed. Then drop `build-args` from the manifest.
-3. **Choose a licence.** The repository has none, and `project_license` says so. Flathub needs an
-   open-source licence.
-4. **Make the screenshots reachable.** The metainfo file points at `docs/screenshots/` on GitHub; the
+3. **Make the screenshots reachable.** The metainfo file points at `docs/screenshots/` on GitHub; the
    links work once the repository is public. They are taken from sample data, not real sessions.
-5. **Confirm the name and ID.** "Harbor" is a working name; the ID and the `harbor://` link scheme
+4. **Confirm the name and ID.** "Harbor" is a working name; the ID and the `harbor://` link scheme
    cannot change after publication.
-6. **Narrow the permissions if possible.** `--filesystem=home` and talking to
+5. **Narrow the permissions if possible.** `--filesystem=home` and talking to
    `org.freedesktop.Flatpak` both draw review questions. Each has a comment in the manifest saying why.

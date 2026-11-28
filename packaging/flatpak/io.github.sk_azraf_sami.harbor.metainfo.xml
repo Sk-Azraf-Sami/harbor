@@ -4,8 +4,7 @@
   <name>Harbor</name>
   <summary>Organise and resume your coding agent sessions</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <!-- No licence has been chosen yet. Flathub needs an open-source one here before submission. -->
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>MIT</project_license>
   <developer id="io.github.sk_azraf_sami">
     <name>Azraf Sami</name>
   </developer>
