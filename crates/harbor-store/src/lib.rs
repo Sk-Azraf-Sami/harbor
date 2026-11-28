@@ -4,8 +4,11 @@ use std::{
     sync::Mutex,
 };
 
-use harbor_app::{ports::Marks, AppError};
-use harbor_domain::{Folder, SessionId, SessionMark};
+use harbor_app::{
+    ports::{Marks, Schedules},
+    AppError,
+};
+use harbor_domain::{Folder, Repeat, Schedule, SessionId, SessionMark};
 use rusqlite::Connection;
 
 /// Applied in order; `PRAGMA user_version` records how many have run. Never edit one that has shipped.
@@ -13,6 +16,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_pins.sql"),
     include_str!("../migrations/0002_archive_titles.sql"),
     include_str!("../migrations/0003_folders.sql"),
+    include_str!("../migrations/0004_schedules.sql"),
 ];
 
 type Apply = dyn Fn(&mut SessionMark, &rusqlite::Row) -> rusqlite::Result<()>;
@@ -214,6 +218,78 @@ impl Marks for SqliteStore {
     }
 }
 
+impl Schedules for SqliteStore {
+    fn list(&self) -> Result<Vec<Schedule>, AppError> {
+        let conn = self.conn();
+        let mut query = conn
+            .prepare(
+                "SELECT id, name, cwd, prompt, model, next_unix, daily, enabled, last_run_unix
+                 FROM schedules ORDER BY next_unix",
+            )
+            .map_err(store_error)?;
+        let rows = query
+            .query_map([], |row| {
+                Ok(Schedule {
+                    id: row.get(0)?,
+                    name: row.get(1)?,
+                    cwd: row.get(2)?,
+                    prompt: row.get(3)?,
+                    model: row.get(4)?,
+                    next_unix: row.get::<_, i64>(5)?.max(0) as u64,
+                    repeat: if row.get(6)? {
+                        Repeat::Daily
+                    } else {
+                        Repeat::Once
+                    },
+                    enabled: row.get(7)?,
+                    last_run_unix: row.get::<_, Option<i64>>(8)?.map(|t| t.max(0) as u64),
+                })
+            })
+            .map_err(store_error)?;
+        rows.map(|row| row.map_err(store_error)).collect()
+    }
+
+    fn save(&self, schedule: &Schedule) -> Result<Schedule, AppError> {
+        let conn = self.conn();
+        // SQLite picks a fresh id when given NULL, which is how a new schedule (id zero) is stored.
+        let id = (schedule.id != 0).then_some(schedule.id);
+        conn.execute(
+            "INSERT INTO schedules (id, name, cwd, prompt, model, next_unix, daily, enabled, last_run_unix)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT (id) DO UPDATE SET name = excluded.name, cwd = excluded.cwd, prompt = excluded.prompt,
+                 model = excluded.model, next_unix = excluded.next_unix, daily = excluded.daily,
+                 enabled = excluded.enabled, last_run_unix = excluded.last_run_unix",
+            rusqlite::params![
+                id,
+                schedule.name,
+                schedule.cwd,
+                schedule.prompt,
+                schedule.model,
+                schedule.next_unix as i64,
+                schedule.repeat == Repeat::Daily,
+                schedule.enabled,
+                schedule.last_run_unix.map(|t| t as i64),
+            ],
+        )
+        .map_err(store_error)?;
+        let id = match id {
+            Some(id) => id,
+            None => u32::try_from(conn.last_insert_rowid()).map_err(store_error)?,
+        };
+        Ok(Schedule {
+            id,
+            ..schedule.clone()
+        })
+    }
+
+    fn delete(&self, id: u32) -> Result<(), AppError> {
+        self.conn()
+            .execute("DELETE FROM schedules WHERE id = ?1", [id])
+            .map(drop)
+            .map_err(store_error)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -279,6 +355,44 @@ mod tests {
         store.delete_folder(work.id).unwrap();
         let mark = &store.all().unwrap()[&id("a")];
         assert_eq!((mark.folder, mark.pinned), (None, true));
+    }
+
+    #[test]
+    fn schedules_are_added_changed_and_removed() {
+        let store = SqliteStore::in_memory().unwrap();
+        let new = Schedule {
+            id: 0,
+            name: "Morning".into(),
+            cwd: "/work".into(),
+            prompt: "review".into(),
+            model: Some("opus".into()),
+            next_unix: 2_000,
+            repeat: Repeat::Daily,
+            enabled: true,
+            last_run_unix: None,
+        };
+        let saved = Schedules::save(&store, &new).unwrap();
+        assert_ne!(saved.id, 0);
+        let earlier = Schedules::save(
+            &store,
+            &Schedule {
+                name: "Earlier".into(),
+                next_unix: 1_000,
+                repeat: Repeat::Once,
+                ..new.clone()
+            },
+        )
+        .unwrap();
+        let changed = Schedule {
+            enabled: false,
+            last_run_unix: Some(2_005),
+            ..saved.clone()
+        };
+        Schedules::save(&store, &changed).unwrap();
+        assert_eq!(Schedules::list(&store).unwrap(), [earlier.clone(), changed]);
+
+        Schedules::delete(&store, earlier.id).unwrap();
+        assert_eq!(Schedules::list(&store).unwrap().len(), 1);
     }
 
     #[test]

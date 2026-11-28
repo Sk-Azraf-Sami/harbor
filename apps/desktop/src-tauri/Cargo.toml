@@ -14,6 +14,7 @@ harbor-app.workspace = true
 harbor-domain.workspace = true
 harbor-git.workspace = true
 harbor-pty.workspace = true
+harbor-scheduler.workspace = true
 harbor-store.workspace = true
 harbor-transcript.workspace = true
 serde.workspace = true

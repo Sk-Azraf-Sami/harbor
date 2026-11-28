@@ -153,3 +153,17 @@ export interface ClaudeConfig {
   hooks: { scope: Scope; event: string; matcher: string | null; command: string }[];
   permissions: { scope: Scope; kind: 'allow' | 'ask' | 'deny'; rule: string }[];
 }
+
+/** A prompt to start in a project folder at a set time. */
+export interface Schedule {
+  /** Zero until it has been saved. */
+  id: number;
+  name: string;
+  cwd: string;
+  prompt: string;
+  model: string | null;
+  nextUnix: number;
+  repeat: 'once' | 'daily';
+  enabled: boolean;
+  lastRunUnix: number | null;
+}

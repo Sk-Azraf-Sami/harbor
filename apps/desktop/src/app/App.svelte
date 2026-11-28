@@ -4,6 +4,7 @@
 
   import DetailsPanel from '../features/details/DetailsPanel.svelte';
   import ConfigPage from '../features/config/ConfigPage.svelte';
+  import SchedulePage from '../features/schedule/SchedulePage.svelte';
   import MemoryPage from '../features/memory/MemoryPage.svelte';
   import SettingsPage from '../features/settings/SettingsPage.svelte';
   import UsagePage from '../features/usage/UsagePage.svelte';
@@ -43,6 +44,7 @@
   } from '../lib/stores/tabs.svelte';
   import { listScripts, runAutomation, runScript } from '../lib/api/automation';
   import { setZoom } from '../lib/api/client';
+  import { takeDueSchedules } from '../lib/api/schedules';
   import { fontStack, MONO_FALLBACK, UI_FALLBACK } from '../lib/utils/fonts';
   import { saveSettings, settings } from '../lib/stores/settings.svelte';
   import { sendToTerminal } from '../lib/stores/terminals';
@@ -106,6 +108,28 @@
       .catch(() => (scripts = []));
   });
 
+  // How often the clock is checked for schedules; a prompt starts at most this long after its time.
+  const SCHEDULE_CHECK_MS = 30_000;
+  let scheduleStamp = $state(0);
+
+  $effect(() => {
+    const check = async () => {
+      try {
+        const due = await takeDueSchedules();
+        for (const s of due) {
+          const form = { cwd: s.cwd, model: s.model, prompt: s.prompt, addDirs: [], worktreeBranch: null, folderId: null };
+          openLaunch(form, s.name);
+        }
+        if (due.length) scheduleStamp += 1;
+      } catch (e) {
+        error = `Schedules could not be checked: ${e}`;
+      }
+    };
+    void check();
+    const timer = setInterval(check, SCHEDULE_CHECK_MS);
+    return () => clearInterval(timer);
+  });
+
   $effect(() => saveLayout($state.snapshot(layout)));
   $effect(() => void setZoom(layout.zoom).catch(() => {}));
   $effect(() => saveSettings($state.snapshot(settings)));
@@ -126,6 +150,7 @@
     usage: ['Open token usage', () => openPage('usage')],
     memory: ['Open memory', () => openPage('memory')],
     config: ['Open configuration', () => openPage('config')],
+    schedule: ['Open schedule', () => openPage('schedule')],
     settings: ['Open settings', () => openPage('settings')],
     sidebar: ['Toggle sidebar', () => (layout.sidebarOpen = !layout.sidebarOpen)],
     list: ['Toggle session list', () => (layout.listOpen = !layout.listOpen)],
@@ -365,6 +390,10 @@
                 <MemoryPage session={lastSession} />
               {:else if activeTab.page === 'config'}
                 <div class="scroll"><ConfigPage session={lastSession} /></div>
+              {:else if activeTab.page === 'schedule'}
+                <div class="scroll">
+                  <SchedulePage folders={repositories(sessions).map((r) => r.cwd)} stamp={scheduleStamp} />
+                </div>
               {:else if activeTab.page === 'settings'}
                 <div class="scroll"><SettingsPage {folders} projects={repositories(sessions)} /></div>
               {:else}

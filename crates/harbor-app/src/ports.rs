@@ -4,7 +4,7 @@ use std::{
 };
 
 use harbor_domain::{
-    Activity, ClaudeConfig, FileDiff, Folder, GitStatus, MemoryFile, Session, SessionId,
+    Activity, ClaudeConfig, FileDiff, Folder, GitStatus, MemoryFile, Schedule, Session, SessionId,
     SessionMark, Turn,
 };
 
@@ -53,4 +53,11 @@ pub trait Git: Send + Sync {
     fn versions(&self, folder: &Path, file: &str) -> Result<FileVersions, AppError>;
     /// Creates a worktree beside the repository on a new branch and returns its folder.
     fn add_worktree(&self, repository: &Path, branch: &str) -> Result<PathBuf, AppError>;
+}
+
+pub trait Schedules: Send + Sync {
+    fn list(&self) -> Result<Vec<Schedule>, AppError>;
+    /// Adds the schedule when its id is zero, otherwise replaces the one with that id.
+    fn save(&self, schedule: &Schedule) -> Result<Schedule, AppError>;
+    fn delete(&self, id: u32) -> Result<(), AppError>;
 }

@@ -8,9 +8,9 @@ export type Tab =
   | { key: string; kind: 'fork'; title: string; sessionId: string }
   | { key: string; kind: 'page'; page: PageId; title: string };
 
-export type PageId = 'usage' | 'memory' | 'config' | 'settings';
+export type PageId = 'usage' | 'memory' | 'config' | 'schedule' | 'settings';
 
-const PAGE_TITLES: Record<PageId, string> = { usage: 'Token usage', memory: 'Memory', config: 'Configuration', settings: 'Settings' };
+const PAGE_TITLES: Record<PageId, string> = { usage: 'Token usage', memory: 'Memory', config: 'Configuration', schedule: 'Schedule', settings: 'Settings' };
 
 const KEY = 'harbor.tabs';
 
@@ -61,10 +61,10 @@ export function openShell(cwd: string | null) {
   tabs.active = key;
 }
 
-export function openLaunch(form: NewSessionForm) {
+export function openLaunch(form: NewSessionForm, title = 'New session') {
   tabs.shells += 1;
   const key = `launch:${tabs.shells}`;
-  tabs.items.push({ key, kind: 'launch', title: 'New session', form });
+  tabs.items.push({ key, kind: 'launch', title, form });
   tabs.active = key;
 }
 

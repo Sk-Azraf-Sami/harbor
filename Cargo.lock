@@ -1388,6 +1388,7 @@ dependencies = [
  "harbor-domain",
  "harbor-git",
  "harbor-pty",
+ "harbor-scheduler",
  "harbor-store",
  "harbor-transcript",
  "serde",
@@ -1425,6 +1426,10 @@ dependencies = [
 [[package]]
 name = "harbor-scheduler"
 version = "0.1.0"
+dependencies = [
+ "harbor-app",
+ "harbor-domain",
+]
 
 [[package]]
 name = "harbor-store"

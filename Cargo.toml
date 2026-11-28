@@ -13,6 +13,7 @@ harbor-domain = { path = "crates/harbor-domain" }
 harbor-app = { path = "crates/harbor-app" }
 harbor-transcript = { path = "crates/harbor-transcript" }
 harbor-git = { path = "crates/harbor-git" }
+harbor-scheduler = { path = "crates/harbor-scheduler" }
 harbor-store = { path = "crates/harbor-store" }
 harbor-pty = { path = "crates/harbor-pty" }
 harbor-testkit = { path = "crates/harbor-testkit" }

@@ -20,6 +20,7 @@ pub struct AppState {
     pub sessions: SessionService<FsSessionStore, SqliteStore>,
     pub terminals: Terminals,
     pub git: CliGit,
+    pub schedules: SqliteStore,
     pub paths: DataPaths,
 }
 
@@ -38,6 +39,10 @@ impl AppState {
             sessions: SessionService::new(FsSessionStore::new(sessions.clone()), marks),
             terminals: Terminals::default(),
             git: CliGit,
+            // A second connection to the same file; the first one belongs to the session service.
+            schedules: SqliteStore::open(&database)
+                .or_else(|_| SqliteStore::in_memory())
+                .expect("an in-memory database can always be opened"),
             paths: DataPaths {
                 sessions,
                 database,
