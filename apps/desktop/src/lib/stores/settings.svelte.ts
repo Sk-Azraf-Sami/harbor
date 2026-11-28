@@ -14,6 +14,8 @@ export interface ProjectDefaults {
 }
 
 export const SETTINGS_DEFAULTS = {
+  /** Shell commands run when a session's terminal starts and when it ends. Empty means none. */
+  automations: { onStart: '', onEnd: '' },
   /** Reopen the session and page tabs that were open when Harbor was closed. */
   restoreTabs: true,
   /** What the New session dialog starts with for a project folder, by path. */

@@ -12,6 +12,8 @@ pub struct DataPaths {
     pub database: PathBuf,
     /// False when the database could not be opened and pins last only for this run.
     pub database_saved: bool,
+    /// Executable files here can be run from the command palette.
+    pub scripts: PathBuf,
 }
 
 pub struct AppState {
@@ -40,6 +42,7 @@ impl AppState {
                 sessions,
                 database,
                 database_saved,
+                scripts: harbor_store::default_path().with_file_name("scripts"),
             },
         }
     }

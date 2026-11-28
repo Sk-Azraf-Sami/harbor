@@ -57,6 +57,7 @@ export const getDataPaths = () =>
     sessions: '/home/me/.claude/projects',
     database: '/home/me/.config/harbor/harbor.db',
     database_saved: true,
+    scripts: '/home/me/.config/harbor/scripts',
   }));
 
 export const setArchived = (id: string, archived: boolean) => call<void>('set_archived', { id, archived }, () => undefined);

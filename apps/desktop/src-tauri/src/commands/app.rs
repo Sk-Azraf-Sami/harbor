@@ -91,3 +91,107 @@ pub fn open_external_terminal(
     }
     detach(&mut command)
 }
+
+fn scripts_dir() -> PathBuf {
+    harbor_store::default_path().with_file_name("scripts")
+}
+
+fn is_plain_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('.')
+        && name
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+/// Tells a user's command which session it is running for.
+fn with_context(
+    command: &mut Command,
+    event: &str,
+    session: Option<String>,
+    cwd: Option<String>,
+) -> Result<(), String> {
+    command.env("HARBOR_EVENT", event);
+    if let Some(session) = session {
+        command.env("HARBOR_SESSION_ID", session);
+    }
+    if let Some(cwd) = cwd.filter(|c| PathBuf::from(c).is_dir()) {
+        command.env("HARBOR_CWD", &cwd).current_dir(cwd);
+    }
+    detach(command)
+}
+
+/// Runs a command the user typed into Settings, when a session's terminal starts or ends.
+#[tauri::command(async)]
+pub fn run_automation(
+    command: String,
+    event: String,
+    session: Option<String>,
+    cwd: Option<String>,
+) -> Result<(), String> {
+    if !matches!(event.as_str(), "start" | "end") {
+        return Err("unknown event".into());
+    }
+    if command.trim().is_empty() {
+        return Ok(());
+    }
+    with_context(
+        Command::new("sh").args(["-c", &command]),
+        &event,
+        session,
+        cwd,
+    )
+}
+
+/// Executable files in Harbor's scripts folder, by name.
+#[tauri::command(async)]
+pub fn list_scripts() -> Vec<String> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let Ok(entries) = std::fs::read_dir(scripts_dir()) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter(|e| {
+            e.metadata()
+                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        })
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|name| is_plain_name(name))
+        .collect();
+    names.sort();
+    names
+}
+
+#[tauri::command(async)]
+pub fn run_script(
+    name: String,
+    session: Option<String>,
+    cwd: Option<String>,
+) -> Result<(), String> {
+    // Only a bare file name from the scripts folder is accepted, never a path.
+    if !is_plain_name(&name) || !list_scripts().contains(&name) {
+        return Err(format!("{name} is not a script in Harbor's scripts folder"));
+    }
+    with_context(
+        &mut Command::new(scripts_dir().join(&name)),
+        "script",
+        session,
+        cwd,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_plain_name;
+
+    #[test]
+    fn script_names_cannot_be_paths() {
+        assert!(is_plain_name("notify.sh"));
+        assert!(is_plain_name("open-pr_2"));
+        for bad in ["", "../x", "a/b", ".hidden", "a b", "x;y"] {
+            assert!(!is_plain_name(bad), "{bad}");
+        }
+    }
+}

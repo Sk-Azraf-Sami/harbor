@@ -181,6 +181,32 @@
     </label>
   </section>
 
+  <section aria-labelledby="set-auto">
+    <h2 id="set-auto">Automations</h2>
+    <p class="note">
+      Shell commands of your own, run when you resume a session here and when its terminal ends. Each gets
+      <code>HARBOR_EVENT</code>, <code>HARBOR_SESSION_ID</code> and <code>HARBOR_CWD</code>, and starts in the session's
+      folder. Leave empty for none.
+    </p>
+    <label class="row">
+      <span>When a session starts</span>
+      <input class="command" placeholder="notify-send 'Session started'" bind:value={settings.automations.onStart} />
+    </label>
+    <label class="row">
+      <span>When a session ends</span>
+      <input class="command" placeholder="notify-send 'Session ended'" bind:value={settings.automations.onEnd} />
+    </label>
+  </section>
+
+  <section aria-labelledby="set-scripts">
+    <h2 id="set-scripts">Scripts</h2>
+    <p class="note">
+      Executable files in the folder below appear in the command palette as “Run script: name”, and get the same
+      three values for the open session.
+    </p>
+    {#if paths}<p class="path left">{paths.scripts}</p>{/if}
+  </section>
+
   <section aria-labelledby="set-templates">
     <h2 id="set-templates">Templates</h2>
     <p class="note">Starting prompts offered in the New session dialog.</p>
@@ -422,6 +448,23 @@
   .fields {
     display: flex;
     gap: 6px;
+  }
+
+  .command {
+    flex: 1;
+    max-width: 420px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .left {
+    margin: 0;
+    text-align: left;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 12px;
   }
 
   .num {

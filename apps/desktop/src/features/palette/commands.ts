@@ -1,6 +1,6 @@
 export interface Command {
   id: string;
-  group: 'Sessions' | 'Actions' | 'Themes';
+  group: 'Sessions' | 'Actions' | 'Scripts' | 'Themes';
   label: string;
   hint?: string;
   run: () => void;

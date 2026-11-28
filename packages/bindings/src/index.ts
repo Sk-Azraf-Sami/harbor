@@ -129,6 +129,7 @@ export interface DataPaths {
   sessions: string;
   database: string;
   database_saved: boolean;
+  scripts: string;
 }
 
 export interface MemoryFile {

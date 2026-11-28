@@ -41,6 +41,7 @@
     saveTabs,
     tabs,
   } from '../lib/stores/tabs.svelte';
+  import { listScripts, runAutomation, runScript } from '../lib/api/automation';
   import { setZoom } from '../lib/api/client';
   import { fontStack, MONO_FALLBACK, UI_FALLBACK } from '../lib/utils/fonts';
   import { saveSettings, settings } from '../lib/stores/settings.svelte';
@@ -56,6 +57,7 @@
   let error = $state('');
   let view = $state<View>({ kind: 'all' });
   let creating = $state(false);
+  let scripts = $state<string[]>([]);
   // Session ids that existed when each new-session tab was opened, to tell afterwards which one it created.
   const knownAtLaunch = new Map<string, Set<string>>();
   let folders = $state<Folder[]>([]);
@@ -99,6 +101,9 @@
     listFolders()
       .then((list) => (folders = list))
       .catch((e) => (error = String(e)));
+    listScripts()
+      .then((list) => (scripts = list))
+      .catch(() => (scripts = []));
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));
@@ -146,6 +151,12 @@
       hint: shortcutLabels[id],
       run,
     })),
+    ...scripts.map((name) => ({
+      id: `script:${name}`,
+      group: 'Scripts' as const,
+      label: `Run script: ${name}`,
+      run: () => void runScript(name, contextOf(selected)).catch((e) => (error = String(e))),
+    })),
     ...themes.map((t) => ({
       id: `theme:${t.id}`,
       group: 'Themes' as const,
@@ -163,6 +174,24 @@
     if (hit.id === 'palette') paletteOpen = !paletteOpen;
     else if (hit.id === 'tab') tabs.active = tabs.items[hit.index]?.key ?? tabs.active;
     else actions[hit.id][1]();
+  }
+
+  const contextOf = (session: Session | null) => ({ session: session?.id ?? null, cwd: session?.cwd ?? null });
+
+  /** Runs the user's own command for a terminal starting or ending. A failing command never blocks the session. */
+  function automate(event: 'start' | 'end', session: Session | null) {
+    const command = event === 'start' ? settings.automations.onStart : settings.automations.onEnd;
+    void runAutomation(command, event, contextOf(session)).catch((e) => (error = `Automation failed: ${e}`));
+  }
+
+  function resumeLive(session: Session) {
+    resume(session.id);
+    automate('start', session);
+  }
+
+  function ended(sessionId: string) {
+    endSession(sessionId);
+    automate('end', byId.get(sessionId) ?? null);
   }
 
   /** A new or forked session has ended, so the list is read again to show the file Claude Code wrote. */
@@ -322,7 +351,7 @@
                   name={tab.key}
                   start={resumeSession(byId.get(tab.sessionId)!)}
                   {active}
-                  onexit={() => endSession(tab.sessionId)}
+                  onexit={() => ended(tab.sessionId)}
                 />
               {/if}
             </div>
@@ -347,7 +376,7 @@
               </div>
               <ResumeBar
                 session={selected}
-                onresume={() => resume(selected.id)}
+                onresume={() => resumeLive(selected)}
                 onfork={() => openFork(selected.id, selected.title ?? 'Untitled session')}
               />
             {:else if !activeTab}
