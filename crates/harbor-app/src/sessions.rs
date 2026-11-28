@@ -4,10 +4,11 @@ use harbor_domain::{Activity, MemoryFile, SearchHit, Session, SessionId, Turn, U
 
 use crate::{
     ports::{Marks, SessionStore},
-    usage_report, AppError, Query,
+    to_markdown, usage_report, AppError, Query,
 };
 
 const MATCHES_PER_SESSION: usize = 5;
+const MAX_TITLE_CHARS: usize = 200;
 
 pub struct SessionService<S, M> {
     store: S,
@@ -20,10 +21,18 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
     }
 
     pub fn recent(&self) -> Result<Vec<Session>, AppError> {
-        let pinned = self.marks.pinned()?;
+        let mut marks = self.marks.all()?;
         let mut sessions = self.store.list()?;
         for session in &mut sessions {
-            session.pinned = pinned.contains(&session.id);
+            let Some(mark) = marks.remove(&session.id) else {
+                continue;
+            };
+            session.pinned = mark.pinned;
+            session.archived = mark.archived;
+            if let Some(title) = mark.title {
+                session.details.title = Some(title);
+                session.renamed = true;
+            }
         }
         sessions.sort_by_key(|s| Reverse(s.updated_unix));
         Ok(sessions)
@@ -43,6 +52,22 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
 
     pub fn set_pinned(&self, id: &SessionId, pinned: bool) -> Result<(), AppError> {
         self.marks.set_pinned(id, pinned)
+    }
+
+    pub fn set_archived(&self, id: &SessionId, archived: bool) -> Result<(), AppError> {
+        self.marks.set_archived(id, archived)
+    }
+
+    /// An empty title goes back to the one Claude Code recorded.
+    pub fn rename(&self, id: &SessionId, title: &str) -> Result<(), AppError> {
+        let title: String = title.trim().chars().take(MAX_TITLE_CHARS).collect();
+        self.marks
+            .set_title(id, Some(title.as_str()).filter(|t| !t.is_empty()))
+    }
+
+    pub fn export_markdown(&self, project: &str, id: &SessionId) -> Result<String, AppError> {
+        let session = self.find(project, id)?;
+        Ok(to_markdown(&session, &self.store.transcript(project, id)?))
     }
 
     /// Newest sessions first. A session whose file cannot be read is skipped, not treated as a failure.

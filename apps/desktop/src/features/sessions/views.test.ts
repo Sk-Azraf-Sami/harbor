@@ -19,6 +19,14 @@ describe('views', () => {
     expect(applyView(SESSIONS, { kind: 'repo', cwd: '/home/me/work/shop-api' }).map((s) => s.id)).toEqual(['a', 'b']);
   });
 
+  it('hides archived sessions everywhere but the Archived view', () => {
+    const list = [...SESSIONS, { ...session('e', '/home/me/work/shop-api', true), archived: true }];
+    expect(applyView(list, { kind: 'all' })).toHaveLength(4);
+    expect(applyView(list, { kind: 'pinned' }).map((s) => s.id)).toEqual(['a']);
+    expect(applyView(list, { kind: 'archived' }).map((s) => s.id)).toEqual(['e']);
+    expect(repositories(list)[0].count).toBe(2);
+  });
+
   it('names each view', () => {
     expect(viewTitle({ kind: 'all' })).toBe('All sessions');
     expect(viewTitle({ kind: 'repo', cwd: '/home/me/work/shop-api' })).toBe('shop-api');

@@ -99,6 +99,8 @@ mod tests {
             project: "-home-me-app".into(),
             updated_unix: None,
             pinned: false,
+            archived: false,
+            renamed: false,
             details: SessionDetails {
                 cwd: Some("/home/me/app".into()),
                 ..Default::default()

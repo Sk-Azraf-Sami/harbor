@@ -19,7 +19,7 @@
   import ResumeBar from '../features/terminal/ResumeBar.svelte';
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
-  import { listSessions, setPinned } from '../lib/api/sessions';
+  import { listSessions, renameSession, setArchived, setPinned } from '../lib/api/sessions';
   import { openShell as shellStarter, resumeSession, startSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
   import { isImage } from '../lib/utils/format';
@@ -131,14 +131,22 @@
     else actions[hit.id][1]();
   }
 
-  async function pin(session: Session, pinned: boolean) {
+  /** Saves a mark, then shows it; a failed save leaves the screen as it was. */
+  async function mark(save: Promise<unknown>, apply: () => unknown) {
     try {
-      await setPinned(session.id, pinned);
-      session.pinned = pinned;
+      await save;
+      await apply();
     } catch (e) {
       error = String(e);
     }
   }
+
+  const pin = (session: Session, pinned: boolean) => mark(setPinned(session.id, pinned), () => (session.pinned = pinned));
+  const archive = (session: Session, archived: boolean) =>
+    mark(setArchived(session.id, archived), () => (session.archived = archived));
+  // The list is read again because clearing a name brings back a title only the backend knows.
+  const rename = (session: Session, title: string) =>
+    mark(renameSession(session.id, title), async () => (sessions = await listSessions()));
 </script>
 
 <svelte:window onkeydowncapture={shortcut} />
@@ -182,7 +190,13 @@
     {#if error}<p role="alert">{error}</p>{/if}
 
     {#if selected}
-      <SessionHeader session={selected} live={isLive} onpin={(pinned) => pin(selected, pinned)} />
+      <SessionHeader
+        session={selected}
+        live={isLive}
+        onpin={(pinned) => pin(selected, pinned)}
+        onarchive={(archived) => archive(selected, archived)}
+        onrename={(title) => rename(selected, title)}
+      />
     {/if}
 
     <div class="work">

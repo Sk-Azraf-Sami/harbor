@@ -45,3 +45,33 @@ fn search_returns_matching_sessions_newest_first() {
         .unwrap()
         .is_empty());
 }
+
+#[test]
+fn renaming_replaces_the_title_until_it_is_cleared() {
+    let service = service();
+    let id = SessionId("old".into());
+    service.rename(&id, "  My name  ").unwrap();
+    let renamed = service.find("project", &id).unwrap();
+    assert_eq!(renamed.details.title.as_deref(), Some("My name"));
+    assert!(renamed.renamed);
+
+    service.rename(&id, "   ").unwrap();
+    let cleared = service.find("project", &id).unwrap();
+    assert_eq!(cleared.details.title, None);
+    assert!(!cleared.renamed);
+}
+
+#[test]
+fn archiving_marks_only_that_session() {
+    let service = service();
+    service
+        .set_archived(&SessionId("new".into()), true)
+        .unwrap();
+    let archived: Vec<_> = service
+        .recent()
+        .unwrap()
+        .into_iter()
+        .map(|s| s.archived)
+        .collect();
+    assert_eq!(archived, [true, false]);
+}

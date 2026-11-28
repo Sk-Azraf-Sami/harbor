@@ -60,6 +60,8 @@ impl SessionStore for FsSessionStore {
                     project: name.clone(),
                     updated_unix,
                     pinned: false,
+                    archived: false,
+                    renamed: false,
                     details,
                 });
             }

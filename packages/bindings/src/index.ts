@@ -11,6 +11,9 @@ export interface Session {
   project: string;
   updatedUnix: number | null;
   pinned: boolean;
+  archived: boolean;
+  /** True when the title is one typed in Harbor. */
+  renamed: boolean;
   title: string | null;
   cwd: string | null;
   gitBranch: string | null;

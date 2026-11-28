@@ -1,10 +1,12 @@
-use std::{collections::HashSet, sync::Mutex};
+use std::{collections::HashMap, sync::Mutex};
 
 use harbor_app::{
     ports::{Marks, SessionStore},
     AppError,
 };
-use harbor_domain::{Activity, MemoryFile, Role, Session, SessionDetails, SessionId, Turn};
+use harbor_domain::{
+    Activity, MemoryFile, Role, Session, SessionDetails, SessionId, SessionMark, Turn,
+};
 
 pub struct FakeSessionStore {
     sessions: Vec<Session>,
@@ -40,22 +42,31 @@ impl SessionStore for FakeSessionStore {
 
 #[derive(Default)]
 pub struct FakeMarks {
-    pinned: Mutex<HashSet<SessionId>>,
+    marks: Mutex<HashMap<SessionId, SessionMark>>,
+}
+
+impl FakeMarks {
+    fn change(&self, id: &SessionId, edit: impl FnOnce(&mut SessionMark)) -> Result<(), AppError> {
+        edit(self.marks.lock().unwrap().entry(id.clone()).or_default());
+        Ok(())
+    }
 }
 
 impl Marks for FakeMarks {
-    fn pinned(&self) -> Result<HashSet<SessionId>, AppError> {
-        Ok(self.pinned.lock().unwrap().clone())
+    fn all(&self) -> Result<HashMap<SessionId, SessionMark>, AppError> {
+        Ok(self.marks.lock().unwrap().clone())
     }
 
     fn set_pinned(&self, id: &SessionId, pinned: bool) -> Result<(), AppError> {
-        let mut set = self.pinned.lock().unwrap();
-        if pinned {
-            set.insert(id.clone());
-        } else {
-            set.remove(id);
-        }
-        Ok(())
+        self.change(id, |m| m.pinned = pinned)
+    }
+
+    fn set_archived(&self, id: &SessionId, archived: bool) -> Result<(), AppError> {
+        self.change(id, |m| m.archived = archived)
+    }
+
+    fn set_title(&self, id: &SessionId, title: Option<&str>) -> Result<(), AppError> {
+        self.change(id, |m| m.title = title.map(Into::into))
     }
 }
 
@@ -65,6 +76,8 @@ pub fn session(id: &str, updated_unix: u64) -> Session {
         project: "project".into(),
         updated_unix: Some(updated_unix),
         pinned: false,
+        archived: false,
+        renamed: false,
         details: SessionDetails::default(),
     }
 }

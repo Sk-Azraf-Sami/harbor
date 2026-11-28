@@ -35,6 +35,14 @@ impl SessionDetails {
     }
 }
 
+/// What the user has attached to a session inside Harbor. Kept apart from Claude Code's own files.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SessionMark {
+    pub pinned: bool,
+    pub archived: bool,
+    pub title: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
@@ -43,6 +51,11 @@ pub struct Session {
     pub updated_unix: Option<u64>,
     #[serde(default)]
     pub pinned: bool,
+    #[serde(default)]
+    pub archived: bool,
+    /// True when `title` is one the user typed in Harbor, not the one Claude Code recorded.
+    #[serde(default)]
+    pub renamed: bool,
     #[serde(flatten)]
     pub details: SessionDetails,
 }

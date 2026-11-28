@@ -94,6 +94,8 @@ mod tests {
             project: "-app".into(),
             updated_unix: None,
             pinned: false,
+            archived: false,
+            renamed: false,
             details: SessionDetails {
                 cwd: Some(project.to_string_lossy().into_owned()),
                 ..Default::default()

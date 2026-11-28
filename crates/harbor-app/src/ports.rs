@@ -1,9 +1,11 @@
 use std::{
-    collections::HashSet,
+    collections::HashMap,
     path::{Path, PathBuf},
 };
 
-use harbor_domain::{Activity, FileDiff, GitStatus, MemoryFile, Session, SessionId, Turn};
+use harbor_domain::{
+    Activity, FileDiff, GitStatus, MemoryFile, Session, SessionId, SessionMark, Turn,
+};
 
 use crate::AppError;
 
@@ -22,8 +24,12 @@ pub struct FileVersions {
 }
 
 pub trait Marks: Send + Sync {
-    fn pinned(&self) -> Result<HashSet<SessionId>, AppError>;
+    /// Only sessions that have at least one mark appear.
+    fn all(&self) -> Result<HashMap<SessionId, SessionMark>, AppError>;
     fn set_pinned(&self, id: &SessionId, pinned: bool) -> Result<(), AppError>;
+    fn set_archived(&self, id: &SessionId, archived: bool) -> Result<(), AppError>;
+    /// `None` goes back to the title Claude Code recorded.
+    fn set_title(&self, id: &SessionId, title: Option<&str>) -> Result<(), AppError>;
 }
 
 pub trait Git: Send + Sync {

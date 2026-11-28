@@ -1,15 +1,18 @@
 use std::{
-    collections::HashSet,
+    collections::HashMap,
     path::{Path, PathBuf},
     sync::Mutex,
 };
 
 use harbor_app::{ports::Marks, AppError};
-use harbor_domain::SessionId;
+use harbor_domain::{SessionId, SessionMark};
 use rusqlite::Connection;
 
 /// Applied in order; `PRAGMA user_version` records how many have run. Never edit one that has shipped.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_pins.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_pins.sql"),
+    include_str!("../migrations/0002_archive_titles.sql"),
+];
 
 pub struct SqliteStore {
     conn: Mutex<Connection>,
@@ -56,6 +59,19 @@ impl SqliteStore {
         })
     }
 
+    /// `table` is always one of this file's own table names, never text from outside.
+    fn set_flag(&self, table: &str, id: &SessionId, on: bool) -> Result<(), AppError> {
+        let sql = if on {
+            format!("INSERT OR IGNORE INTO {table} (session_id) VALUES (?1)")
+        } else {
+            format!("DELETE FROM {table} WHERE session_id = ?1")
+        };
+        self.conn()
+            .execute(&sql, [&id.0])
+            .map(drop)
+            .map_err(store_error)
+    }
+
     fn conn(&self) -> std::sync::MutexGuard<'_, Connection> {
         self.conn
             .lock()
@@ -64,28 +80,49 @@ impl SqliteStore {
 }
 
 impl Marks for SqliteStore {
-    fn pinned(&self) -> Result<HashSet<SessionId>, AppError> {
+    fn all(&self) -> Result<HashMap<SessionId, SessionMark>, AppError> {
         let conn = self.conn();
-        let mut query = conn
-            .prepare("SELECT session_id FROM pins")
-            .map_err(store_error)?;
-        let ids = query
-            .query_map([], |row| row.get::<_, String>(0))
-            .map_err(store_error)?;
-        ids.map(|id| id.map(SessionId).map_err(store_error))
-            .collect()
+        let mut marks: HashMap<SessionId, SessionMark> = HashMap::new();
+        let mut read = |sql: &str, apply: &dyn Fn(&mut SessionMark, Option<String>)| {
+            let mut query = conn.prepare(sql)?;
+            let mut rows = query.query([])?;
+            while let Some(row) = rows.next()? {
+                let mark = marks.entry(SessionId(row.get(0)?)).or_default();
+                apply(mark, row.get(1)?);
+            }
+            Ok::<_, rusqlite::Error>(())
+        };
+        read("SELECT session_id, NULL FROM pins", &|m, _| m.pinned = true).map_err(store_error)?;
+        read("SELECT session_id, NULL FROM archived", &|m, _| {
+            m.archived = true;
+        })
+        .map_err(store_error)?;
+        read("SELECT session_id, title FROM titles", &|m, title| {
+            m.title = title;
+        })
+        .map_err(store_error)?;
+        Ok(marks)
     }
 
     fn set_pinned(&self, id: &SessionId, pinned: bool) -> Result<(), AppError> {
-        let sql = if pinned {
-            "INSERT OR IGNORE INTO pins (session_id) VALUES (?1)"
-        } else {
-            "DELETE FROM pins WHERE session_id = ?1"
+        self.set_flag("pins", id, pinned)
+    }
+
+    fn set_archived(&self, id: &SessionId, archived: bool) -> Result<(), AppError> {
+        self.set_flag("archived", id, archived)
+    }
+
+    fn set_title(&self, id: &SessionId, title: Option<&str>) -> Result<(), AppError> {
+        let conn = self.conn();
+        let done = match title {
+            Some(title) => conn.execute(
+                "INSERT INTO titles (session_id, title) VALUES (?1, ?2)
+                 ON CONFLICT (session_id) DO UPDATE SET title = excluded.title",
+                [&id.0, title],
+            ),
+            None => conn.execute("DELETE FROM titles WHERE session_id = ?1", [&id.0]),
         };
-        self.conn()
-            .execute(sql, [&id.0])
-            .map(drop)
-            .map_err(store_error)
+        done.map(drop).map_err(store_error)
     }
 }
 
@@ -104,7 +141,29 @@ mod tests {
         store.set_pinned(&id("a"), true).unwrap();
         store.set_pinned(&id("b"), true).unwrap();
         store.set_pinned(&id("b"), false).unwrap();
-        assert_eq!(store.pinned().unwrap(), HashSet::from([id("a")]));
+        let marks = store.all().unwrap();
+        assert_eq!(marks.len(), 1);
+        assert!(marks[&id("a")].pinned);
+    }
+
+    #[test]
+    fn archive_and_title_are_kept_per_session() {
+        let store = SqliteStore::in_memory().unwrap();
+        store.set_archived(&id("a"), true).unwrap();
+        store.set_title(&id("a"), Some("first")).unwrap();
+        store.set_title(&id("a"), Some("second")).unwrap();
+        store.set_title(&id("b"), Some("gone")).unwrap();
+        store.set_title(&id("b"), None).unwrap();
+        let marks = store.all().unwrap();
+        assert_eq!(
+            marks[&id("a")],
+            SessionMark {
+                pinned: false,
+                archived: true,
+                title: Some("second".into())
+            }
+        );
+        assert!(!marks.contains_key(&id("b")));
     }
 
     #[test]
@@ -117,8 +176,8 @@ mod tests {
             .unwrap()
             .set_pinned(&id("a"), true)
             .unwrap();
-        let pinned = SqliteStore::open(&path).unwrap().pinned().unwrap();
+        let marks = SqliteStore::open(&path).unwrap().all().unwrap();
         std::fs::remove_dir_all(path.parent().unwrap().parent().unwrap()).unwrap();
-        assert_eq!(pinned, HashSet::from([id("a")]));
+        assert!(marks[&id("a")].pinned);
     }
 }

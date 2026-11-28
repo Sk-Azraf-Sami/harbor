@@ -57,3 +57,11 @@ export const getDataPaths = () =>
     database: '/home/me/.config/harbor/harbor.db',
     database_saved: true,
   }));
+
+export const setArchived = (id: string, archived: boolean) => call<void>('set_archived', { id, archived }, () => undefined);
+
+export const renameSession = (id: string, title: string) => call<void>('rename_session', { id, title }, () => undefined);
+
+/** Returns the path of the Markdown file that was written. */
+export const exportSession = (session: Pick<Session, 'project' | 'id'>) =>
+  call<string>('export_session', { project: session.project, id: session.id }, () => '/home/me/Downloads/session.md');

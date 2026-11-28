@@ -1,7 +1,7 @@
-use std::{path::PathBuf, process::ExitCode};
+use std::{io::Write, path::PathBuf, process::ExitCode};
 
 use clap::{Parser, Subcommand};
-use harbor_app::SessionService;
+use harbor_app::{AppError, SessionService};
 use harbor_store::SqliteStore;
 use harbor_transcript::FsSessionStore;
 
@@ -25,6 +25,11 @@ enum Command {
     },
     /// Token totals by day, repository and model
     Usage,
+    /// Print a session as Markdown
+    Export {
+        /// Session id, or the first characters of one
+        id: String,
+    },
     /// Find text inside every session
     Search {
         text: String,
@@ -84,6 +89,19 @@ fn main() -> ExitCode {
             println!("\nLast days");
             for day in report.days.iter().rev().take(7).rev() {
                 println!("  {:>12}  {}", day.usage.fresh(), day.day);
+            }
+        }),
+        Command::Export { id } => sessions.recent().and_then(|list| {
+            let mut found = list.iter().filter(|s| s.id.0.starts_with(&id));
+            match (found.next(), found.next()) {
+                (Some(s), None) => {
+                    let text = sessions.export_markdown(&s.project, &s.id)?;
+                    // A closed pipe (`harbor export … | head`) is not an error worth a panic.
+                    let _ = std::io::stdout().write_all(text.as_bytes());
+                    Ok(())
+                }
+                (None, _) => Err(AppError::NotFound),
+                _ => Err(AppError::Ambiguous),
             }
         }),
         Command::Search { text, regex } => sessions.search(&text, regex).map(|hits| {

@@ -16,7 +16,9 @@
   let { sessions, view, onview, onpage, openPage, onnew }: Props = $props();
 
   const repos = $derived(repositories(sessions));
-  const pinned = $derived(sessions.filter((s) => s.pinned).length);
+  const active = $derived(sessions.filter((s) => !s.archived));
+  const pinned = $derived(active.filter((s) => s.pinned).length);
+  const archived = $derived(sessions.length - active.length);
 </script>
 
 <nav aria-label="Views">
@@ -27,10 +29,13 @@
 
   <h2>Sessions</h2>
   <button aria-current={view.kind === 'all'} onclick={() => onview({ kind: 'all' })}>
-    <span class="name">All sessions</span><span class="count">{sessions.length}</span>
+    <span class="name">All sessions</span><span class="count">{active.length}</span>
   </button>
   <button aria-current={view.kind === 'pinned'} onclick={() => onview({ kind: 'pinned' })}>
     <span class="name">Pinned</span><span class="count">{pinned}</span>
+  </button>
+  <button aria-current={view.kind === 'archived'} onclick={() => onview({ kind: 'archived' })}>
+    <span class="name">Archived</span><span class="count">{archived}</span>
   </button>
 
   <h2>Workspace</h2>

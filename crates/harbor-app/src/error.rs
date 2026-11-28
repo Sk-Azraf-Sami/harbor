@@ -8,6 +8,8 @@ pub enum AppError {
     InvalidPattern(String),
     #[error("session not found")]
     NotFound,
+    #[error("more than one session matches")]
+    Ambiguous,
     #[error("not a valid session reference")]
     InvalidReference,
 }

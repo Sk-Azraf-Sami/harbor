@@ -87,6 +87,8 @@ mod tests {
             project: "p".into(),
             updated_unix: None,
             pinned: false,
+            archived: false,
+            renamed: false,
             details: SessionDetails {
                 cwd: Some(cwd.into()),
                 model: Some(model.into()),

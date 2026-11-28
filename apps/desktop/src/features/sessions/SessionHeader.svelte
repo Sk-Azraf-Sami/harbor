@@ -1,24 +1,73 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
 
+  import { exportSession } from '../../lib/api/sessions';
   import { repoName, ticketOf } from '../../lib/utils/format';
 
   interface Props {
     session: Session;
     live: boolean;
     onpin: (pinned: boolean) => void;
+    onarchive: (archived: boolean) => void;
+    /** An empty title goes back to the one Claude Code recorded. */
+    onrename: (title: string) => void;
   }
 
-  let { session, live, onpin }: Props = $props();
+  let { session, live, onpin, onarchive, onrename }: Props = $props();
+
+  let draft = $state<string | null>(null);
+  let notice = $state('');
+
+  // A name being typed or an export message belongs to one session only.
+  $effect(() => {
+    void session.id;
+    draft = null;
+    notice = '';
+  });
+
+  function saveName(event: SubmitEvent) {
+    event.preventDefault();
+    if (draft !== null && draft.trim() !== (session.title ?? '')) onrename(draft);
+    draft = null;
+  }
+
+  async function exportNow() {
+    try {
+      notice = `Saved to ${await exportSession(session)}`;
+    } catch (e) {
+      notice = `Export failed: ${e}`;
+    }
+  }
 
   const ticket = $derived(ticketOf(session.gitBranch));
 </script>
 
 <header>
   <div class="top">
-    <h1>{session.title ?? 'Untitled session'}</h1>
-    <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>
+    {#if draft === null}
+      <h1>{session.title ?? 'Untitled session'}</h1>
+      <button onclick={() => (draft = session.title ?? '')}>Rename</button>
+      <button title="Save the transcript as Markdown in Downloads" onclick={exportNow}>Export</button>
+      <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>
+      <button onclick={() => onarchive(!session.archived)}>{session.archived ? 'Unarchive' : 'Archive'}</button>
+    {:else}
+      <form onsubmit={saveName}>
+        <label class="sr-only" for="session-name">Session name</label>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input
+          id="session-name"
+          autofocus
+          maxlength="200"
+          placeholder={session.renamed ? 'Leave empty to bring back the original name' : 'Session name'}
+          bind:value={draft}
+          onkeydown={(e) => e.key === 'Escape' && (draft = null)}
+        />
+        <button type="submit">Save</button>
+        <button type="button" onclick={() => (draft = null)}>Cancel</button>
+      </form>
+    {/if}
   </div>
+  {#if notice}<p class="notice" role="status">{notice}</p>{/if}
   <p>
     <span class:live>{live ? 'Live terminal' : 'Saved transcript'}</span>
     {#if ticket}<span>{ticket}</span>{/if}
@@ -58,6 +107,29 @@
   button[aria-pressed='true'] {
     background: var(--surface-3);
     color: var(--text-1);
+  }
+
+  form {
+    display: flex;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--surface-inset);
+    color: var(--text-1);
+  }
+
+  .notice {
+    margin-bottom: 3px;
+    color: var(--text-2);
   }
 
   h1 {

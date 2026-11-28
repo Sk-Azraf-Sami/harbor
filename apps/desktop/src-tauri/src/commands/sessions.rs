@@ -1,4 +1,8 @@
-use std::path::Path;
+use std::{
+    fs::OpenOptions,
+    io::Write,
+    path::{Path, PathBuf},
+};
 
 use harbor_app::ports::Git;
 use harbor_domain::{
@@ -51,6 +55,60 @@ pub fn set_pinned(state: State<'_, AppState>, id: String, pinned: bool) -> Resul
         .sessions
         .set_pinned(&SessionId(id), pinned)
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn set_archived(state: State<'_, AppState>, id: String, archived: bool) -> Result<(), String> {
+    state
+        .sessions
+        .set_archived(&SessionId(id), archived)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn rename_session(state: State<'_, AppState>, id: String, title: String) -> Result<(), String> {
+    state
+        .sessions
+        .rename(&SessionId(id), &title)
+        .map_err(|e| e.to_string())
+}
+
+/// Writes the transcript as Markdown into the Downloads folder and returns the new file's path.
+#[tauri::command(async)]
+pub fn export_session(
+    state: State<'_, AppState>,
+    project: String,
+    id: String,
+) -> Result<PathBuf, String> {
+    let id = SessionId(id);
+    let session = state
+        .sessions
+        .find(&project, &id)
+        .map_err(|e| e.to_string())?;
+    let text = state
+        .sessions
+        .export_markdown(&project, &id)
+        .map_err(|e| e.to_string())?;
+    let folder = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Downloads");
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let stem = harbor_app::file_stem(&session);
+    for attempt in 1..100 {
+        let name = match attempt {
+            1 => format!("{stem}.md"),
+            n => format!("{stem}-{n}.md"),
+        };
+        let path = folder.join(name);
+        // `create_new` refuses an existing file, so an earlier export is never overwritten.
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                file.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+                return Ok(path);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    Err("too many exports of this session in Downloads".into())
 }
 
 #[tauri::command]
