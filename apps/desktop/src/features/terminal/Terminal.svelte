@@ -1,51 +1,56 @@
 <script lang="ts">
-  import type { Session } from '@harbor/bindings';
+  import { untrack } from 'svelte';
   import { FitAddon } from '@xterm/addon-fit';
   import { Terminal } from '@xterm/xterm';
   import '@xterm/xterm/css/xterm.css';
 
-  import { resumeSession, type TerminalHandle } from '../../lib/api/terminal';
+  import type { TerminalHandle, TerminalStarter } from '../../lib/api/terminal';
 
   interface Props {
-    session: Session;
+    start: TerminalStarter;
+    active: boolean;
     onexit: () => void;
   }
 
-  let { session, onexit }: Props = $props();
+  let { start, active, onexit }: Props = $props();
 
   let host: HTMLDivElement;
+  let term: Terminal | undefined;
   let error = $state('');
 
   const token = (name: string) => getComputedStyle(host).getPropertyValue(name).trim();
 
   $effect(() => {
-    const term = new Terminal({
+    const created = new Terminal({
       fontFamily: token('--font-mono'),
       fontSize: 13,
       cursorBlink: true,
       theme: { background: token('--surface-0'), foreground: token('--text-1'), cursor: token('--text-1') },
     });
+    term = created;
     const fit = new FitAddon();
-    term.loadAddon(fit);
-    term.open(host);
+    created.loadAddon(fit);
+    created.open(host);
     fit.fit();
 
     let handle: TerminalHandle | undefined;
     let closed = false;
 
-    resumeSession(session, { cols: term.cols, rows: term.rows }, { onOutput: (bytes) => term.write(bytes), onExit: onexit })
+    // The parent passes a new starter on every render; reading it tracked would restart the program each time.
+    untrack(() => start)({ cols: created.cols, rows: created.rows }, { onOutput: (bytes) => created.write(bytes), onExit: () => untrack(() => onexit)() })
       .then((opened) => {
-        // The view may have been left while the terminal was still starting.
+        // The tab may have been closed while the terminal was still starting.
         if (closed) return opened.close();
         handle = opened;
-        term.focus();
       })
       .catch((e) => (error = String(e)));
 
-    const input = term.onData((data) => handle?.write(data));
+    const input = created.onData((data) => handle?.write(data));
     const resized = new ResizeObserver(() => {
+      // A hidden tab has no size; fitting then would shrink the program's screen to nothing.
+      if (host.offsetWidth === 0) return;
       fit.fit();
-      handle?.resize(term.cols, term.rows);
+      handle?.resize(created.cols, created.rows);
     });
     resized.observe(host);
 
@@ -54,8 +59,12 @@
       resized.disconnect();
       input.dispose();
       handle?.close();
-      term.dispose();
+      created.dispose();
     };
+  });
+
+  $effect(() => {
+    if (active) term?.focus();
   });
 </script>
 

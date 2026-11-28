@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use harbor_app::Launch;
 use harbor_domain::SessionId;
 use harbor_pty::{locate, Event, Spawn, TerminalId};
@@ -11,6 +13,18 @@ use crate::state::AppState;
 pub enum TerminalEvent {
     Output { bytes: Vec<u8> },
     Exit,
+}
+
+fn start(state: &AppState, spawn: Spawn, events: Channel<TerminalEvent>) -> Result<u64, String> {
+    let terminal = state.terminals.spawn(spawn, move |event| {
+        let message = match event {
+            Event::Output(bytes) => TerminalEvent::Output { bytes },
+            Event::Exit => TerminalEvent::Exit,
+        };
+        // The window may already be gone; there is nobody left to tell.
+        let _ = events.send(message);
+    });
+    terminal.map(|t| t.0).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -36,15 +50,33 @@ pub fn resume_session(
         cols,
         rows,
     };
-    let terminal = state.terminals.spawn(spawn, move |event| {
-        let message = match event {
-            Event::Output(bytes) => TerminalEvent::Output { bytes },
-            Event::Exit => TerminalEvent::Exit,
-        };
-        // The window may already be gone; there is nobody left to tell.
-        let _ = events.send(message);
-    });
-    terminal.map(|t| t.0).map_err(|e| e.to_string())
+    start(&state, spawn, events)
+}
+
+#[tauri::command]
+pub fn open_shell(
+    state: State<'_, AppState>,
+    cwd: Option<String>,
+    cols: u16,
+    rows: u16,
+    events: Channel<TerminalEvent>,
+) -> Result<u64, String> {
+    let program = std::env::var("SHELL").unwrap_or_else(|_| "sh".into());
+    let cwd = cwd
+        .map(PathBuf::from)
+        .filter(|folder| folder.is_dir())
+        .or_else(|| std::env::var_os("HOME").map(Into::into));
+    start(
+        &state,
+        Spawn {
+            program,
+            args: Vec::new(),
+            cwd,
+            cols,
+            rows,
+        },
+        events,
+    )
 }
 
 #[tauri::command]

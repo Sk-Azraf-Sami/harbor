@@ -9,34 +9,45 @@ export interface TerminalHandle {
   close(): void;
 }
 
-interface Handlers {
+export interface TerminalHandlers {
   onOutput(bytes: Uint8Array): void;
   onExit(): void;
 }
 
+export type TerminalSize = { cols: number; rows: number };
+
+/** Starts a terminal. Each kind of tab supplies its own. */
+export type TerminalStarter = (size: TerminalSize, handlers: TerminalHandlers) => Promise<TerminalHandle>;
+
 const inTauri = '__TAURI_INTERNALS__' in window;
 
-export async function resumeSession(
-  session: Pick<Session, 'project' | 'id'>,
-  size: { cols: number; rows: number },
-  handlers: Handlers,
-): Promise<TerminalHandle> {
-  if (!inTauri) return sampleTerminal(session, handlers);
+async function start(command: string, args: Record<string, unknown>, banner: string, handlers: TerminalHandlers) {
+  if (!inTauri) return sampleTerminal(banner, handlers);
 
   const events = new Channel<TerminalEvent>();
   events.onmessage = (event) =>
     event.kind === 'output' ? handlers.onOutput(new Uint8Array(event.bytes)) : handlers.onExit();
 
-  const terminal = await invoke<number>('resume_session', { project: session.project, id: session.id, ...size, events });
+  const terminal = await invoke<number>(command, { ...args, events });
   return {
-    write: (data) => void invoke('terminal_write', { terminal, data }),
-    resize: (cols, rows) => void invoke('terminal_resize', { terminal, cols, rows }),
+    write: (data: string) => void invoke('terminal_write', { terminal, data }),
+    resize: (cols: number, rows: number) => void invoke('terminal_resize', { terminal, cols, rows }),
     close: () => void invoke('terminal_close', { terminal }),
   };
 }
 
-function sampleTerminal(session: Pick<Session, 'id'>, handlers: Handlers): TerminalHandle {
+export const resumeSession =
+  (session: Pick<Session, 'project' | 'id'>): TerminalStarter =>
+  (size, handlers) =>
+    start('resume_session', { project: session.project, id: session.id, ...size }, `$ claude --resume ${session.id}`, handlers);
+
+export const openShell =
+  (cwd: string | null): TerminalStarter =>
+  (size, handlers) =>
+    start('open_shell', { cwd, ...size }, `$ cd ${cwd ?? '~'}`, handlers);
+
+function sampleTerminal(banner: string, handlers: TerminalHandlers): TerminalHandle {
   const say = (text: string) => handlers.onOutput(new TextEncoder().encode(text));
-  say(`$ claude --resume ${session.id}\r\n\r\nSample terminal: the browser preview has no backend.\r\n> `);
+  say(`${banner}\r\n\r\nSample terminal: the browser preview has no backend.\r\n> `);
   return { write: (data) => say(data === '\r' ? '\r\n> ' : data), resize: () => {}, close: () => {} };
 }

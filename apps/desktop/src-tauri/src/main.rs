@@ -13,6 +13,7 @@ fn main() {
             commands::sessions::get_git_status,
             commands::sessions::set_pinned,
             commands::terminal::resume_session,
+            commands::terminal::open_shell,
             commands::terminal::terminal_write,
             commands::terminal::terminal_resize,
             commands::terminal::terminal_close

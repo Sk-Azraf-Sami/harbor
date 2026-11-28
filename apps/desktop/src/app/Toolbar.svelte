@@ -1,7 +1,11 @@
 <script lang="ts">
   import themes from '@harbor/tokens/themes.json';
 
+  import type { Snippet } from 'svelte';
+
   import { layout } from '../lib/stores/layout.svelte';
+
+  let { children }: { children: Snippet } = $props();
 </script>
 
 <div class="toolbar">
@@ -9,7 +13,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg>
     <span class="sr-only">Session list</span>
   </button>
-  <span class="grow"></span>
+  {@render children()}
   <label class="sr-only" for="theme">Theme</label>
   <select id="theme" bind:value={layout.theme}>
     {#each themes as theme (theme.id)}
@@ -35,14 +39,11 @@
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .grow {
-    flex: 1;
-  }
-
-  button {
+  .toolbar > button {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex: none;
     width: 26px;
     height: 26px;
     border: 0;
@@ -51,8 +52,8 @@
     color: var(--text-3);
   }
 
-  button:hover,
-  button[aria-pressed='true'] {
+  .toolbar > button:hover,
+  .toolbar > button[aria-pressed='true'] {
     background: var(--surface-3);
     color: var(--text-1);
   }

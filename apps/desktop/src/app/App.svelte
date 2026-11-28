@@ -10,15 +10,22 @@
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
   import { listSessions, setPinned } from '../lib/api/sessions';
+  import { openShell as shellStarter, resumeSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
+  import { closeTab, endSession, openSession, resume, tabs } from '../lib/stores/tabs.svelte';
+  import TabBar from './TabBar.svelte';
   import Toolbar from './Toolbar.svelte';
 
   let sessions = $state<Session[]>([]);
-  let selectedId = $state<string | null>(new URLSearchParams(location.search).get('session'));
   let error = $state('');
-  let liveId = $state<string | null>(null);
 
-  const selected = $derived(sessions.find((s) => s.id === selectedId) ?? null);
+  const byId = $derived(new Map(sessions.map((s) => [s.id, s])));
+  const activeTab = $derived(tabs.items.find((t) => t.key === tabs.active) ?? null);
+  const selected = $derived(activeTab?.kind === 'session' ? (byId.get(activeTab.sessionId) ?? null) : null);
+  const isLive = $derived(selected !== null && tabs.live.includes(selected.id));
+
+  const linked = new URLSearchParams(location.search).get('session');
+  if (linked) openSession(linked);
 
   $effect(() => {
     listSessions()
@@ -41,7 +48,7 @@
 <div class="app th-{layout.theme}">
   {#if layout.listOpen}
     <aside style:width="{layout.listWidth}px">
-      <SessionList {sessions} {selectedId} onselect={(id) => (selectedId = id)} />
+      <SessionList {sessions} selectedId={selected?.id ?? null} onselect={openSession} />
     </aside>
     <Splitter
       label="Resize session list"
@@ -54,41 +61,59 @@
   {/if}
 
   <main>
-    <Toolbar />
-    {#if error}
-      <p role="alert">{error}</p>
-    {:else if selected}
-      <SessionHeader session={selected} live={liveId === selected.id} onpin={(pinned) => pin(selected, pinned)} />
-      <div class="work">
-        <div class="pane">
-          {#if liveId === selected.id}
-            {#key selected.id}
-              <Terminal session={selected} onexit={() => (liveId = null)} />
-            {/key}
-          {:else}
-            <div class="scroll"><Transcript session={selected} /></div>
-            <ResumeBar session={selected} onresume={() => (liveId = selected.id)} />
+    <Toolbar><TabBar {sessions} shellFolder={selected?.cwd ?? null} /></Toolbar>
+    {#if error}<p role="alert">{error}</p>{/if}
+
+    {#if selected}
+      <SessionHeader session={selected} live={isLive} onpin={(pinned) => pin(selected, pinned)} />
+    {/if}
+
+    <div class="work">
+      <div class="pane">
+        <!-- Terminals stay mounted while their tab is in the background, so the programs keep running. -->
+        {#each tabs.items as tab (tab.key)}
+          {@const active = tab.key === tabs.active}
+          {#if tab.kind === 'shell'}
+            <div class="term" hidden={!active}>
+              <Terminal start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
+            </div>
+          {:else if tabs.live.includes(tab.sessionId) && byId.has(tab.sessionId)}
+            <div class="term" hidden={!active}>
+              <Terminal
+                start={resumeSession(byId.get(tab.sessionId)!)}
+                {active}
+                onexit={() => endSession(tab.sessionId)}
+              />
+            </div>
           {/if}
-        </div>
-        {#if layout.detailsOpen}
-          <Splitter
-            label="Resize session details"
-            value={layout.detailsWidth}
-            min={220}
-            max={480}
-            direction={-1}
-            reset={LAYOUT_DEFAULTS.detailsWidth}
-            onchange={(w) => (layout.detailsWidth = w)}
-          />
-          <div class="details" style:width="{layout.detailsWidth}px">
-            <UsagePanel session={selected} />
-            <GitPanel session={selected} />
-          </div>
+        {/each}
+
+        {#if selected && !isLive}
+          <div class="scroll"><Transcript session={selected} /></div>
+          <ResumeBar session={selected} onresume={() => resume(selected.id)} />
+        {:else if !activeTab}
+          <p class="hint">Pick a session from the list, or press + for a shell.</p>
+        {:else if activeTab.kind === 'session' && !selected && sessions.length > 0}
+          <p class="hint">This session's file is no longer there.</p>
         {/if}
       </div>
-    {:else}
-      <p class="hint">Pick a session from the list.</p>
-    {/if}
+
+      {#if selected && layout.detailsOpen}
+        <Splitter
+          label="Resize session details"
+          value={layout.detailsWidth}
+          min={220}
+          max={480}
+          direction={-1}
+          reset={LAYOUT_DEFAULTS.detailsWidth}
+          onchange={(w) => (layout.detailsWidth = w)}
+        />
+        <div class="details" style:width="{layout.detailsWidth}px">
+          <UsagePanel session={selected} />
+          <GitPanel session={selected} />
+        </div>
+      {/if}
+    </div>
   </main>
 </div>
 
@@ -120,12 +145,17 @@
     min-height: 0;
   }
 
-  .pane {
+  .pane,
+  .term {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-width: 280px;
     min-height: 0;
+  }
+
+  .term[hidden] {
+    display: none;
   }
 
   .scroll {

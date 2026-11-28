@@ -1,0 +1,40 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { closeTab, openSession, openShell, resetTabs, resume, tabs } from './tabs.svelte';
+
+beforeEach(resetTabs);
+
+describe('tabs', () => {
+  it('opens a session once and activates it', () => {
+    openSession('a');
+    openSession('b');
+    openSession('a');
+    expect(tabs.items.map((t) => t.key)).toEqual(['session:a', 'session:b']);
+    expect(tabs.active).toBe('session:a');
+  });
+
+  it('closing the active tab moves to its neighbour', () => {
+    openSession('a');
+    openSession('b');
+    openSession('c');
+    closeTab('session:c');
+    expect(tabs.active).toBe('session:b');
+    closeTab('session:a');
+    expect(tabs.active).toBe('session:b');
+    closeTab('session:b');
+    expect(tabs.active).toBeNull();
+  });
+
+  it('closing a session tab ends its terminal', () => {
+    openSession('a');
+    resume('a');
+    closeTab('session:a');
+    expect(tabs.live).toEqual([]);
+  });
+
+  it('numbers shell tabs', () => {
+    openShell('/tmp');
+    openShell(null);
+    expect(tabs.items.map((t) => t.kind === 'shell' && t.title)).toEqual(['shell 1', 'shell 2']);
+  });
+});
