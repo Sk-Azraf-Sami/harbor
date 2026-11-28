@@ -6,10 +6,15 @@
   import { getDataPaths } from '../../lib/api/sessions';
   import { SHORTCUT_LIST } from '../../lib/shortcuts';
   import { EDITORS, layout } from '../../lib/stores/layout.svelte';
+  import { settings } from '../../lib/stores/settings.svelte';
+  import { MODELS } from '../new-session/form';
 
   const SIZES = [11, 12, 13, 14, 15, 16];
 
   let paths = $state<DataPaths | null>(null);
+
+  const addTemplate = () =>
+    settings.templates.push({ id: crypto.randomUUID(), name: 'New template', prompt: '', model: '' });
 
   $effect(() => {
     getDataPaths()
@@ -59,6 +64,23 @@
         {/each}
       </select>
     </label>
+  </section>
+
+  <section aria-labelledby="set-templates">
+    <h2 id="set-templates">Templates</h2>
+    <p class="note">Starting prompts offered in the New session dialog.</p>
+    {#each settings.templates as template, i (template.id)}
+      <div class="template">
+        <input aria-label="Template name" placeholder="Name" maxlength="60" bind:value={template.name} />
+        <select aria-label="Model for {template.name}" bind:value={template.model}>
+          {#each MODELS as model (model.value)}<option value={model.value}>{model.label}</option>{/each}
+        </select>
+        <button onclick={() => settings.templates.splice(i, 1)}>Remove</button>
+        <textarea aria-label="Prompt for {template.name}" rows="2" placeholder="Prompt" bind:value={template.prompt}
+        ></textarea>
+      </div>
+    {/each}
+    <div><button onclick={addTemplate}>Add template</button></div>
   </section>
 
   <section aria-labelledby="set-keys">
@@ -247,6 +269,42 @@
     background: var(--surface-inset);
     font-family: var(--font-mono);
     font-size: 11.5px;
+  }
+
+  .template {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+  }
+
+  .template textarea {
+    grid-column: 1 / -1;
+    resize: vertical;
+  }
+
+  input,
+  textarea {
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--surface-inset);
+    color: var(--text-1);
+    font: inherit;
+  }
+
+  section button {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-2);
+  }
+
+  section button:hover {
+    background: var(--surface-3);
+    color: var(--text-1);
   }
 
   select {

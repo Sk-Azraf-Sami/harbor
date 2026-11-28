@@ -1,16 +1,22 @@
 <script lang="ts">
   import { untrack } from 'svelte';
 
+  import type { Folder } from '@harbor/bindings';
+
+  import { settings } from '../../lib/stores/settings.svelte';
   import { type Draft, MODELS, type NewSessionForm, preview, problem, toForm } from './form';
 
   interface Props {
     folders: string[];
     initialFolder: string | null;
+    /** Harbor's own folders, and the one being looked at when the dialog opened. */
+    groups: Folder[];
+    initialGroup: number | null;
     oncreate: (form: NewSessionForm) => void;
     onclose: () => void;
   }
 
-  let { folders, initialFolder, oncreate, onclose }: Props = $props();
+  let { folders, initialFolder, groups, initialGroup, oncreate, onclose }: Props = $props();
 
   let dialog: HTMLDialogElement;
   let draft = $state<Draft>({
@@ -21,7 +27,16 @@
     addDirs: '',
     worktree: false,
     branch: '',
+    folderId: untrack(() => initialGroup),
   });
+  let template = $state('');
+
+  function useTemplate() {
+    const chosen = settings.templates.find((t) => t.id === template);
+    if (!chosen) return;
+    draft.prompt = chosen.prompt;
+    draft.model = chosen.model;
+  }
   let tried = $state(false);
 
   const issue = $derived(problem(draft));
@@ -48,6 +63,29 @@
     </datalist>
     <p class="help">Claude works inside this folder and loads its CLAUDE.md and settings. It cannot be changed later.</p>
     {#if isHome}<p class="warn">This is your home folder. Claude would get every file in it as its workspace.</p>{/if}
+
+    {#if settings.templates.length || groups.length}
+      <div class="pair">
+        {#if settings.templates.length}
+          <div>
+            <label for="ns-template">Template <span class="soft">(optional)</span></label>
+            <select id="ns-template" bind:value={template} onchange={useTemplate}>
+              <option value="">None</option>
+              {#each settings.templates as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+            </select>
+          </div>
+        {/if}
+        {#if groups.length}
+          <div>
+            <label for="ns-group">Put in folder <span class="soft">(optional)</span></label>
+            <select id="ns-group" bind:value={draft.folderId}>
+              <option value={null}>No folder</option>
+              {#each groups as group (group.id)}<option value={group.id}>{group.name}</option>{/each}
+            </select>
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     <div class="pair">
       <div>

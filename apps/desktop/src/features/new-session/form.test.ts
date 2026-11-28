@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Draft, preview, problem, toForm } from './form';
+import { createdSession, type Draft, preview, problem, toForm } from './form';
 
 const draft = (over: Partial<Draft> = {}): Draft => ({
   cwd: '/home/me/app',
@@ -9,6 +9,7 @@ const draft = (over: Partial<Draft> = {}): Draft => ({
   addDirs: '',
   worktree: false,
   branch: '',
+  folderId: null,
   ...over,
 });
 
@@ -20,6 +21,7 @@ describe('new session form', () => {
       prompt: null,
       addDirs: ['../a', '../b', '../c'],
       worktreeBranch: null,
+      folderId: null,
     });
   });
 
@@ -42,5 +44,26 @@ describe('new session form', () => {
         `claude --model opus 'don'\\''t break it'`,
       ].join('\n'),
     );
+  });
+});
+
+describe('createdSession', () => {
+  const form = { cwd: '/w/app', worktreeBranch: null };
+  const before = new Set(['old']);
+
+  it('finds the one new session in the folder', () => {
+    const after = [{ id: 'old', cwd: '/w/app' }, { id: 'new', cwd: '/w/app' }, { id: 'other', cwd: '/w/else' }];
+    expect(createdSession(before, after, form)?.id).toBe('new');
+  });
+
+  it('gives up when none or several appeared', () => {
+    expect(createdSession(before, [{ id: 'old', cwd: '/w/app' }], form)).toBeNull();
+    const two = [{ id: 'a', cwd: '/w/app' }, { id: 'b', cwd: '/w/app' }];
+    expect(createdSession(before, two, form)).toBeNull();
+  });
+
+  it('looks in the new worktree folder when one was made', () => {
+    const after = [{ id: 'new', cwd: '/w/app-feat-x' }];
+    expect(createdSession(before, after, { cwd: '/w/app', worktreeBranch: 'feat/x' })?.id).toBe('new');
   });
 });

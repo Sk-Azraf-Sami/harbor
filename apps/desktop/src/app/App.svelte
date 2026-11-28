@@ -7,6 +7,7 @@
   import SettingsPage from '../features/settings/SettingsPage.svelte';
   import UsagePage from '../features/usage/UsagePage.svelte';
   import NewSessionDialog from '../features/new-session/NewSessionDialog.svelte';
+  import { createdSession } from '../features/new-session/form';
   import { repositories } from '../features/sessions/views';
   import type { Command } from '../features/palette/commands';
   import Palette from '../features/palette/Palette.svelte';
@@ -39,6 +40,7 @@
     saveTabs,
     tabs,
   } from '../lib/stores/tabs.svelte';
+  import { saveSettings, settings } from '../lib/stores/settings.svelte';
   import { sendToTerminal } from '../lib/stores/terminals';
   import themes from '@harbor/tokens/themes.json';
   import Sidebar from './Sidebar.svelte';
@@ -50,6 +52,8 @@
   let error = $state('');
   let view = $state<View>({ kind: 'all' });
   let creating = $state(false);
+  // Session ids that existed when each new-session tab was opened, to tell afterwards which one it created.
+  const knownAtLaunch = new Map<string, Set<string>>();
   let folders = $state<Folder[]>([]);
   let lastSessionId = $state<string | null>(null);
   let paletteOpen = $state(false);
@@ -94,6 +98,7 @@
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));
+  $effect(() => saveSettings($state.snapshot(settings)));
   $effect(() => saveTabs($state.snapshot(tabs.items), tabs.active));
 
   // Below this window width the terminal, a diff and the details cannot all stay readable side by side.
@@ -150,11 +155,20 @@
   }
 
   /** A new or forked session has ended, so the list is read again to show the file Claude Code wrote. */
-  function finished(key: string) {
+  async function finished(key: string) {
+    const tab = tabs.items.find((t) => t.key === key);
+    const before = knownAtLaunch.get(key);
+    knownAtLaunch.delete(key);
     closeTab(key);
-    listSessions()
-      .then((list) => (sessions = list))
-      .catch((e) => (error = String(e)));
+    try {
+      sessions = await listSessions();
+      if (tab?.kind !== 'launch' || tab.form.folderId === null || !before) return;
+      const made = createdSession(before, sessions, tab.form);
+      const folder = tab.form.folderId;
+      if (made) await mark(moveSession(made.id, folder), () => (made.folderId = folder));
+    } catch (e) {
+      error = String(e);
+    }
   }
 
   /** Saves a mark, then shows it; a failed save leaves the screen as it was. */
@@ -379,9 +393,12 @@
     <NewSessionDialog
       folders={repositories(sessions).map((r) => r.cwd)}
       initialFolder={selected?.cwd ?? null}
+      groups={folders}
+      initialGroup={view.kind === 'folder' ? view.id : null}
       oncreate={(form) => {
         creating = false;
         openLaunch(form);
+        if (tabs.active) knownAtLaunch.set(tabs.active, new Set(sessions.map((s) => s.id)));
       }}
       onclose={() => (creating = false)}
     />

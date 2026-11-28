@@ -4,6 +4,8 @@ export interface NewSessionForm {
   prompt: string | null;
   addDirs: string[];
   worktreeBranch: string | null;
+  /** The Harbor folder to put the session in once Claude Code has created it. */
+  folderId: number | null;
 }
 
 export interface Draft {
@@ -13,6 +15,7 @@ export interface Draft {
   addDirs: string;
   worktree: boolean;
   branch: string;
+  folderId: number | null;
 }
 
 export const MODELS = [
@@ -29,6 +32,7 @@ export function toForm(draft: Draft): NewSessionForm {
     prompt: draft.prompt.trim() || null,
     addDirs: draft.addDirs.split(/[\s,]+/).filter(Boolean),
     worktreeBranch: draft.worktree ? draft.branch.trim() || null : null,
+    folderId: draft.folderId,
   };
 }
 
@@ -58,4 +62,17 @@ export function preview(draft: Draft): string {
   ];
   lines.push(['claude', ...args].join(' '));
   return lines.join('\n');
+}
+
+/** The one session that appeared in `folder` (or its new worktree) since `before` was taken; null when unsure. */
+export function createdSession<S extends { id: string; cwd: string | null }>(
+  before: ReadonlySet<string>,
+  after: S[],
+  form: Pick<NewSessionForm, 'cwd' | 'worktreeBranch'>,
+): S | null {
+  const fresh = after.filter((s) => {
+    if (before.has(s.id) || !s.cwd) return false;
+    return form.worktreeBranch ? s.cwd.startsWith(`${form.cwd}-`) : s.cwd === form.cwd;
+  });
+  return fresh.length === 1 ? fresh[0] : null;
 }
