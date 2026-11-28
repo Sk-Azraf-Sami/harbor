@@ -12,6 +12,7 @@ publish = false
 harbor-domain = { path = "crates/harbor-domain" }
 harbor-app = { path = "crates/harbor-app" }
 harbor-transcript = { path = "crates/harbor-transcript" }
+harbor-git = { path = "crates/harbor-git" }
 harbor-pty = { path = "crates/harbor-pty" }
 harbor-testkit = { path = "crates/harbor-testkit" }
 

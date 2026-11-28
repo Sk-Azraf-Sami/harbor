@@ -1369,6 +1369,7 @@ version = "0.1.0"
 dependencies = [
  "harbor-app",
  "harbor-domain",
+ "harbor-git",
  "harbor-pty",
  "harbor-transcript",
  "serde",
@@ -1386,6 +1387,10 @@ dependencies = [
 [[package]]
 name = "harbor-git"
 version = "0.1.0"
+dependencies = [
+ "harbor-app",
+ "harbor-domain",
+]
 
 [[package]]
 name = "harbor-hooks"

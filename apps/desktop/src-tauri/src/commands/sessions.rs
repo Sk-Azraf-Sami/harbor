@@ -1,4 +1,7 @@
-use harbor_domain::{Session, SessionId, Turn};
+use std::path::Path;
+
+use harbor_app::ports::Git;
+use harbor_domain::{GitStatus, Session, SessionId, Turn};
 use tauri::State;
 
 use crate::state::AppState;
@@ -17,5 +20,24 @@ pub fn get_transcript(
     state
         .sessions
         .transcript(&project, &SessionId(id))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_git_status(
+    state: State<'_, AppState>,
+    project: String,
+    id: String,
+) -> Result<Option<GitStatus>, String> {
+    let session = state
+        .sessions
+        .find(&project, &SessionId(id))
+        .map_err(|e| e.to_string())?;
+    let Some(folder) = session.details.cwd else {
+        return Ok(None);
+    };
+    state
+        .git
+        .status(Path::new(&folder))
         .map_err(|e| e.to_string())
 }

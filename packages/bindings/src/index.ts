@@ -25,3 +25,17 @@ export interface Turn {
   text: string;
   tools: string[];
 }
+
+export type FileState = 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'conflicted';
+
+export interface ChangedFile {
+  path: string;
+  state: FileState;
+}
+
+export interface GitStatus {
+  branch: string | null;
+  ahead: number;
+  behind: number;
+  files: ChangedFile[];
+}

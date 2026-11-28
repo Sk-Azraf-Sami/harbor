@@ -10,6 +10,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::sessions::list_sessions,
             commands::sessions::get_transcript,
+            commands::sessions::get_git_status,
             commands::terminal::resume_session,
             commands::terminal::terminal_write,
             commands::terminal::terminal_resize,

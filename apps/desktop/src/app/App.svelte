@@ -2,6 +2,7 @@
   import type { Session } from '@harbor/bindings';
   import { Splitter } from '@harbor/ui';
 
+  import GitPanel from '../features/details/GitPanel.svelte';
   import UsagePanel from '../features/details/UsagePanel.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
@@ -70,7 +71,10 @@
             reset={LAYOUT_DEFAULTS.detailsWidth}
             onchange={(w) => (layout.detailsWidth = w)}
           />
-          <div class="details" style:width="{layout.detailsWidth}px"><UsagePanel session={selected} /></div>
+          <div class="details" style:width="{layout.detailsWidth}px">
+            <UsagePanel session={selected} />
+            <GitPanel session={selected} />
+          </div>
         {/if}
       </div>
     {:else}

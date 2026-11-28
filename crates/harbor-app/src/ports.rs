@@ -1,8 +1,15 @@
-use harbor_domain::{Session, SessionId, Turn};
+use std::path::Path;
+
+use harbor_domain::{GitStatus, Session, SessionId, Turn};
 
 use crate::AppError;
 
 pub trait SessionStore: Send + Sync {
     fn list(&self) -> Result<Vec<Session>, AppError>;
     fn transcript(&self, project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError>;
+}
+
+pub trait Git: Send + Sync {
+    /// `None` when the folder is not inside a git repository.
+    fn status(&self, folder: &Path) -> Result<Option<GitStatus>, AppError>;
 }

@@ -1,4 +1,4 @@
-import type { Session, Turn } from '@harbor/bindings';
+import type { GitStatus, Session, Turn } from '@harbor/bindings';
 
 const now = Math.floor(Date.now() / 1000);
 
@@ -40,3 +40,14 @@ export const sampleTranscript = (): Turn[] => [
     tools: ['Edit  src/cart/total.ts', 'Bash  npm test -- cartTotal'],
   },
 ];
+
+export const sampleGitStatus = (): GitStatus => ({
+  branch: 'feat/SHOP-128-cart-total',
+  ahead: 2,
+  behind: 0,
+  files: [
+    { path: 'src/cart/total.ts', state: 'modified' },
+    { path: 'docs/checkout-flow.svg', state: 'modified' },
+    { path: 'test/cartTotal.discount.test.ts', state: 'untracked' },
+  ],
+});
