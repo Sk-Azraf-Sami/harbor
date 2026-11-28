@@ -18,6 +18,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
         .plugin(tauri_plugin_deep_link::init())
         .setup(|app| {
+            remember_own_path();
             links::listen(app.handle());
             Ok(())
         })
@@ -79,4 +80,18 @@ fn hook(event: &str) {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
     let _ = harbor_hooks::record(&harbor_hooks::default_dir(), event, &input, now);
+}
+
+/// Leaves a note saying where this program is, so the live status plugin can find it when it is not
+/// on `PATH`. An AppImage is the usual case: `APPIMAGE` names the file the user actually runs.
+fn remember_own_path() {
+    let own = std::env::var_os("APPIMAGE")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::current_exe().ok());
+    let Some(own) = own else { return };
+    let note = harbor_hooks::default_dir().with_file_name("app-path");
+    if let Some(folder) = note.parent() {
+        let _ = std::fs::create_dir_all(folder);
+    }
+    let _ = std::fs::write(note, own.to_string_lossy().as_bytes());
 }

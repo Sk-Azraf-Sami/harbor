@@ -21,8 +21,9 @@ Inside Claude Code:
 /plugin install harbor-live@harbor
 ```
 
-The plugin looks for `harbor`, then `harbor-desktop`, then the Flatpak. The `.deb` installs the first
-two. With the AppImage, put a link to it named `harbor-desktop` somewhere on your `PATH`.
+The plugin looks for `harbor`, then `harbor-desktop`, then wherever Harbor last said it was running
+from, then the Flatpak. So it works with the `.deb`, the AppImage and the Flatpak once Harbor has been
+opened one time.
 
 ## Remove
 
