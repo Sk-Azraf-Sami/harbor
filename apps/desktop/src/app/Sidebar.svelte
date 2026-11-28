@@ -3,7 +3,7 @@
 
   import FolderList from '../features/folders/FolderList.svelte';
 
-  import { repositories, type View } from '../features/sessions/views';
+  import { branches, repositories, type View } from '../features/sessions/views';
   import type { PageId } from '../lib/stores/tabs.svelte';
 
   interface Props {
@@ -68,13 +68,31 @@
     />
     <h2>Repositories</h2>
     {#each repos as repo (repo.cwd)}
+      {@const open = view.kind === 'repo' && view.cwd === repo.cwd}
       <button
         title={repo.cwd}
-        aria-current={view.kind === 'repo' && view.cwd === repo.cwd}
+        aria-current={open && view.branch === undefined}
+        aria-expanded={open}
         onclick={() => onview({ kind: 'repo', cwd: repo.cwd })}
       >
         <span class="name">{repo.name}</span><span class="count">{repo.count}</span>
       </button>
+      {#if open}
+        {@const list = branches(sessions, repo.cwd)}
+        <!-- One branch would only repeat the row above it. -->
+        {#if list.length > 1}
+          {#each list as branch (branch.name)}
+            <button
+              class="branch"
+              title={branch.name}
+              aria-current={view.branch === branch.name}
+              onclick={() => onview({ kind: 'repo', cwd: repo.cwd, branch: branch.name })}
+            >
+              <span class="name">⎇ {branch.name}</span><span class="count">{branch.count}</span>
+            </button>
+          {/each}
+        {/if}
+      {/if}
     {/each}
   </div>
   <button aria-current={openPage === 'settings'} onclick={() => onpage('settings')}>
@@ -163,6 +181,12 @@
 
   button[aria-current='true'] {
     font-weight: 500;
+  }
+
+  .branch {
+    padding-left: 20px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
   }
 
   .name {

@@ -1,7 +1,7 @@
 import type { Session } from '@harbor/bindings';
 import { describe, expect, it } from 'vitest';
 
-import { applyView, repositories, viewTitle } from './views';
+import { applyView, branches, repositories, viewTitle } from './views';
 
 const session = (id: string, cwd: string | null, pinned = false) => ({ id, cwd, pinned }) as Session;
 
@@ -32,6 +32,22 @@ describe('views', () => {
     expect(applyView(list, { kind: 'folder', id: 3 }).map((s) => s.id)).toEqual(['f']);
     expect(viewTitle({ kind: 'folder', id: 3 }, [{ id: 3, name: 'Shop' }])).toBe('Shop');
     expect(viewTitle({ kind: 'folder', id: 9 }, [])).toBe('Folder');
+  });
+
+  it('narrows a repository to one branch', () => {
+    const list = [
+      { ...session('m1', '/w/app'), gitBranch: 'main' },
+      { ...session('m2', '/w/app'), gitBranch: 'main' },
+      { ...session('f1', '/w/app'), gitBranch: 'feat/x' },
+      { ...session('n', '/w/app'), gitBranch: null },
+    ];
+    expect(branches(list, '/w/app')).toEqual([
+      { name: 'main', count: 2 },
+      { name: 'feat/x', count: 1 },
+    ]);
+    expect(applyView(list, { kind: 'repo', cwd: '/w/app', branch: 'feat/x' }).map((s) => s.id)).toEqual(['f1']);
+    expect(applyView(list, { kind: 'repo', cwd: '/w/app' })).toHaveLength(4);
+    expect(viewTitle({ kind: 'repo', cwd: '/w/app', branch: 'main' })).toBe('app ⎇ main');
   });
 
   it('names each view', () => {

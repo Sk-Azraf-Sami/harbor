@@ -7,7 +7,7 @@ export type View =
   | { kind: 'pinned' }
   | { kind: 'archived' }
   | { kind: 'folder'; id: number }
-  | { kind: 'repo'; cwd: string }
+  | { kind: 'repo'; cwd: string; branch?: string }
   | { kind: 'search' };
 
 export interface Repository {
@@ -22,7 +22,9 @@ export function applyView(sessions: Session[], view: View): Session[] {
   const kept = sessions.filter((s) => !s.archived);
   if (view.kind === 'pinned') return kept.filter((s) => s.pinned);
   if (view.kind === 'folder') return kept.filter((s) => s.folderId === view.id);
-  if (view.kind === 'repo') return kept.filter((s) => s.cwd === view.cwd);
+  if (view.kind === 'repo') {
+    return kept.filter((s) => s.cwd === view.cwd && (view.branch === undefined || s.gitBranch === view.branch));
+  }
   return kept;
 }
 
@@ -31,7 +33,8 @@ export function viewTitle(view: View, folders: Folder[] = []): string {
   if (view.kind === 'pinned') return 'Pinned';
   if (view.kind === 'archived') return 'Archived';
   if (view.kind === 'search') return 'Search';
-  return view.kind === 'repo' ? repoName(view.cwd) : 'All sessions';
+  if (view.kind === 'repo') return view.branch ? `${repoName(view.cwd)} ⎇ ${view.branch}` : repoName(view.cwd);
+  return 'All sessions';
 }
 
 /** One entry per start folder, busiest first. Archived sessions and ones with no known folder are left out. */
@@ -41,4 +44,13 @@ export function repositories(sessions: Session[]): Repository[] {
   return [...counts]
     .map(([cwd, count]) => ({ cwd, name: repoName(cwd), count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/** Branches the sessions of one start folder were on, busiest first. Sessions with no recorded branch are left out. */
+export function branches(sessions: Session[], cwd: string): { name: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const s of sessions) {
+    if (s.cwd === cwd && !s.archived && s.gitBranch) counts.set(s.gitBranch, (counts.get(s.gitBranch) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
