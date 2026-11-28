@@ -329,9 +329,9 @@
               {#if activeTab.page === 'memory'}
                 <MemoryPage session={lastSession} />
               {:else if activeTab.page === 'settings'}
-                <div class="scroll"><SettingsPage /></div>
+                <div class="scroll"><SettingsPage {folders} /></div>
               {:else}
-                <div class="scroll"><UsagePage onopen={openSession} /></div>
+                <div class="scroll"><UsagePage {sessions} {folders} onopen={openSession} /></div>
               {/if}
             {:else if selected}
               <div class="scroll">

@@ -26,3 +26,14 @@ export function tokensToday(sessions: { daily: DailyUsage[] }[], today: Date): n
   for (const s of sessions) for (const d of s.daily) if (d.day === day) sum += freshTokens(d.usage);
   return sum;
 }
+
+export type BudgetState = 'off' | 'ok' | 'near' | 'over';
+
+const NEAR = 0.8;
+
+/** A budget of zero means none was set. */
+export function budgetState(used: number, budget: number): BudgetState {
+  if (budget <= 0) return 'off';
+  if (used >= budget) return 'over';
+  return used >= budget * NEAR ? 'near' : 'ok';
+}

@@ -1,11 +1,18 @@
 <script lang="ts">
-  import type { UsageBucket, UsageReport } from '@harbor/bindings';
+  import type { Folder, Session, UsageBucket, UsageReport } from '@harbor/bindings';
 
   import { getUsageReport } from '../../lib/api/sessions';
   import { formatTokens, freshTokens } from '../../lib/utils/format';
-  import { lastDays } from './report';
+  import { settings } from '../../lib/stores/settings.svelte';
+  import { budgetState, lastDays, tokensToday } from './report';
 
-  let { onopen }: { onopen: (sessionId: string) => void } = $props();
+  interface Props {
+    sessions: Session[];
+    folders: Folder[];
+    onopen: (sessionId: string) => void;
+  }
+
+  let { sessions, folders, onopen }: Props = $props();
 
   const DAYS = 14;
 
@@ -21,6 +28,21 @@
   const bars = $derived(report ? lastDays(report.days, DAYS, new Date()) : []);
   const peak = $derived(Math.max(1, ...bars.map((b) => b.fresh)));
   const week = $derived(bars.slice(-7).reduce((n, b) => n + b.fresh, 0));
+  const budgets = $derived.by(() => {
+    const now = new Date();
+    const rows = folders
+      .filter((f) => (settings.folderBudgets[f.id] ?? 0) > 0)
+      .map((f) => ({
+        name: f.name,
+        used: tokensToday(
+          sessions.filter((s) => s.folderId === f.id),
+          now,
+        ),
+        budget: settings.folderBudgets[f.id],
+      }));
+    if (settings.dailyBudget > 0) rows.unshift({ name: 'Everything', used: tokensToday(sessions, now), budget: settings.dailyBudget });
+    return rows.map((row) => ({ ...row, state: budgetState(row.used, row.budget) }));
+  });
   const share = (bucket: UsageBucket, list: UsageBucket[]) =>
     Math.round((freshTokens(bucket.usage) / Math.max(1, freshTokens(list[0].usage))) * 100);
 </script>
@@ -45,6 +67,21 @@
         <p class="sub">new · {formatTokens(report.total.cacheRead)} cached reads · {report.sessions} sessions</p>
       </div>
     </div>
+
+    {#if budgets.length}
+      <section class="card">
+        <h2>Budgets for today</h2>
+        {#each budgets as row (row.name)}
+          <div class="row">
+            <span class="name">{row.name}</span>
+            <span class="amount {row.state}">
+              {formatTokens(row.used)} of {formatTokens(row.budget)}{row.state === 'over' ? ' · over' : ''}
+            </span>
+            <span class="meter"><span class={row.state} style:width="{Math.min(100, (row.used / row.budget) * 100)}%"></span></span>
+          </div>
+        {/each}
+      </section>
+    {/if}
 
     <section class="card">
       <h2>New tokens per day, last {DAYS} days</h2>
@@ -273,5 +310,21 @@
   [role='alert'] {
     margin: 0;
     color: var(--danger-text);
+  }
+
+  .amount.near {
+    color: var(--warning-text);
+  }
+
+  .amount.over {
+    color: var(--danger-text);
+  }
+
+  .meter .near {
+    background: var(--warning);
+  }
+
+  .meter .over {
+    background: var(--danger);
   }
 </style>

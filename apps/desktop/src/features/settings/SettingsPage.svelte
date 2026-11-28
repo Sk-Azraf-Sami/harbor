@@ -1,7 +1,7 @@
 <script lang="ts">
   import themes from '@harbor/tokens/themes.json';
 
-  import type { DataPaths } from '@harbor/bindings';
+  import type { DataPaths, Folder } from '@harbor/bindings';
 
   import { getDataPaths } from '../../lib/api/sessions';
   import { SHORTCUT_LIST } from '../../lib/shortcuts';
@@ -11,7 +11,13 @@
 
   const SIZES = [11, 12, 13, 14, 15, 16];
 
+  let { folders }: { folders: Folder[] } = $props();
+
   let paths = $state<DataPaths | null>(null);
+
+  // Budgets are typed in thousands, the unit every token count in the window is shown in.
+  const inThousands = (tokens: number | undefined) => (tokens ? String(tokens / 1000) : '');
+  const fromThousands = (text: string) => Math.max(0, Math.round(Number(text) * 1000) || 0);
 
   const addTemplate = () =>
     settings.templates.push({ id: crypto.randomUUID(), name: 'New template', prompt: '', model: '' });
@@ -97,6 +103,36 @@
         {/each}
       </select>
     </label>
+  </section>
+
+  <section aria-labelledby="set-budgets">
+    <h2 id="set-budgets">Daily budgets</h2>
+    <p class="note">
+      In thousands of new tokens per day. Harbor only warns, in the status bar and on the usage page; it never stops a
+      session. Leave empty for no budget.
+    </p>
+    <label class="row">
+      <span>Everything</span>
+      <input
+        class="num"
+        inputmode="numeric"
+        placeholder="none"
+        value={inThousands(settings.dailyBudget)}
+        onchange={(e) => (settings.dailyBudget = fromThousands(e.currentTarget.value))}
+      />
+    </label>
+    {#each folders as folder (folder.id)}
+      <label class="row">
+        <span>Folder: {folder.name}</span>
+        <input
+          class="num"
+          inputmode="numeric"
+          placeholder="none"
+          value={inThousands(settings.folderBudgets[folder.id])}
+          onchange={(e) => (settings.folderBudgets[folder.id] = fromThousands(e.currentTarget.value))}
+        />
+      </label>
+    {/each}
   </section>
 
   <section aria-labelledby="set-templates">
@@ -302,6 +338,11 @@
     background: var(--surface-inset);
     font-family: var(--font-mono);
     font-size: 11.5px;
+  }
+
+  .num {
+    width: 90px;
+    text-align: right;
   }
 
   .template {

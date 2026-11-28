@@ -9,6 +9,10 @@ export interface Template {
 }
 
 export const SETTINGS_DEFAULTS = {
+  /** New tokens per day, counted in UTC days as the session files are. Zero means no budget. */
+  dailyBudget: 0,
+  /** Daily budgets for Harbor folders, by folder id. */
+  folderBudgets: {} as Record<string, number>,
   templates: [
     { id: 'review', name: 'Review my changes', prompt: 'Review the uncommitted changes in this repository. List real problems first.', model: '' },
     { id: 'explain', name: 'Explain this project', prompt: 'Read this project and explain how it is organised and how to run it.', model: '' },

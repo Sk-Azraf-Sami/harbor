@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { GitStatus, Session } from '@harbor/bindings';
 
-  import { tokensToday } from '../features/usage/report';
+  import { budgetState, tokensToday } from '../features/usage/report';
+  import { settings } from '../lib/stores/settings.svelte';
   import { getGitStatus } from '../lib/api/sessions';
   import { contextLevel, contextPercent, formatTokens } from '../lib/utils/format';
 
@@ -29,6 +30,7 @@
 
   const percent = $derived(selected ? contextPercent(selected.contextTokens) : 0);
   const today = $derived(tokensToday(sessions, new Date()));
+  const budget = $derived(budgetState(today, settings.dailyBudget));
 </script>
 
 <footer aria-label="Status">
@@ -46,7 +48,11 @@
   {/if}
   <span class="gap"></span>
   {#if running}<span class="live">{running} {running === 1 ? 'terminal' : 'terminals'} running</span>{/if}
-  <button title="Open token usage" onclick={onusage}>{formatTokens(today)} new tokens today</button>
+  <button class={budget} title="Open token usage" onclick={onusage}>
+    {formatTokens(today)}{budget === 'off' ? '' : ` of ${formatTokens(settings.dailyBudget)}`} new tokens today{budget === 'over'
+      ? ' · over budget'
+      : ''}
+  </button>
 </footer>
 
 <style>
@@ -70,11 +76,13 @@
     flex: 1;
   }
 
-  .high {
+  .high,
+  button.near {
     color: var(--warning-text);
   }
 
-  .crit {
+  .crit,
+  button.over {
     color: var(--danger-text);
   }
 
