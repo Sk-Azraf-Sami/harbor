@@ -1,6 +1,6 @@
 const KEY = 'harbor.layout';
 
-export type DetailsTab = 'usage' | 'changes' | 'prompts' | 'files' | 'commands';
+export type DetailsTab = 'usage' | 'changes' | 'prompts' | 'files' | 'commands' | 'tasks';
 
 export const EDITORS = { vscode: 'VS Code', zed: 'Zed' } as const;
 export type EditorId = keyof typeof EDITORS;

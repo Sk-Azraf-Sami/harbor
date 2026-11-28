@@ -101,6 +101,11 @@ export interface UsageReport {
   topSessions: SessionUsage[];
 }
 
+export interface BackgroundTask {
+  kind: 'shell' | 'agent';
+  label: string;
+}
+
 export interface FileTouch {
   path: string;
   op: 'read' | 'edited' | 'written';
@@ -111,6 +116,7 @@ export interface Activity {
   prompts: string[];
   files: FileTouch[];
   commands: string[];
+  tasks: BackgroundTask[];
 }
 
 export interface ImagePreview {

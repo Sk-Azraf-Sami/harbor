@@ -137,6 +137,10 @@ export const sampleActivity = (): Activity => ({
     { path: 'src/cart/discounts.ts', op: 'read', times: 1 },
   ],
   commands: ['npm test -- cartTotal', 'npx tsc --noEmit'],
+  tasks: [
+    { kind: 'shell', label: 'npm run dev' },
+    { kind: 'agent', label: 'Find every caller of cartTotal' },
+  ],
 });
 
 const svg = (extra: string) =>

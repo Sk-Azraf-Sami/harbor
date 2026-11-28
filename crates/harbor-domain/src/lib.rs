@@ -11,5 +11,7 @@ pub use git::{ChangedFile, DiffKind, DiffLine, FileDiff, FileState, GitStatus};
 pub use memory::{MemoryFile, MemoryScope};
 pub use report::{SessionUsage, UsageBucket, UsageReport};
 pub use session::{Folder, Session, SessionDetails, SessionId, SessionMark};
-pub use transcript::{Activity, FileOp, FileTouch, Role, SearchHit, SearchMatch, Turn};
+pub use transcript::{
+    Activity, BackgroundTask, FileOp, FileTouch, Role, SearchHit, SearchMatch, TaskKind, Turn,
+};
 pub use usage::{DailyUsage, TokenUsage};

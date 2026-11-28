@@ -2,7 +2,7 @@
   import type { Activity, FileTouch } from '@harbor/bindings';
 
   interface Props {
-    kind: 'prompts' | 'files' | 'commands';
+    kind: 'prompts' | 'files' | 'commands' | 'tasks';
     activity: Activity | null;
     onprompt: (index: number) => void;
   }
@@ -45,6 +45,19 @@
       </div>
     {:else}
       <p class="note">No files touched yet.</p>
+    {/each}
+  {:else if kind === 'tasks'}
+    <p class="note">
+      Work Claude started in the background: shell commands left running and subagents. The transcript does not say
+      whether each has finished.
+    </p>
+    {#each activity.tasks as task, i (i)}
+      <div class="file">
+        <span class="op {task.kind === 'agent' ? 'edited' : 'read'}">{task.kind === 'agent' ? 'Agent' : 'Shell'}</span>
+        <span class="path start" title={task.label}>{task.label}</span>
+      </div>
+    {:else}
+      <p class="note">Nothing was started in the background.</p>
     {/each}
   {:else}
     <p class="note">Shell commands Claude ran, oldest first.</p>
@@ -135,6 +148,11 @@
     white-space: nowrap;
     direction: rtl;
     text-align: left;
+  }
+
+  /* A command or a description is recognised by how it begins, a path by how it ends. */
+  .path.start {
+    direction: ltr;
   }
 
   .times {

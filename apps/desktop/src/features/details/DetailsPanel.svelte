@@ -22,11 +22,12 @@
     ['prompts', 'Prompts'],
     ['files', 'Files'],
     ['commands', 'Shell'],
+    ['tasks', 'Tasks'],
   ];
 
   let activity = $state<Activity | null>(null);
   const tab = $derived(layout.detailsTab);
-  const needsActivity = $derived(tab === 'prompts' || tab === 'files' || tab === 'commands');
+  const needsActivity = $derived(tab === 'prompts' || tab === 'files' || tab === 'commands' || tab === 'tasks');
 
   $effect(() => {
     const wanted = session.id;
@@ -37,7 +38,7 @@
       .then((result) => {
         if (wanted === session.id) activity = result;
       })
-      .catch(() => (activity = { prompts: [], files: [], commands: [] }));
+      .catch(() => (activity = { prompts: [], files: [], commands: [], tasks: [] }));
   });
 
   function key(event: KeyboardEvent) {
@@ -95,7 +96,7 @@
 
   [role='tab'] {
     flex: none;
-    padding: 0 7px;
+    padding: 0 5px;
     border: 0;
     background: transparent;
     color: var(--text-3);

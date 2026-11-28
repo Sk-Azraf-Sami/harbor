@@ -47,6 +47,24 @@ pub struct Activity {
     pub prompts: Vec<String>,
     pub files: Vec<FileTouch>,
     pub commands: Vec<String>,
+    /// Work Claude started and left running beside the conversation. Whether it has finished is not recorded.
+    #[serde(default)]
+    pub tasks: Vec<BackgroundTask>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TaskKind {
+    /// A shell command run in the background.
+    Shell,
+    /// A subagent handed part of the work.
+    Agent,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackgroundTask {
+    pub kind: TaskKind,
+    pub label: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

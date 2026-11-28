@@ -1,6 +1,6 @@
 use std::io::BufRead;
 
-use harbor_domain::{Activity, FileOp, FileTouch};
+use harbor_domain::{Activity, BackgroundTask, FileOp, FileTouch, TaskKind};
 
 use crate::line::{self, Content};
 
@@ -26,7 +26,29 @@ pub fn read_activity(reader: impl BufRead, cwd: Option<&str>) -> Activity {
                     let arg =
                         |key: &str| block.input.as_ref()?.get(key)?.as_str().map(str::to_string);
                     match block.name.as_deref() {
-                        Some("Bash") => activity.commands.extend(arg("command")),
+                        Some("Bash") => {
+                            let background = block
+                                .input
+                                .as_ref()
+                                .and_then(|i| i.get("run_in_background")?.as_bool())
+                                .unwrap_or(false);
+                            if let Some(command) = arg("command").filter(|_| background) {
+                                activity.tasks.push(BackgroundTask {
+                                    kind: TaskKind::Shell,
+                                    label: command,
+                                });
+                            }
+                            activity.commands.extend(arg("command"));
+                        }
+                        Some("Task" | "Agent") => {
+                            if let Some(label) = arg("description").or_else(|| arg("subagent_type"))
+                            {
+                                activity.tasks.push(BackgroundTask {
+                                    kind: TaskKind::Agent,
+                                    label,
+                                });
+                            }
+                        }
                         Some("Read") => {
                             touch(&mut activity.files, arg("file_path"), FileOp::Read, cwd)
                         }
@@ -115,5 +137,27 @@ mod tests {
             relative("/home/me/app-old/a.ts", Some("/home/me/app")),
             "/home/me/app-old/a.ts"
         );
+    }
+
+    #[test]
+    fn lists_background_shells_and_subagents() {
+        let lines = r#"{"type":"assistant","message":{"id":"a","content":[{"type":"tool_use","name":"Bash","input":{"command":"npm run dev","run_in_background":true}}]}}
+{"type":"assistant","message":{"id":"b","content":[{"type":"tool_use","name":"Bash","input":{"command":"ls"}}]}}
+{"type":"assistant","message":{"id":"c","content":[{"type":"tool_use","name":"Agent","input":{"description":"Find the callers","prompt":"..."}}]}}
+"#;
+        let activity = read_activity(lines.as_bytes(), None);
+        let tasks: Vec<_> = activity
+            .tasks
+            .iter()
+            .map(|t| (t.kind, t.label.as_str()))
+            .collect();
+        assert_eq!(
+            tasks,
+            [
+                (TaskKind::Shell, "npm run dev"),
+                (TaskKind::Agent, "Find the callers")
+            ]
+        );
+        assert_eq!(activity.commands, ["npm run dev", "ls"]);
     }
 }
