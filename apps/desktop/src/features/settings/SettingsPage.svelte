@@ -349,6 +349,8 @@
   }
 
   .themes button {
+    /* The plain buttons further down have a fixed height; a theme card is as tall as its swatch. */
+    height: auto;
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 6px 8px;

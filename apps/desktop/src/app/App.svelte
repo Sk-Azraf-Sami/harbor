@@ -39,6 +39,7 @@
     openPage,
     openSession,
     openShell as newShellTab,
+    type PageId,
     type Tab,
     resume,
     saveTabs,
@@ -62,7 +63,9 @@
   let sessions = $state<Session[]>([]);
   let error = $state('');
   let view = $state<View>(untrack(() => $state.snapshot(layout.view)) as View);
-  $effect(() => void (layout.view = $state.snapshot(view)));
+  $effect(() => {
+    layout.view = $state.snapshot(view);
+  });
   let creating = $state(false);
   let scripts = $state<string[]>([]);
   // Session ids that existed when each new-session tab was opened, to tell afterwards which one it created.
@@ -100,6 +103,9 @@
 
   const linked = new URLSearchParams(location.search).get('session');
   if (linked) openSession(linked);
+  // `?page=usage` opens a page straight away; used for documentation screenshots.
+  const startPage = new URLSearchParams(location.search).get('page');
+  if (startPage && ['usage', 'memory', 'config', 'schedule', 'settings'].includes(startPage)) openPage(startPage as PageId);
 
   $effect(() => {
     listSessions()

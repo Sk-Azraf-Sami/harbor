@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-11-29
+
 - Project scaffold.
 - Session list, read-only transcripts, resume in a built-in terminal, new session dialog.
 - Token usage, git changes, file and image preview, transcript search, command palette.
