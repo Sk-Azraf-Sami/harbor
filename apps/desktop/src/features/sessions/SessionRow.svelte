@@ -44,7 +44,7 @@
     flex-direction: column;
     gap: 2px;
     width: 100%;
-    padding: 8px 10px;
+    padding: var(--row-pad, 8px 10px);
     border: 0;
     border-radius: 6px;
     background: transparent;

@@ -40,6 +40,8 @@
     saveTabs,
     tabs,
   } from '../lib/stores/tabs.svelte';
+  import { setZoom } from '../lib/api/client';
+  import { fontStack, MONO_FALLBACK, UI_FALLBACK } from '../lib/utils/fonts';
   import { saveSettings, settings } from '../lib/stores/settings.svelte';
   import { sendToTerminal } from '../lib/stores/terminals';
   import themes from '@harbor/tokens/themes.json';
@@ -98,6 +100,7 @@
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));
+  $effect(() => void setZoom(layout.zoom).catch(() => {}));
   $effect(() => saveSettings($state.snapshot(settings)));
   $effect(() => saveTabs($state.snapshot(tabs.items), tabs.active));
 
@@ -212,7 +215,12 @@
 
 <svelte:window onkeydowncapture={shortcut} />
 
-<div class="app th-{layout.theme}">
+<div
+  class="app th-{layout.theme}"
+  class:compact={layout.density === 'compact'}
+  style:--font-ui={fontStack(layout.uiFont, UI_FALLBACK)}
+  style:--font-mono={fontStack(layout.monoFont, MONO_FALLBACK)}
+>
   {#if layout.sidebarOpen}
     <Sidebar
       {sessions}
@@ -409,8 +417,14 @@
   .app {
     display: flex;
     height: 100%;
+    font-family: var(--font-ui);
     color: var(--text-1);
     background: var(--surface-0);
+  }
+
+  .app.compact {
+    --row-pad: 4px 10px;
+    --nav-h: 24px;
   }
 
   aside {

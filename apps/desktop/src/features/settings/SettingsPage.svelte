@@ -42,6 +42,39 @@
     </div>
   </section>
 
+  <section aria-labelledby="set-look">
+    <h2 id="set-look">Text and spacing</h2>
+    <p class="note">Type the name of any font installed on this computer. Leave empty for the built-in one.</p>
+    <label class="row">
+      <span>Interface font</span>
+      <input list="set-ui-fonts" placeholder="Inter" bind:value={layout.uiFont} />
+    </label>
+    <label class="row">
+      <span>Terminal and code font</span>
+      <input list="set-mono-fonts" placeholder="JetBrains Mono" bind:value={layout.monoFont} />
+    </label>
+    <datalist id="set-ui-fonts">
+      {#each ['Ubuntu', 'Cantarell', 'Noto Sans', 'IBM Plex Sans', 'system-ui'] as font (font)}<option value={font}></option>{/each}
+    </datalist>
+    <datalist id="set-mono-fonts">
+      {#each ['Ubuntu Mono', 'Fira Code', 'IBM Plex Mono', 'DejaVu Sans Mono', 'monospace'] as font (font)}<option value={font}
+        ></option>{/each}
+    </datalist>
+    <label class="row">
+      <span>Zoom</span>
+      <select bind:value={layout.zoom}>
+        {#each [80, 90, 100, 110, 125, 150] as zoom (zoom)}<option value={zoom}>{zoom}%</option>{/each}
+      </select>
+    </label>
+    <label class="row">
+      <span>Spacing</span>
+      <select bind:value={layout.density}>
+        <option value="comfortable">Comfortable</option>
+        <option value="compact">Compact</option>
+      </select>
+    </label>
+  </section>
+
   <section aria-labelledby="set-term">
     <h2 id="set-term">Terminal</h2>
     <label class="row">

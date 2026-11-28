@@ -84,6 +84,13 @@
     term.options.fontSize = size;
     refit?.();
   });
+
+  $effect(() => {
+    void layout.monoFont;
+    if (!term) return;
+    term.options.fontFamily = token('--font-mono');
+    refit?.();
+  });
 </script>
 
 {#if error}<p role="alert">{error}</p>{/if}

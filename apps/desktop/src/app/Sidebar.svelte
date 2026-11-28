@@ -146,7 +146,7 @@
     gap: 8px;
     flex: none;
     width: 100%;
-    height: 28px;
+    height: var(--nav-h, 28px);
     padding: 0 8px;
     border: 0;
     border-radius: 6px;

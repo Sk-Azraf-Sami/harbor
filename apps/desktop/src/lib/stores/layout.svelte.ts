@@ -18,6 +18,12 @@ export const LAYOUT_DEFAULTS = {
   imageBackdrop: 'light' as 'light' | 'dark',
   terminalFontSize: 13,
   editor: 'vscode' as EditorId,
+  /** Font family names typed by the user; empty means the bundled font. */
+  uiFont: '',
+  monoFont: '',
+  /** Whole-window zoom in percent. */
+  zoom: 100,
+  density: 'comfortable' as 'comfortable' | 'compact',
 };
 
 export type Layout = typeof LAYOUT_DEFAULTS;
