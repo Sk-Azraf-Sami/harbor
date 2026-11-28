@@ -60,7 +60,7 @@
           <li>
             <button aria-current={file.path === openFile} title="Show changes in {file.path}" onclick={() => onopen(file.path)}>
               <span class="state {file.state}">{LABEL[file.state]}</span>
-              <span class="path">{file.path}</span>
+              <span class="path">&lrm;{file.path}</span>
             </button>
           </li>
         {/each}
