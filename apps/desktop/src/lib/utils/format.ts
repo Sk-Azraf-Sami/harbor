@@ -28,6 +28,10 @@ export function contextLevel(percent: number): ContextLevel {
   return percent >= 75 ? 'high' : 'ok';
 }
 
+const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+
+export const isImage = (path: string) => IMAGE.test(path);
+
 export function repoName(cwd: string | null): string {
   if (!cwd) return 'Unknown folder';
   const home = /^\/(home|Users)\/[^/]+\/?$/.test(cwd);

@@ -1,10 +1,20 @@
-import type { Activity, FileDiff, GitStatus, SearchHit, Session, Turn, UsageReport } from '@harbor/bindings';
+import type {
+  Activity,
+  FileDiff,
+  GitStatus,
+  ImagePreview,
+  SearchHit,
+  Session,
+  Turn,
+  UsageReport,
+} from '@harbor/bindings';
 
 import { call } from './client';
 import {
   sampleActivity,
   sampleDiff,
   sampleGitStatus,
+  sampleImage,
   sampleSearch,
   sampleSessions,
   sampleTranscript,
@@ -31,3 +41,6 @@ export const getUsageReport = () => call<UsageReport>('get_usage_report', {}, sa
 
 export const getActivity = (session: Pick<Session, 'project' | 'id'>) =>
   call<Activity>('get_activity', { project: session.project, id: session.id }, sampleActivity);
+
+export const getImagePreview = (session: Pick<Session, 'project' | 'id'>, file: string) =>
+  call<ImagePreview>('get_image_preview', { project: session.project, id: session.id, file }, sampleImage);

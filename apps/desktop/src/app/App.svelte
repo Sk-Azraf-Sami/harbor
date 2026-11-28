@@ -9,6 +9,7 @@
   import type { Command } from '../features/palette/commands';
   import Palette from '../features/palette/Palette.svelte';
   import DiffView from '../features/preview/DiffView.svelte';
+  import ImageView from '../features/preview/ImageView.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
   import { applyView, type View, viewTitle } from '../features/sessions/views';
@@ -19,6 +20,7 @@
   import { listSessions, setPinned } from '../lib/api/sessions';
   import { openShell as shellStarter, resumeSession, startSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
+  import { isImage } from '../lib/utils/format';
   import { matchShortcut, SHORTCUT_LABELS } from '../lib/shortcuts';
   import {
     closeTab,
@@ -216,7 +218,11 @@
           onchange={(w) => (layout.previewWidth = w)}
         />
         <div class="preview" style:width="{layout.previewWidth}px">
-          <DiffView session={selected} file={previewFile} onclose={() => (preview = null)} />
+          {#if isImage(previewFile)}
+            <ImageView session={selected} file={previewFile} onclose={() => (preview = null)} />
+          {:else}
+            <DiffView session={selected} file={previewFile} onclose={() => (preview = null)} />
+          {/if}
         </div>
       {/if}
 

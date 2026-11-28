@@ -12,6 +12,7 @@ export const LAYOUT_DEFAULTS = {
   theme: 'harbor-dark',
   detailsTab: 'usage' as DetailsTab,
   diffMode: 'unified' as 'unified' | 'split',
+  imageBackdrop: 'light' as 'light' | 'dark',
 };
 
 export type Layout = typeof LAYOUT_DEFAULTS;

@@ -9,6 +9,7 @@ publish.workspace = true
 tauri-build.workspace = true
 
 [dependencies]
+base64.workspace = true
 harbor-app.workspace = true
 harbor-domain.workspace = true
 harbor-git.workspace = true

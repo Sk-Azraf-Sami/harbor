@@ -1381,6 +1381,7 @@ dependencies = [
 name = "harbor-desktop"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "harbor-app",
  "harbor-domain",
  "harbor-git",

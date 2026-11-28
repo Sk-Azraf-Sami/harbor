@@ -108,3 +108,9 @@ export interface Activity {
   files: FileTouch[];
   commands: string[];
 }
+
+export interface ImagePreview {
+  mime: string;
+  before: string | null;
+  after: string | null;
+}

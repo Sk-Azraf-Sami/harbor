@@ -99,3 +99,51 @@ pub fn get_activity(
         .activity(&project, &SessionId(id))
         .map_err(|e| e.to_string())
 }
+
+#[derive(serde::Serialize)]
+pub struct ImagePreview {
+    mime: &'static str,
+    /// Base64, ready for a `data:` URL.
+    before: Option<String>,
+    after: Option<String>,
+}
+
+fn image_mime(file: &str) -> Option<&'static str> {
+    let extension = Path::new(file).extension()?.to_str()?.to_ascii_lowercase();
+    Some(match extension.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "avif" => "image/avif",
+        "svg" => "image/svg+xml",
+        _ => return None,
+    })
+}
+
+#[tauri::command(async)]
+pub fn get_image_preview(
+    state: State<'_, AppState>,
+    project: String,
+    id: String,
+    file: String,
+) -> Result<ImagePreview, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+
+    let mime = image_mime(&file).ok_or("not an image file")?;
+    let session = state
+        .sessions
+        .find(&project, &SessionId(id))
+        .map_err(|e| e.to_string())?;
+    let folder = session.details.cwd.ok_or("this session has no folder")?;
+    let versions = state
+        .git
+        .versions(Path::new(&folder), &file)
+        .map_err(|e| e.to_string())?;
+    let encode = |bytes: Option<Vec<u8>>| bytes.map(|b| STANDARD.encode(b));
+    Ok(ImagePreview {
+        mime,
+        before: encode(versions.before),
+        after: encode(versions.after),
+    })
+}

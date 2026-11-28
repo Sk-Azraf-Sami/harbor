@@ -2,6 +2,7 @@ import type {
   Activity,
   FileDiff,
   GitStatus,
+  ImagePreview,
   SearchHit,
   Session,
   TokenUsage,
@@ -132,4 +133,19 @@ export const sampleActivity = (): Activity => ({
     { path: 'src/cart/discounts.ts', op: 'read', times: 1 },
   ],
   commands: ['npm test -- cartTotal', 'npx tsc --noEmit'],
+});
+
+const svg = (extra: string) =>
+  btoa(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 64" font-family="sans-serif" font-size="12">` +
+      `<rect x="4" y="16" width="100" height="32" rx="6" fill="#eeeffc" stroke="#5e6ad2"/><text x="54" y="36" text-anchor="middle">Cart</text>` +
+      `<rect x="134" y="16" width="100" height="32" rx="6" fill="#eeeffc" stroke="#5e6ad2"/><text x="184" y="36" text-anchor="middle">Add up items</text>${extra}</svg>`,
+  );
+
+export const sampleImage = (): ImagePreview => ({
+  mime: 'image/svg+xml',
+  before: svg(''),
+  after: svg(
+    `<rect x="264" y="16" width="104" height="32" rx="6" fill="#e6f6ec" stroke="#16a34a"/><text x="316" y="36" text-anchor="middle">Apply discount</text>`,
+  ),
 });

@@ -6,11 +6,27 @@ use std::{
     process::Command,
 };
 
-use harbor_app::{ports::Git, AppError};
+use harbor_app::{
+    ports::{FileVersions, Git},
+    AppError,
+};
 use harbor_domain::{FileDiff, GitStatus};
 
 pub use diff::parse_diff;
 pub use porcelain::parse_status;
+
+const MAX_FILE_BYTES: usize = 8 * 1024 * 1024;
+
+/// The path comes from the UI: it must stay inside the folder and must not be read as an option.
+fn check_relative(file: &str) -> Result<(), AppError> {
+    let inside = Path::new(file)
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)));
+    if file.is_empty() || !inside {
+        return Err(AppError::InvalidReference);
+    }
+    Ok(())
+}
 
 /// Runs the user's own `git`, so results match what they see in their terminal.
 #[derive(Default)]
@@ -41,13 +57,7 @@ impl Git for CliGit {
     }
 
     fn diff(&self, folder: &Path, file: &str) -> Result<FileDiff, AppError> {
-        // The path comes from the UI: it must stay inside the folder and must not be read as an option.
-        let inside = Path::new(file)
-            .components()
-            .all(|part| matches!(part, Component::Normal(_)));
-        if file.is_empty() || !inside {
-            return Err(AppError::InvalidReference);
-        }
+        check_relative(file)?;
         let run = |args: &[&str]| {
             Command::new("git")
                 .arg("-C")
@@ -74,6 +84,35 @@ impl Git for CliGit {
             .stdout
         };
         Ok(parse_diff(&String::from_utf8_lossy(&text)))
+    }
+
+    fn versions(&self, folder: &Path, file: &str) -> Result<FileVersions, AppError> {
+        check_relative(file)?;
+        let head = Command::new("git")
+            .arg("-C")
+            .arg(folder)
+            .arg("show")
+            // `./` makes the path relative to the folder even when the folder is not the repository root.
+            .arg(format!("HEAD:./{file}"))
+            .env("GIT_OPTIONAL_LOCKS", "0")
+            .output()
+            .map_err(|e| AppError::Git(e.to_string()))?;
+        let before = head
+            .status
+            .success()
+            .then_some(head.stdout)
+            .filter(|b| b.len() <= MAX_FILE_BYTES);
+
+        // A symlink inside the folder could point anywhere, so the resolved path is checked as well.
+        let root = folder.canonicalize().map_err(|_| AppError::NotFound)?;
+        let after = root
+            .join(file)
+            .canonicalize()
+            .ok()
+            .filter(|path| path.starts_with(&root) && path.is_file())
+            .and_then(|path| std::fs::read(path).ok())
+            .filter(|b| b.len() <= MAX_FILE_BYTES);
+        Ok(FileVersions { before, after })
     }
 
     fn add_worktree(&self, repository: &Path, branch: &str) -> Result<PathBuf, AppError> {
@@ -199,6 +238,46 @@ mod tests {
         assert_eq!(made.unwrap(), base.join("app-feat-new-task"));
         assert!(has_file);
         assert!(again.is_err() && bad.is_err());
+    }
+
+    #[test]
+    fn versions_gives_committed_and_current_contents() {
+        let base = std::env::temp_dir().join(format!("harbor-git-ver-{}", std::process::id()));
+        let folder = base.join("repo");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(base.join("outside.txt"), "secret").unwrap();
+        git(&folder, &["init", "-q", "-b", "trunk"]);
+        git(&folder, &["config", "user.email", "t@example.com"]);
+        git(&folder, &["config", "user.name", "t"]);
+        fs::write(folder.join("a.bin"), [1u8, 2, 3]).unwrap();
+        git(&folder, &["add", "a.bin"]);
+        git(&folder, &["commit", "-q", "-m", "first"]);
+        fs::write(folder.join("a.bin"), [9u8]).unwrap();
+        fs::write(folder.join("new.bin"), [7u8]).unwrap();
+        std::os::unix::fs::symlink(base.join("outside.txt"), folder.join("link")).unwrap();
+
+        let changed = CliGit.versions(&folder, "a.bin").unwrap();
+        let fresh = CliGit.versions(&folder, "new.bin").unwrap();
+        let escaped = CliGit.versions(&folder, "link").unwrap();
+        let refused = CliGit.versions(&folder, "../outside.txt");
+        fs::remove_dir_all(&base).unwrap();
+
+        assert_eq!(
+            changed,
+            FileVersions {
+                before: Some(vec![1, 2, 3]),
+                after: Some(vec![9])
+            }
+        );
+        assert_eq!(
+            fresh,
+            FileVersions {
+                before: None,
+                after: Some(vec![7])
+            }
+        );
+        assert_eq!(escaped.after, None);
+        assert!(matches!(refused, Err(AppError::InvalidReference)));
     }
 
     #[test]
