@@ -1,5 +1,5 @@
 export type Shortcut =
-  | { id: 'palette' | 'new-session' | 'sidebar' | 'list' | 'details' | 'search' | 'shell' }
+  | { id: 'palette' | 'new-session' | 'sidebar' | 'list' | 'details' | 'search' | 'shell' | 'focus' }
   | { id: 'tab'; index: number };
 
 // Every shortcut needs Ctrl+Shift or Alt, so plain Ctrl keys always reach the terminal.
@@ -11,6 +11,7 @@ const WITH_CTRL_SHIFT: Record<string, Exclude<Shortcut, { id: 'tab' }>['id']> = 
   d: 'details',
   f: 'search',
   t: 'shell',
+  z: 'focus',
 };
 
 const NAMES: Record<Exclude<Shortcut, { id: 'tab' }>['id'], string> = {
@@ -21,6 +22,7 @@ const NAMES: Record<Exclude<Shortcut, { id: 'tab' }>['id'], string> = {
   details: 'Show or hide session details',
   search: 'Search transcripts',
   shell: 'New shell tab',
+  focus: 'Focus mode: hide every panel',
 };
 
 export const SHORTCUT_LIST: { id: string; keys: string; name: string }[] = [

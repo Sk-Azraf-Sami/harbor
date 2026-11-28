@@ -12,6 +12,8 @@ export const LAYOUT_DEFAULTS = {
   sidebarOpen: true,
   listOpen: true,
   detailsOpen: true,
+  /** Hides everything but the tabs and the work area. The panels keep their own open state for afterwards. */
+  focus: false,
   theme: 'harbor-dark',
   detailsTab: 'usage' as DetailsTab,
   diffMode: 'unified' as 'unified' | 'split',

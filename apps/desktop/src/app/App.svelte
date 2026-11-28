@@ -45,6 +45,7 @@
   import { saveSettings, settings } from '../lib/stores/settings.svelte';
   import { sendToTerminal } from '../lib/stores/terminals';
   import themes from '@harbor/tokens/themes.json';
+  import Rail from './Rail.svelte';
   import Sidebar from './Sidebar.svelte';
   import StatusBar from './StatusBar.svelte';
   import TabBar from './TabBar.svelte';
@@ -122,6 +123,7 @@
     sidebar: ['Toggle sidebar', () => (layout.sidebarOpen = !layout.sidebarOpen)],
     list: ['Toggle session list', () => (layout.listOpen = !layout.listOpen)],
     details: ['Toggle session details', () => (layout.detailsOpen = !layout.detailsOpen)],
+    focus: ['Toggle focus mode', () => (layout.focus = !layout.focus)],
   };
 
   const commands = $derived<Command[]>([
@@ -221,7 +223,9 @@
   style:--font-ui={fontStack(layout.uiFont, UI_FALLBACK)}
   style:--font-mono={fontStack(layout.monoFont, MONO_FALLBACK)}
 >
-  {#if layout.sidebarOpen}
+  {#if layout.focus}
+    <!-- Focus mode shows no navigation at all. -->
+  {:else if layout.sidebarOpen}
     <Sidebar
       {sessions}
       {folders}
@@ -234,8 +238,17 @@
       onnew={() => (creating = true)}
       openPage={activeTab?.kind === 'page' ? activeTab.page : null}
     />
+  {:else}
+    <Rail
+      {view}
+      openPage={activeTab?.kind === 'page' ? activeTab.page : null}
+      onview={(next) => ((layout.listOpen = true), (view = next))}
+      onpage={openPage}
+      onnew={() => (creating = true)}
+      onexpand={() => (layout.sidebarOpen = true)}
+    />
   {/if}
-  {#if layout.listOpen}
+  {#if layout.listOpen && !layout.focus}
     <aside style:width="{layout.listWidth}px">
       {#if view.kind === 'search'}
         <SearchPanel onopen={openSession} />
@@ -365,7 +378,7 @@
         </div>
       {/if}
 
-      {#if selected && layout.detailsOpen}
+      {#if selected && layout.detailsOpen && !layout.focus}
         <Splitter
           label="Resize session details"
           value={layout.detailsWidth}

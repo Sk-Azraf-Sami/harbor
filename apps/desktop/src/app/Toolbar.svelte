@@ -9,6 +9,9 @@
 </script>
 
 <div class="toolbar">
+  {#if layout.focus}
+    <button class="leave" title="Show the panels again" onclick={() => (layout.focus = false)}>Exit focus</button>
+  {/if}
   <button aria-pressed={layout.sidebarOpen} title="Sidebar" onclick={() => (layout.sidebarOpen = !layout.sidebarOpen)}>
     <svg viewBox="0 0 24 24" aria-hidden="true"
       ><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 3v18" /></svg
@@ -43,6 +46,13 @@
     height: 38px;
     padding: 0 6px;
     border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .toolbar > button.leave {
+    width: auto;
+    padding: 0 8px;
+    font-size: 12px;
+    color: var(--accent-text);
   }
 
   .toolbar > button {
