@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
 
-  import { CONTEXT_WINDOW, contextLevel, contextPercent, formatTokens, freshTokens } from '../../lib/utils/format';
+  import { contextLevel, contextPercent, contextWindow, formatTokens, freshTokens } from '../../lib/utils/format';
 
   let { session }: { session: Session } = $props();
 
   const percent = $derived(contextPercent(session.contextTokens));
+  const window = $derived(contextWindow(session.contextTokens));
   const level = $derived(contextLevel(percent));
   const usage = $derived(session.usage);
   const total = $derived(usage.input + usage.output + usage.cacheRead + usage.cacheWrite);
@@ -23,12 +24,12 @@
     <h2>Context window</h2>
     <p class="big">
       <span class="num">{percent}%</span>
-      <span class="sub">{formatTokens(session.contextTokens)} of {formatTokens(CONTEXT_WINDOW)}</span>
+      <span class="sub">{formatTokens(session.contextTokens)} of {formatTokens(window)}</span>
     </p>
     <div class="meter" role="meter" aria-label="Context used" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}>
       <span class={level} style:width="{percent}%"></span>
     </div>
-    <p class="sub">{formatTokens(Math.max(0, CONTEXT_WINDOW - session.contextTokens))} left</p>
+    <p class="sub">{formatTokens(Math.max(0, window - session.contextTokens))} left</p>
   </section>
 
   <section>

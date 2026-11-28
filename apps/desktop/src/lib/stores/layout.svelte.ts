@@ -8,6 +8,7 @@ export const LAYOUT_DEFAULTS = {
   listOpen: true,
   detailsOpen: true,
   theme: 'harbor-dark',
+  diffMode: 'unified' as 'unified' | 'split',
 };
 
 export type Layout = typeof LAYOUT_DEFAULTS;

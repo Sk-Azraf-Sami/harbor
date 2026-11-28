@@ -2,6 +2,8 @@
   import type { FileDiff, Session } from '@harbor/bindings';
 
   import { getFileDiff } from '../../lib/api/sessions';
+  import { layout } from '../../lib/stores/layout.svelte';
+  import { sideBySide } from './pairs';
 
   interface Props {
     session: Session;
@@ -13,6 +15,8 @@
 
   let diff = $state<FileDiff | null>(null);
   let error = $state('');
+
+  const rows = $derived(diff && layout.diffMode === 'split' ? sideBySide(diff.lines) : []);
 
   const SIGN = { context: ' ', added: '+', removed: '−', hunk: '' } as const;
 
@@ -35,7 +39,11 @@
       <span class="added">+{diff.added}</span>
       <span class="removed">−{diff.removed}</span>
     {/if}
-    <button aria-label="Close file preview" title="Close file preview" onclick={onclose}>×</button>
+    <div class="modes" role="group" aria-label="Layout">
+      <button aria-pressed={layout.diffMode === 'unified'} onclick={() => (layout.diffMode = 'unified')}>Unified</button>
+      <button aria-pressed={layout.diffMode === 'split'} onclick={() => (layout.diffMode = 'split')}>Side by side</button>
+    </div>
+    <button class="close" aria-label="Close file preview" title="Close file preview" onclick={onclose}>×</button>
   </header>
 
   <div class="scroll" aria-busy={!diff && !error}>
@@ -47,6 +55,27 @@
       <p class="note">This is a binary file. Its contents cannot be shown as text.</p>
     {:else if diff.lines.length === 0}
       <p class="note">No changes since the last commit.</p>
+    {:else if layout.diffMode === 'split'}
+      <table class="split">
+        <caption class="sr-only">Before on the left, after on the right</caption>
+        <!-- With a fixed layout the first row sets the widths, and that row is a full-width hunk header. -->
+        <colgroup><col class="n" /><col /><col class="n" /><col /></colgroup>
+        <tbody>
+          {#each rows as row, i (i)}
+            {#if 'hunk' in row}
+              <tr class="hunk"><td colspan="4">{row.hunk}</td></tr>
+            {:else}
+              <tr>
+                <td class="num {row.left?.kind ?? 'gap'}">{row.left?.old ?? ''}</td>
+                <td class="code {row.left?.kind ?? 'gap'}">{row.left?.text ?? ''}</td>
+                <td class="num {row.right?.kind ?? 'gap'}">{row.right?.new ?? ''}</td>
+                <td class="code {row.right?.kind ?? 'gap'}">{row.right?.text ?? ''}</td>
+              </tr>
+            {/if}
+          {/each}
+        </tbody>
+      </table>
+      {#if diff.truncated}<p class="note">Only the first part of this diff is shown.</p>{/if}
     {:else}
       <table>
         <caption class="sr-only">Changes since the last commit</caption>
@@ -101,15 +130,39 @@
     text-align: left;
   }
 
-  .added {
+  header .added {
     color: var(--success-text);
   }
 
-  .removed {
+  header .removed {
     color: var(--danger-text);
   }
 
-  button {
+  .modes {
+    display: flex;
+    gap: 1px;
+    padding: 2px;
+    border-radius: 6px;
+    background: var(--surface-3);
+    font-family: var(--font-ui);
+  }
+
+  .modes button {
+    height: 22px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .modes button[aria-pressed='true'] {
+    background: var(--surface-0);
+    color: var(--text-1);
+  }
+
+  .close {
     width: 24px;
     height: 24px;
     border: 0;
@@ -121,7 +174,7 @@
     line-height: 1;
   }
 
-  button:hover {
+  .close:hover {
     background: var(--surface-3);
     color: var(--text-1);
   }
@@ -164,12 +217,42 @@
     padding-right: 16px;
   }
 
-  .added td {
+  .added td,
+  td.added {
     background: var(--success-subtle);
   }
 
-  .removed td {
+  .removed td,
+  td.removed {
     background: var(--danger-subtle);
+  }
+
+  td.gap {
+    background: var(--surface-1);
+  }
+
+  .split {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .split col.n {
+    width: 46px;
+  }
+
+  .split .num {
+    width: auto;
+    vertical-align: top;
+  }
+
+  .split .code {
+    padding-left: 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .split td:nth-child(3) {
+    border-left: 1px solid var(--border-subtle);
   }
 
   .hunk td {

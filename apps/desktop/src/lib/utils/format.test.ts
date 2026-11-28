@@ -14,8 +14,9 @@ describe('formatTokens', () => {
 });
 
 describe('context', () => {
-  it('caps at 100 and names the level', () => {
-    expect(contextPercent(300_000)).toBe(100);
+  it('uses the large window once the standard one is exceeded', () => {
+    expect(contextPercent(100_000)).toBe(50);
+    expect(contextPercent(300_000)).toBe(30);
     expect(contextLevel(74)).toBe('ok');
     expect(contextLevel(75)).toBe('high');
     expect(contextLevel(90)).toBe('crit');

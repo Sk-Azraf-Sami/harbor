@@ -1,4 +1,10 @@
-export const CONTEXT_WINDOW = 200_000;
+const STANDARD_WINDOW = 200_000;
+const LARGE_WINDOW = 1_000_000;
+
+/** Session files do not record the window size, so a session holding more than the standard window must be on the large one. */
+export function contextWindow(tokens: number): number {
+  return tokens > STANDARD_WINDOW ? LARGE_WINDOW : STANDARD_WINDOW;
+}
 
 export function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
@@ -11,8 +17,8 @@ export function freshTokens(usage: { input: number; output: number; cacheWrite: 
   return usage.input + usage.output + usage.cacheWrite;
 }
 
-export function contextPercent(tokens: number, window = CONTEXT_WINDOW): number {
-  return Math.min(100, Math.round((tokens / window) * 100));
+export function contextPercent(tokens: number): number {
+  return Math.min(100, Math.round((tokens / contextWindow(tokens)) * 100));
 }
 
 export type ContextLevel = 'ok' | 'high' | 'crit';
