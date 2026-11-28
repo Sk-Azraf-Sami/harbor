@@ -4,7 +4,8 @@ use std::{
 };
 
 use harbor_domain::{
-    Activity, FileDiff, Folder, GitStatus, MemoryFile, Session, SessionId, SessionMark, Turn,
+    Activity, ClaudeConfig, FileDiff, Folder, GitStatus, MemoryFile, Session, SessionId,
+    SessionMark, Turn,
 };
 
 use crate::AppError;
@@ -15,6 +16,8 @@ pub trait SessionStore: Send + Sync {
     fn activity(&self, project: &str, id: &SessionId) -> Result<Activity, AppError>;
     /// Memory files for every project, plus those of `session`'s project when one is given.
     fn memory(&self, session: Option<&Session>) -> Result<Vec<MemoryFile>, AppError>;
+    /// Claude Code's own settings, user-level plus those of `session`'s project when one is given.
+    fn config(&self, session: Option<&Session>) -> Result<ClaudeConfig, AppError>;
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]

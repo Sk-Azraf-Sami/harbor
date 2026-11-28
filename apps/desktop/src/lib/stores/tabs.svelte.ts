@@ -7,9 +7,9 @@ export type Tab =
   | { key: string; kind: 'fork'; title: string; sessionId: string }
   | { key: string; kind: 'page'; page: PageId; title: string };
 
-export type PageId = 'usage' | 'memory' | 'settings';
+export type PageId = 'usage' | 'memory' | 'config' | 'settings';
 
-const PAGE_TITLES: Record<PageId, string> = { usage: 'Token usage', memory: 'Memory', settings: 'Settings' };
+const PAGE_TITLES: Record<PageId, string> = { usage: 'Token usage', memory: 'Memory', config: 'Configuration', settings: 'Settings' };
 
 const KEY = 'harbor.tabs';
 

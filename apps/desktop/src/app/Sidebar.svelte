@@ -55,6 +55,9 @@
   <button aria-current={openPage === 'memory'} onclick={() => onpage('memory')}>
     <span class="name">Memory</span>
   </button>
+  <button aria-current={openPage === 'config'} onclick={() => onpage('config')}>
+    <span class="name">Configuration</span>
+  </button>
 
   <div class="scroll">
     <FolderList

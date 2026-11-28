@@ -5,7 +5,8 @@ use harbor_app::{
     AppError,
 };
 use harbor_domain::{
-    Activity, Folder, MemoryFile, Role, Session, SessionDetails, SessionId, SessionMark, Turn,
+    Activity, ClaudeConfig, Folder, MemoryFile, Role, Session, SessionDetails, SessionId,
+    SessionMark, Turn,
 };
 
 pub struct FakeSessionStore {
@@ -37,6 +38,10 @@ impl SessionStore for FakeSessionStore {
 
     fn memory(&self, _session: Option<&Session>) -> Result<Vec<MemoryFile>, AppError> {
         Ok(Vec::new())
+    }
+
+    fn config(&self, _session: Option<&Session>) -> Result<ClaudeConfig, AppError> {
+        Ok(ClaudeConfig::default())
     }
 }
 

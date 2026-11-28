@@ -21,6 +21,7 @@
   const PAGES: { page: PageId; label: string; icon: string }[] = [
     { page: 'usage', label: 'Token usage', icon: 'M5 20V10M12 20V4M19 20v-7' },
     { page: 'memory', label: 'Memory', icon: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6' },
+    { page: 'config', label: 'Configuration', icon: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3' },
   ];
 </script>
 

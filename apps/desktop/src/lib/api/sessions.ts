@@ -1,4 +1,5 @@
 import type {
+  ClaudeConfig,
   Activity,
   FileDiff,
   GitStatus,
@@ -76,3 +77,17 @@ export const openInEditor = (editor: string, session: Pick<Session, 'project' | 
 /** Opens the system's own terminal in the session's folder. */
 export const openExternalTerminal = (session: Pick<Session, 'project' | 'id'>) =>
   call<void>('open_external_terminal', { project: session.project, id: session.id }, () => undefined);
+
+export const getConfig = (session: Pick<Session, 'project' | 'id'> | null) =>
+  call<ClaudeConfig>('get_config', { project: session?.project ?? null, id: session?.id ?? null }, () => ({
+    mcp: [
+      { scope: 'central', name: 'jira', transport: 'stdio', target: 'npx -y jira-mcp' },
+      { scope: 'local', name: 'docs', transport: 'http', target: 'https://docs.example.test/mcp' },
+    ],
+    hooks: [{ scope: 'central', event: 'PreToolUse', matcher: 'Bash', command: '~/.claude/hooks/check-command.sh' }],
+    permissions: [
+      { scope: 'central', kind: 'allow', rule: 'Bash(git status)' },
+      { scope: 'local', kind: 'ask', rule: 'Bash(npm publish:*)' },
+      { scope: 'central', kind: 'deny', rule: 'Read(.env)' },
+    ],
+  }));

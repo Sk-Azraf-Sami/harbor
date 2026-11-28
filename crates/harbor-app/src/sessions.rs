@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 
 use harbor_domain::{
-    Activity, Folder, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport,
+    Activity, ClaudeConfig, Folder, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport,
 };
 
 use crate::{
@@ -152,5 +152,12 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
             .map(|(project, id)| self.find(project, id))
             .transpose()?;
         self.store.memory(session.as_ref())
+    }
+
+    pub fn config(&self, session: Option<(&str, &SessionId)>) -> Result<ClaudeConfig, AppError> {
+        let session = session
+            .map(|(project, id)| self.find(project, id))
+            .transpose()?;
+        self.store.config(session.as_ref())
     }
 }

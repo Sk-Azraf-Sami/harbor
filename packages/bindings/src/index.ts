@@ -138,3 +138,11 @@ export interface MemoryFile {
   content: string;
   tokens: number;
 }
+
+export type Scope = 'central' | 'local';
+
+export interface ClaudeConfig {
+  mcp: { scope: Scope; name: string; transport: string; target: string }[];
+  hooks: { scope: Scope; event: string; matcher: string | null; command: string }[];
+  permissions: { scope: Scope; kind: 'allow' | 'ask' | 'deny'; rule: string }[];
+}

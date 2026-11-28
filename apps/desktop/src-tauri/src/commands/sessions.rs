@@ -6,7 +6,8 @@ use std::{
 
 use harbor_app::{ports::Git, ExportFormat};
 use harbor_domain::{
-    Activity, FileDiff, GitStatus, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport,
+    Activity, ClaudeConfig, FileDiff, GitStatus, MemoryFile, SearchHit, Session, SessionId, Turn,
+    UsageReport,
 };
 use tauri::State;
 
@@ -216,4 +217,15 @@ pub fn get_memory(
     let id = id.map(SessionId);
     let session = project.as_deref().zip(id.as_ref());
     state.sessions.memory(session).map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+pub fn get_config(
+    state: State<'_, AppState>,
+    project: Option<String>,
+    id: Option<String>,
+) -> Result<ClaudeConfig, String> {
+    let id = id.map(SessionId);
+    let session = project.as_deref().zip(id.as_ref());
+    state.sessions.config(session).map_err(|e| e.to_string())
 }

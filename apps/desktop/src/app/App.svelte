@@ -3,6 +3,7 @@
   import { Splitter } from '@harbor/ui';
 
   import DetailsPanel from '../features/details/DetailsPanel.svelte';
+  import ConfigPage from '../features/config/ConfigPage.svelte';
   import MemoryPage from '../features/memory/MemoryPage.svelte';
   import SettingsPage from '../features/settings/SettingsPage.svelte';
   import UsagePage from '../features/usage/UsagePage.svelte';
@@ -119,6 +120,7 @@
     search: ['Search transcripts', () => ((layout.listOpen = true), (view = { kind: 'search' }))],
     usage: ['Open token usage', () => openPage('usage')],
     memory: ['Open memory', () => openPage('memory')],
+    config: ['Open configuration', () => openPage('config')],
     settings: ['Open settings', () => openPage('settings')],
     sidebar: ['Toggle sidebar', () => (layout.sidebarOpen = !layout.sidebarOpen)],
     list: ['Toggle session list', () => (layout.listOpen = !layout.listOpen)],
@@ -328,6 +330,8 @@
             {#if activeTab?.kind === 'page'}
               {#if activeTab.page === 'memory'}
                 <MemoryPage session={lastSession} />
+              {:else if activeTab.page === 'config'}
+                <div class="scroll"><ConfigPage session={lastSession} /></div>
               {:else if activeTab.page === 'settings'}
                 <div class="scroll"><SettingsPage {folders} /></div>
               {:else}

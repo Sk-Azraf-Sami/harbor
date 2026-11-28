@@ -1,9 +1,9 @@
 use std::{fs, io::BufReader, path::PathBuf, time::UNIX_EPOCH};
 
 use harbor_app::{ports::SessionStore, AppError};
-use harbor_domain::{Activity, MemoryFile, Session, SessionId, Turn};
+use harbor_domain::{Activity, ClaudeConfig, MemoryFile, Session, SessionId, Turn};
 
-use crate::{read_activity, read_memory, read_turns, summarise};
+use crate::{read_activity, read_config, read_memory, read_turns, summarise};
 
 /// Reads `<root>/<project>/<session-id>.jsonl`, the layout Claude Code uses under `~/.claude/projects`.
 pub struct FsSessionStore {
@@ -78,6 +78,11 @@ impl SessionStore for FsSessionStore {
         // The projects folder sits inside the Claude folder that holds the central files.
         let claude_dir = self.root.parent().ok_or(AppError::NotFound)?;
         Ok(read_memory(claude_dir, session))
+    }
+
+    fn config(&self, session: Option<&Session>) -> Result<ClaudeConfig, AppError> {
+        let claude_dir = self.root.parent().ok_or(AppError::NotFound)?;
+        Ok(read_config(claude_dir, session))
     }
 
     fn activity(&self, project: &str, id: &SessionId) -> Result<Activity, AppError> {
