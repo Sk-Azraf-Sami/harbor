@@ -6,14 +6,17 @@
 
   import type { TerminalHandle, TerminalStarter } from '../../lib/api/terminal';
   import { layout } from '../../lib/stores/layout.svelte';
+  import { registerTerminal } from '../../lib/stores/terminals';
 
   interface Props {
     start: TerminalStarter;
+    /** The tab's key, under which other parts of the window can type into this terminal. */
+    name: string;
     active: boolean;
     onexit: () => void;
   }
 
-  let { start, active, onexit }: Props = $props();
+  let { start, name, active, onexit }: Props = $props();
 
   let host: HTMLDivElement;
   let term: Terminal | undefined;
@@ -48,6 +51,10 @@
       .catch((e) => (error = String(e)));
 
     const input = created.onData((data) => handle?.write(data));
+    const unregister = registerTerminal(
+      untrack(() => name),
+      (data) => handle?.write(data),
+    );
     refit = () => {
       // A hidden tab has no size; fitting then would shrink the program's screen to nothing.
       if (host.offsetWidth === 0) return;
@@ -59,6 +66,7 @@
 
     return () => {
       closed = true;
+      unregister();
       resized.disconnect();
       input.dispose();
       handle?.close();

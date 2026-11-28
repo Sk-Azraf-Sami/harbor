@@ -12,6 +12,7 @@
   import Palette from '../features/palette/Palette.svelte';
   import DiffView from '../features/preview/DiffView.svelte';
   import ImageView from '../features/preview/ImageView.svelte';
+  import CompactBanner from '../features/sessions/CompactBanner.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
   import { applyView, type View, viewTitle } from '../features/sessions/views';
@@ -37,6 +38,7 @@
     saveTabs,
     tabs,
   } from '../lib/stores/tabs.svelte';
+  import { sendToTerminal } from '../lib/stores/terminals';
   import themes from '@harbor/tokens/themes.json';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
@@ -239,6 +241,10 @@
       />
     {/if}
 
+    {#if selected && activeTab}
+      <CompactBanner session={selected} live={isLive} oncompact={() => sendToTerminal(activeTab.key, '/compact\r')} />
+    {/if}
+
     <div class="work">
       <div class="pane">
         <!-- Terminals stay mounted while hidden or moved beside another tab, so their programs keep running. -->
@@ -249,11 +255,12 @@
             <div class="term" class:second hidden={!active && !second}>
               {#if second}{@render besideHead(tab)}{/if}
               {#if tab.kind === 'launch'}
-                <Terminal start={startSession(tab.form)} {active} onexit={() => closeTab(tab.key)} />
+                <Terminal name={tab.key} start={startSession(tab.form)} {active} onexit={() => closeTab(tab.key)} />
               {:else if tab.kind === 'shell'}
-                <Terminal start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
+                <Terminal name={tab.key} start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
               {:else if tab.kind === 'session'}
                 <Terminal
+                  name={tab.key}
                   start={resumeSession(byId.get(tab.sessionId)!)}
                   {active}
                   onexit={() => endSession(tab.sessionId)}
