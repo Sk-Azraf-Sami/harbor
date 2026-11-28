@@ -62,9 +62,12 @@ export const setArchived = (id: string, archived: boolean) => call<void>('set_ar
 
 export const renameSession = (id: string, title: string) => call<void>('rename_session', { id, title }, () => undefined);
 
-/** Returns the path of the Markdown file that was written. */
-export const exportSession = (session: Pick<Session, 'project' | 'id'>) =>
-  call<string>('export_session', { project: session.project, id: session.id }, () => '/home/me/Downloads/session.md');
+export const EXPORT_FORMATS = { markdown: 'Markdown', json: 'JSON', html: 'HTML page' } as const;
+export type ExportFormat = keyof typeof EXPORT_FORMATS;
+
+/** Returns the path of the file that was written. */
+export const exportSession = (session: Pick<Session, 'project' | 'id'>, format: ExportFormat) =>
+  call<string>('export_session', { project: session.project, id: session.id, format }, () => `/home/me/Downloads/session.${format}`);
 
 /** Opens the session's folder, or one file inside it, in an editor on this computer. */
 export const openInEditor = (editor: string, session: Pick<Session, 'project' | 'id'>, file: string | null = null) =>

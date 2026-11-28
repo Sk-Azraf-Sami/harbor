@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use harbor_app::ports::Git;
+use harbor_app::{ports::Git, ExportFormat};
 use harbor_domain::{
     Activity, FileDiff, GitStatus, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport,
 };
@@ -73,12 +73,13 @@ pub fn rename_session(state: State<'_, AppState>, id: String, title: String) -> 
         .map_err(|e| e.to_string())
 }
 
-/// Writes the transcript as Markdown into the Downloads folder and returns the new file's path.
+/// Writes the transcript into the Downloads folder and returns the new file's path.
 #[tauri::command(async)]
 pub fn export_session(
     state: State<'_, AppState>,
     project: String,
     id: String,
+    format: ExportFormat,
 ) -> Result<PathBuf, String> {
     let id = SessionId(id);
     let session = state
@@ -87,15 +88,15 @@ pub fn export_session(
         .map_err(|e| e.to_string())?;
     let text = state
         .sessions
-        .export_markdown(&project, &id)
+        .export(format, &project, &id)
         .map_err(|e| e.to_string())?;
     let folder = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Downloads");
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let stem = harbor_app::file_stem(&session);
     for attempt in 1..100 {
         let name = match attempt {
-            1 => format!("{stem}.md"),
-            n => format!("{stem}-{n}.md"),
+            1 => format!("{stem}.{}", format.extension()),
+            n => format!("{stem}-{n}.{}", format.extension()),
         };
         let path = folder.join(name);
         // `create_new` refuses an existing file, so an earlier export is never overwritten.

@@ -9,7 +9,7 @@ mod sessions;
 
 pub use editor::Editor;
 pub use error::AppError;
-pub use export::{file_stem, to_markdown};
+pub use export::{export, file_stem, ExportFormat};
 pub use launch::{Launch, NewSession};
 pub use report::usage_report;
 pub use search::Query;

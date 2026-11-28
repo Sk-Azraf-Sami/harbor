@@ -5,8 +5,9 @@ use harbor_domain::{
 };
 
 use crate::{
+    export,
     ports::{Marks, SessionStore},
-    to_markdown, usage_report, AppError, Query,
+    usage_report, AppError, ExportFormat, Query,
 };
 
 const MATCHES_PER_SESSION: usize = 5;
@@ -100,9 +101,18 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
         self.marks.delete_folder(id)
     }
 
-    pub fn export_markdown(&self, project: &str, id: &SessionId) -> Result<String, AppError> {
+    pub fn export(
+        &self,
+        format: ExportFormat,
+        project: &str,
+        id: &SessionId,
+    ) -> Result<String, AppError> {
         let session = self.find(project, id)?;
-        Ok(to_markdown(&session, &self.store.transcript(project, id)?))
+        Ok(export(
+            format,
+            &session,
+            &self.store.transcript(project, id)?,
+        ))
     }
 
     /// Newest sessions first. A session whose file cannot be read is skipped, not treated as a failure.

@@ -1,7 +1,7 @@
 use std::{io::Write, path::PathBuf, process::ExitCode};
 
 use clap::{Parser, Subcommand};
-use harbor_app::{AppError, SessionService};
+use harbor_app::{AppError, ExportFormat, SessionService};
 use harbor_store::SqliteStore;
 use harbor_transcript::FsSessionStore;
 
@@ -29,6 +29,9 @@ enum Command {
     Export {
         /// Session id, or the first characters of one
         id: String,
+        /// markdown, json or html
+        #[arg(long, default_value = "markdown", value_parser = parse_format)]
+        format: ExportFormat,
     },
     /// Find text inside every session
     Search {
@@ -37,6 +40,15 @@ enum Command {
         #[arg(long)]
         regex: bool,
     },
+}
+
+fn parse_format(text: &str) -> Result<ExportFormat, String> {
+    match text {
+        "markdown" | "md" => Ok(ExportFormat::Markdown),
+        "json" => Ok(ExportFormat::Json),
+        "html" => Ok(ExportFormat::Html),
+        _ => Err("use markdown, json or html".into()),
+    }
 }
 
 fn projects_dir() -> PathBuf {
@@ -91,11 +103,11 @@ fn main() -> ExitCode {
                 println!("  {:>12}  {}", day.usage.fresh(), day.day);
             }
         }),
-        Command::Export { id } => sessions.recent().and_then(|list| {
+        Command::Export { id, format } => sessions.recent().and_then(|list| {
             let mut found = list.iter().filter(|s| s.id.0.starts_with(&id));
             match (found.next(), found.next()) {
                 (Some(s), None) => {
-                    let text = sessions.export_markdown(&s.project, &s.id)?;
+                    let text = sessions.export(format, &s.project, &s.id)?;
                     // A closed pipe (`harbor export … | head`) is not an error worth a panic.
                     let _ = std::io::stdout().write_all(text.as_bytes());
                     Ok(())

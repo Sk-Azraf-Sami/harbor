@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Folder, Session } from '@harbor/bindings';
 
-  import { exportSession, openInEditor } from '../../lib/api/sessions';
+  import { EXPORT_FORMATS, type ExportFormat, exportSession, openInEditor } from '../../lib/api/sessions';
   import { EDITORS, layout } from '../../lib/stores/layout.svelte';
   import { repoName, ticketOf } from '../../lib/utils/format';
 
@@ -36,9 +36,9 @@
 
   const openFolder = () => openInEditor(layout.editor, session).catch((e) => (notice = String(e)));
 
-  async function exportNow() {
+  async function exportAs(format: ExportFormat) {
     try {
-      notice = `Saved to ${await exportSession(session)}`;
+      notice = `Saved to ${await exportSession(session, format)}`;
     } catch (e) {
       notice = `Export failed: ${e}`;
     }
@@ -67,7 +67,22 @@
       {/if}
       {#if session.cwd}<button title={session.cwd} onclick={openFolder}>Open in {EDITORS[layout.editor]}</button>{/if}
       <button onclick={() => (draft = session.title ?? '')}>Rename</button>
-      <button title="Save the transcript as Markdown in Downloads" onclick={exportNow}>Export</button>
+      <label class="sr-only" for="session-export">Export the transcript to Downloads</label>
+      <!-- The first option is only a label, so the control snaps back to it after each export. -->
+      <select
+        id="session-export"
+        title="Save the transcript in Downloads"
+        value=""
+        onchange={(e) => {
+          if (e.currentTarget.value) void exportAs(e.currentTarget.value as ExportFormat);
+          e.currentTarget.value = '';
+        }}
+      >
+        <option value="">Export…</option>
+        {#each Object.entries(EXPORT_FORMATS) as [id, name] (id)}
+          <option value={id}>{name}</option>
+        {/each}
+      </select>
       <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>
       <button onclick={() => onarchive(!session.archived)}>{session.archived ? 'Unarchive' : 'Archive'}</button>
     {:else}
