@@ -28,14 +28,20 @@ impl SessionStore for FsSessionStore {
                 if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
                     continue;
                 }
-                let Some(id) = path.file_stem().and_then(|s| s.to_str()) else { continue };
+                let Some(id) = path.file_stem().and_then(|s| s.to_str()) else {
+                    continue;
+                };
                 let updated_unix = file
                     .metadata()
                     .and_then(|m| m.modified())
                     .ok()
                     .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                     .map(|d| d.as_secs());
-                sessions.push(Session { id: SessionId(id.into()), project: name.clone(), updated_unix });
+                sessions.push(Session {
+                    id: SessionId(id.into()),
+                    project: name.clone(),
+                    updated_unix,
+                });
             }
         }
         Ok(sessions)

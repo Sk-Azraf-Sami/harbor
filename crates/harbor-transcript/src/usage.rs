@@ -39,7 +39,15 @@ mod tests {
     fn reads_usage_from_an_assistant_line() {
         let line = r#"{"type":"assistant","message":{"usage":{"input_tokens":3,"output_tokens":7,"cache_read_input_tokens":90}}}"#;
         let usage = parse_usage(line).unwrap();
-        assert_eq!((usage.input, usage.output, usage.cache_read, usage.cache_write), (3, 7, 90, 0));
+        assert_eq!(
+            (
+                usage.input,
+                usage.output,
+                usage.cache_read,
+                usage.cache_write
+            ),
+            (3, 7, 90, 0)
+        );
     }
 
     #[test]

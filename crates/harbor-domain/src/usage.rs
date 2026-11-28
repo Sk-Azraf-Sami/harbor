@@ -33,13 +33,21 @@ mod tests {
 
     #[test]
     fn context_percent_is_capped_at_100() {
-        let usage = TokenUsage { input: 300_000, ..Default::default() };
+        let usage = TokenUsage {
+            input: 300_000,
+            ..Default::default()
+        };
         assert_eq!(usage.context_percent(200_000), 100);
     }
 
     #[test]
     fn context_excludes_output() {
-        let usage = TokenUsage { input: 10, output: 5, cache_read: 80, cache_write: 10 };
+        let usage = TokenUsage {
+            input: 10,
+            output: 5,
+            cache_read: 80,
+            cache_write: 10,
+        };
         assert_eq!(usage.context(), 100);
         assert_eq!(usage.total(), 105);
     }

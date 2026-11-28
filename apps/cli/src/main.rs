@@ -5,7 +5,11 @@ use harbor_app::SessionService;
 use harbor_transcript::FsSessionStore;
 
 #[derive(Parser)]
-#[command(name = "harbor", version, about = "Organise and resume Claude Code sessions")]
+#[command(
+    name = "harbor",
+    version,
+    about = "Organise and resume Claude Code sessions"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -30,8 +34,13 @@ fn main() -> ExitCode {
 
     match cli.command {
         Command::Ls { json } => match sessions.recent() {
-            Ok(list) if json => println!("{}", serde_json::to_string_pretty(&list).unwrap_or_default()),
-            Ok(list) => list.iter().for_each(|s| println!("{}\t{}", s.id.0, s.project)),
+            Ok(list) if json => println!(
+                "{}",
+                serde_json::to_string_pretty(&list).unwrap_or_default()
+            ),
+            Ok(list) => list
+                .iter()
+                .for_each(|s| println!("{}\t{}", s.id.0, s.project)),
             Err(err) => {
                 eprintln!("harbor: {err}");
                 return ExitCode::FAILURE;

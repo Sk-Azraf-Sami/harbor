@@ -9,7 +9,10 @@ pub struct AppState {
 
 impl AppState {
     pub fn new() -> Self {
-        let projects = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".claude/projects");
-        Self { sessions: SessionService::new(FsSessionStore::new(projects)) }
+        let projects =
+            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".claude/projects");
+        Self {
+            sessions: SessionService::new(FsSessionStore::new(projects)),
+        }
     }
 }

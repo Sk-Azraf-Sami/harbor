@@ -18,5 +18,9 @@ impl SessionStore for FakeSessionStore {
 }
 
 pub fn session(id: &str, updated_unix: u64) -> Session {
-    Session { id: SessionId(id.into()), project: "project".into(), updated_unix: Some(updated_unix) }
+    Session {
+        id: SessionId(id.into()),
+        project: "project".into(),
+        updated_unix: Some(updated_unix),
+    }
 }

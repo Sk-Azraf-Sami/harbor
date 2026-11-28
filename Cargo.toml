@@ -12,11 +12,6 @@ publish = false
 harbor-domain = { path = "crates/harbor-domain" }
 harbor-app = { path = "crates/harbor-app" }
 harbor-transcript = { path = "crates/harbor-transcript" }
-harbor-store = { path = "crates/harbor-store" }
-harbor-git = { path = "crates/harbor-git" }
-harbor-pty = { path = "crates/harbor-pty" }
-harbor-hooks = { path = "crates/harbor-hooks" }
-harbor-scheduler = { path = "crates/harbor-scheduler" }
 harbor-testkit = { path = "crates/harbor-testkit" }
 
 clap = { version = "4", features = ["derive"] }
