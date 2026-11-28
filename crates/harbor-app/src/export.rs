@@ -70,6 +70,7 @@ mod tests {
             pinned: false,
             archived: false,
             renamed: false,
+            folder_id: None,
             details: SessionDetails {
                 title: title.map(Into::into),
                 cwd: Some("/work/api".into()),

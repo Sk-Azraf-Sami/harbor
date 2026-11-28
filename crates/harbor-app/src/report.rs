@@ -89,6 +89,7 @@ mod tests {
             pinned: false,
             archived: false,
             renamed: false,
+            folder_id: None,
             details: SessionDetails {
                 cwd: Some(cwd.into()),
                 model: Some(model.into()),

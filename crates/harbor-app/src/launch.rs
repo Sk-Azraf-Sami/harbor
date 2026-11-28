@@ -101,6 +101,7 @@ mod tests {
             pinned: false,
             archived: false,
             renamed: false,
+            folder_id: None,
             details: SessionDetails {
                 cwd: Some("/home/me/app".into()),
                 ..Default::default()

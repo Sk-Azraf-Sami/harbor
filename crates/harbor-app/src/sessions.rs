@@ -1,6 +1,8 @@
 use std::cmp::Reverse;
 
-use harbor_domain::{Activity, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport};
+use harbor_domain::{
+    Activity, Folder, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport,
+};
 
 use crate::{
     ports::{Marks, SessionStore},
@@ -9,6 +11,18 @@ use crate::{
 
 const MATCHES_PER_SESSION: usize = 5;
 const MAX_TITLE_CHARS: usize = 200;
+const MAX_FOLDER_CHARS: usize = 60;
+
+fn folder_name(name: &str) -> Result<&str, AppError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(AppError::InvalidName("a folder needs a name"));
+    }
+    if name.chars().count() > MAX_FOLDER_CHARS {
+        return Err(AppError::InvalidName("that folder name is too long"));
+    }
+    Ok(name)
+}
 
 pub struct SessionService<S, M> {
     store: S,
@@ -29,6 +43,7 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
             };
             session.pinned = mark.pinned;
             session.archived = mark.archived;
+            session.folder_id = mark.folder;
             if let Some(title) = mark.title {
                 session.details.title = Some(title);
                 session.renamed = true;
@@ -63,6 +78,26 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
         let title: String = title.trim().chars().take(MAX_TITLE_CHARS).collect();
         self.marks
             .set_title(id, Some(title.as_str()).filter(|t| !t.is_empty()))
+    }
+
+    pub fn move_to_folder(&self, id: &SessionId, folder: Option<u32>) -> Result<(), AppError> {
+        self.marks.set_folder(id, folder)
+    }
+
+    pub fn folders(&self) -> Result<Vec<Folder>, AppError> {
+        self.marks.folders()
+    }
+
+    pub fn create_folder(&self, name: &str) -> Result<Folder, AppError> {
+        self.marks.create_folder(folder_name(name)?)
+    }
+
+    pub fn rename_folder(&self, id: u32, name: &str) -> Result<(), AppError> {
+        self.marks.rename_folder(id, folder_name(name)?)
+    }
+
+    pub fn delete_folder(&self, id: u32) -> Result<(), AppError> {
+        self.marks.delete_folder(id)
     }
 
     pub fn export_markdown(&self, project: &str, id: &SessionId) -> Result<String, AppError> {

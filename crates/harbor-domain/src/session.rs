@@ -41,6 +41,14 @@ pub struct SessionMark {
     pub pinned: bool,
     pub archived: bool,
     pub title: Option<String>,
+    pub folder: Option<u32>,
+}
+
+/// A folder the user made in Harbor to group sessions. It has nothing to do with folders on disk.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Folder {
+    pub id: u32,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +64,8 @@ pub struct Session {
     /// True when `title` is one the user typed in Harbor, not the one Claude Code recorded.
     #[serde(default)]
     pub renamed: bool,
+    #[serde(default)]
+    pub folder_id: Option<u32>,
     #[serde(flatten)]
     pub details: SessionDetails,
 }

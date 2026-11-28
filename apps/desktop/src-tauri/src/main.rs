@@ -9,6 +9,11 @@ fn main() {
         .manage(state::AppState::new())
         .invoke_handler(tauri::generate_handler![
             commands::app::get_data_paths,
+            commands::folders::list_folders,
+            commands::folders::create_folder,
+            commands::folders::rename_folder,
+            commands::folders::delete_folder,
+            commands::folders::move_session,
             commands::sessions::list_sessions,
             commands::sessions::get_transcript,
             commands::sessions::get_activity,

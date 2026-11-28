@@ -6,6 +6,8 @@ pub enum AppError {
     Git(String),
     #[error("that is not a valid pattern: {0}")]
     InvalidPattern(String),
+    #[error("{0}")]
+    InvalidName(&'static str),
     #[error("session not found")]
     NotFound,
     #[error("more than one session matches")]

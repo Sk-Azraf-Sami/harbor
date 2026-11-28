@@ -14,6 +14,7 @@ export interface Session {
   archived: boolean;
   /** True when the title is one typed in Harbor. */
   renamed: boolean;
+  folderId: number | null;
   title: string | null;
   cwd: string | null;
   gitBranch: string | null;
@@ -116,6 +117,12 @@ export interface ImagePreview {
   mime: string;
   before: string | null;
   after: string | null;
+}
+
+/** A group the user made in Harbor; unrelated to folders on disk. */
+export interface Folder {
+  id: number;
+  name: string;
 }
 
 export interface DataPaths {

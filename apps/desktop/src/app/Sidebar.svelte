@@ -1,19 +1,26 @@
 <script lang="ts">
-  import type { Session } from '@harbor/bindings';
+  import type { Folder, Session } from '@harbor/bindings';
+
+  import FolderList from '../features/folders/FolderList.svelte';
 
   import { repositories, type View } from '../features/sessions/views';
   import type { PageId } from '../lib/stores/tabs.svelte';
 
   interface Props {
     sessions: Session[];
+    folders: Folder[];
     view: View;
     onview: (view: View) => void;
     onpage: (page: PageId) => void;
     openPage: PageId | null;
     onnew: () => void;
+    oncreatefolder: (name: string) => void;
+    onrenamefolder: (id: number, name: string) => void;
+    ondeletefolder: (id: number) => void;
   }
 
-  let { sessions, view, onview, onpage, openPage, onnew }: Props = $props();
+  let { sessions, folders, view, onview, onpage, openPage, onnew, oncreatefolder, onrenamefolder, ondeletefolder }: Props =
+    $props();
 
   const repos = $derived(repositories(sessions));
   const active = $derived(sessions.filter((s) => !s.archived));
@@ -49,8 +56,17 @@
     <span class="name">Memory</span>
   </button>
 
-  <h2>Repositories</h2>
   <div class="scroll">
+    <FolderList
+      {folders}
+      {sessions}
+      currentId={view.kind === 'folder' ? view.id : null}
+      onopen={(id) => onview({ kind: 'folder', id })}
+      oncreate={oncreatefolder}
+      onrename={onrenamefolder}
+      ondelete={ondeletefolder}
+    />
+    <h2>Repositories</h2>
     {#each repos as repo (repo.cwd)}
       <button
         title={repo.cwd}

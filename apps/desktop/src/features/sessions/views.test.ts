@@ -27,6 +27,13 @@ describe('views', () => {
     expect(repositories(list)[0].count).toBe(2);
   });
 
+  it('shows the sessions of one folder', () => {
+    const list = [{ ...session('f', null), folderId: 3 }, { ...session('g', null), folderId: 4 }];
+    expect(applyView(list, { kind: 'folder', id: 3 }).map((s) => s.id)).toEqual(['f']);
+    expect(viewTitle({ kind: 'folder', id: 3 }, [{ id: 3, name: 'Shop' }])).toBe('Shop');
+    expect(viewTitle({ kind: 'folder', id: 9 }, [])).toBe('Folder');
+  });
+
   it('names each view', () => {
     expect(viewTitle({ kind: 'all' })).toBe('All sessions');
     expect(viewTitle({ kind: 'repo', cwd: '/home/me/work/shop-api' })).toBe('shop-api');

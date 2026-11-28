@@ -75,3 +75,22 @@ fn archiving_marks_only_that_session() {
         .collect();
     assert_eq!(archived, [true, false]);
 }
+
+#[test]
+fn folders_need_a_real_name_and_hold_sessions() {
+    let service = service();
+    assert!(service.create_folder("   ").is_err());
+    assert!(service.create_folder(&"x".repeat(61)).is_err());
+
+    let folder = service.create_folder("  Client work ").unwrap();
+    assert_eq!(folder.name, "Client work");
+    let id = SessionId("old".into());
+    service.move_to_folder(&id, Some(folder.id)).unwrap();
+    assert_eq!(
+        service.find("project", &id).unwrap().folder_id,
+        Some(folder.id)
+    );
+
+    service.delete_folder(folder.id).unwrap();
+    assert_eq!(service.find("project", &id).unwrap().folder_id, None);
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Session } from '@harbor/bindings';
+  import type { Folder, Session } from '@harbor/bindings';
   import { Splitter } from '@harbor/ui';
 
   import DetailsPanel from '../features/details/DetailsPanel.svelte';
@@ -19,6 +19,7 @@
   import ResumeBar from '../features/terminal/ResumeBar.svelte';
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
+  import { createFolder, deleteFolder, listFolders, moveSession, renameFolder } from '../lib/api/folders';
   import { listSessions, renameSession, setArchived, setPinned } from '../lib/api/sessions';
   import { openShell as shellStarter, resumeSession, startSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
@@ -44,6 +45,7 @@
   let error = $state('');
   let view = $state<View>({ kind: 'all' });
   let creating = $state(false);
+  let folders = $state<Folder[]>([]);
   let lastSessionId = $state<string | null>(null);
   let paletteOpen = $state(false);
   let focus = $state<{ sessionId: string; prompt: number } | null>(null);
@@ -72,6 +74,9 @@
   $effect(() => {
     listSessions()
       .then((list) => (sessions = list))
+      .catch((e) => (error = String(e)));
+    listFolders()
+      .then((list) => (folders = list))
       .catch((e) => (error = String(e)));
   });
 
@@ -132,10 +137,9 @@
   }
 
   /** Saves a mark, then shows it; a failed save leaves the screen as it was. */
-  async function mark(save: Promise<unknown>, apply: () => unknown) {
+  async function mark<T>(save: Promise<T>, apply: (saved: T) => unknown) {
     try {
-      await save;
-      await apply();
+      await apply(await save);
     } catch (e) {
       error = String(e);
     }
@@ -144,6 +148,21 @@
   const pin = (session: Session, pinned: boolean) => mark(setPinned(session.id, pinned), () => (session.pinned = pinned));
   const archive = (session: Session, archived: boolean) =>
     mark(setArchived(session.id, archived), () => (session.archived = archived));
+  const move = (session: Session, folder: number | null) =>
+    mark(moveSession(session.id, folder), () => (session.folderId = folder));
+
+  const byName = (a: Folder, b: Folder) => a.name.localeCompare(b.name);
+  const addFolder = (name: string) =>
+    mark(createFolder(name), (made) => (folders = [...folders, made].sort(byName)));
+  const nameFolder = (id: number, name: string) =>
+    mark(renameFolder(id, name), () => (folders = folders.map((f) => (f.id === id ? { ...f, name } : f)).sort(byName)));
+  const removeFolder = (id: number) =>
+    mark(deleteFolder(id), () => {
+      folders = folders.filter((f) => f.id !== id);
+      for (const s of sessions) if (s.folderId === id) s.folderId = null;
+      if (view.kind === 'folder' && view.id === id) view = { kind: 'all' };
+    });
+
   // The list is read again because clearing a name brings back a title only the backend knows.
   const rename = (session: Session, title: string) =>
     mark(renameSession(session.id, title), async () => (sessions = await listSessions()));
@@ -155,7 +174,11 @@
   {#if layout.sidebarOpen}
     <Sidebar
       {sessions}
+      {folders}
       {view}
+      oncreatefolder={addFolder}
+      onrenamefolder={nameFolder}
+      ondeletefolder={removeFolder}
       onview={(next) => (view = next)}
       onpage={openPage}
       onnew={() => (creating = true)}
@@ -168,7 +191,7 @@
         <SearchPanel onopen={openSession} />
       {:else}
         <SessionList
-          title={viewTitle(view)}
+          title={viewTitle(view, folders)}
           sessions={applyView(sessions, view)}
           selectedId={selected?.id ?? null}
           onselect={openSession}
@@ -196,6 +219,8 @@
         onpin={(pinned) => pin(selected, pinned)}
         onarchive={(archived) => archive(selected, archived)}
         onrename={(title) => rename(selected, title)}
+        {folders}
+        onmove={(folder) => move(selected, folder)}
       />
     {/if}
 

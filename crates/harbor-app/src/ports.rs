@@ -4,7 +4,7 @@ use std::{
 };
 
 use harbor_domain::{
-    Activity, FileDiff, GitStatus, MemoryFile, Session, SessionId, SessionMark, Turn,
+    Activity, FileDiff, Folder, GitStatus, MemoryFile, Session, SessionId, SessionMark, Turn,
 };
 
 use crate::AppError;
@@ -30,6 +30,15 @@ pub trait Marks: Send + Sync {
     fn set_archived(&self, id: &SessionId, archived: bool) -> Result<(), AppError>;
     /// `None` goes back to the title Claude Code recorded.
     fn set_title(&self, id: &SessionId, title: Option<&str>) -> Result<(), AppError>;
+    /// A session sits in at most one folder; `None` takes it out.
+    fn set_folder(&self, id: &SessionId, folder: Option<u32>) -> Result<(), AppError>;
+
+    /// In name order.
+    fn folders(&self) -> Result<Vec<Folder>, AppError>;
+    fn create_folder(&self, name: &str) -> Result<Folder, AppError>;
+    fn rename_folder(&self, id: u32, name: &str) -> Result<(), AppError>;
+    /// The sessions inside are kept and simply leave the folder.
+    fn delete_folder(&self, id: u32) -> Result<(), AppError>;
 }
 
 pub trait Git: Send + Sync {

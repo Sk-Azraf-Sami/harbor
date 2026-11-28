@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Session } from '@harbor/bindings';
+  import type { Folder, Session } from '@harbor/bindings';
 
   import { exportSession } from '../../lib/api/sessions';
   import { repoName, ticketOf } from '../../lib/utils/format';
@@ -7,13 +7,15 @@
   interface Props {
     session: Session;
     live: boolean;
+    folders: Folder[];
+    onmove: (folder: number | null) => void;
     onpin: (pinned: boolean) => void;
     onarchive: (archived: boolean) => void;
     /** An empty title goes back to the one Claude Code recorded. */
     onrename: (title: string) => void;
   }
 
-  let { session, live, onpin, onarchive, onrename }: Props = $props();
+  let { session, live, folders, onmove, onpin, onarchive, onrename }: Props = $props();
 
   let draft = $state<string | null>(null);
   let notice = $state('');
@@ -46,6 +48,20 @@
   <div class="top">
     {#if draft === null}
       <h1>{session.title ?? 'Untitled session'}</h1>
+      {#if folders.length}
+        <label class="sr-only" for="session-folder">Folder</label>
+        <select
+          id="session-folder"
+          title="Folder"
+          value={session.folderId ?? ''}
+          onchange={(e) => onmove(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}
+        >
+          <option value="">No folder</option>
+          {#each folders as folder (folder.id)}
+            <option value={folder.id}>{folder.name}</option>
+          {/each}
+        </select>
+      {/if}
       <button onclick={() => (draft = session.title ?? '')}>Rename</button>
       <button title="Save the transcript as Markdown in Downloads" onclick={exportNow}>Export</button>
       <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>
@@ -90,6 +106,18 @@
     align-items: center;
     gap: 10px;
     margin-bottom: 3px;
+  }
+
+  select {
+    flex: none;
+    max-width: 150px;
+    height: 24px;
+    padding: 0 4px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    font-size: 12px;
+    color: var(--text-2);
   }
 
   button {
