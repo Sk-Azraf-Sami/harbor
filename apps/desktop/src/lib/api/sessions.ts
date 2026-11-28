@@ -72,3 +72,7 @@ export const exportSession = (session: Pick<Session, 'project' | 'id'>, format: 
 /** Opens the session's folder, or one file inside it, in an editor on this computer. */
 export const openInEditor = (editor: string, session: Pick<Session, 'project' | 'id'>, file: string | null = null) =>
   call<void>('open_in_editor', { editor, project: session.project, id: session.id, file }, () => undefined);
+
+/** Opens the system's own terminal in the session's folder. */
+export const openExternalTerminal = (session: Pick<Session, 'project' | 'id'>) =>
+  call<void>('open_external_terminal', { project: session.project, id: session.id }, () => undefined);

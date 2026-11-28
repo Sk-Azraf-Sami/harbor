@@ -1,7 +1,13 @@
 <script lang="ts">
   import type { Folder, Session } from '@harbor/bindings';
 
-  import { EXPORT_FORMATS, type ExportFormat, exportSession, openInEditor } from '../../lib/api/sessions';
+  import {
+    EXPORT_FORMATS,
+    type ExportFormat,
+    exportSession,
+    openExternalTerminal,
+    openInEditor,
+  } from '../../lib/api/sessions';
   import { EDITORS, layout } from '../../lib/stores/layout.svelte';
   import { repoName, ticketOf } from '../../lib/utils/format';
 
@@ -36,15 +42,29 @@
 
   const openFolder = () => openInEditor(layout.editor, session).catch((e) => (notice = String(e)));
 
-  async function exportAs(format: ExportFormat) {
+  const ticket = $derived(ticketOf(session.gitBranch));
+
+  // Single quotes keep a folder name with spaces or symbols as one word in a shell.
+  const quoted = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
+
+  async function more(action: string) {
     try {
-      notice = `Saved to ${await exportSession(session, format)}`;
+      if (action.startsWith('export:')) {
+        notice = `Saved to ${await exportSession(session, action.slice(7) as ExportFormat)}`;
+      } else if (action === 'terminal') {
+        await openExternalTerminal(session);
+      } else if (action === 'command') {
+        const cd = session.cwd ? `cd ${quoted(session.cwd)} && ` : '';
+        await navigator.clipboard.writeText(`${cd}claude --resume ${session.id}`);
+        notice = 'Resume command copied.';
+      } else if (action === 'id') {
+        await navigator.clipboard.writeText(session.id);
+        notice = 'Session ID copied.';
+      }
     } catch (e) {
-      notice = `Export failed: ${e}`;
+      notice = String(e);
     }
   }
-
-  const ticket = $derived(ticketOf(session.gitBranch));
 </script>
 
 <header>
@@ -67,21 +87,27 @@
       {/if}
       {#if session.cwd}<button title={session.cwd} onclick={openFolder}>Open in {EDITORS[layout.editor]}</button>{/if}
       <button onclick={() => (draft = session.title ?? '')}>Rename</button>
-      <label class="sr-only" for="session-export">Export the transcript to Downloads</label>
-      <!-- The first option is only a label, so the control snaps back to it after each export. -->
+      <label class="sr-only" for="session-more">More actions</label>
+      <!-- The first option is only a label, so the control snaps back to it after each action. -->
       <select
-        id="session-export"
-        title="Save the transcript in Downloads"
+        id="session-more"
         value=""
         onchange={(e) => {
-          if (e.currentTarget.value) void exportAs(e.currentTarget.value as ExportFormat);
+          void more(e.currentTarget.value);
           e.currentTarget.value = '';
         }}
       >
-        <option value="">Export…</option>
-        {#each Object.entries(EXPORT_FORMATS) as [id, name] (id)}
-          <option value={id}>{name}</option>
-        {/each}
+        <option value="">More…</option>
+        <optgroup label="Export to Downloads">
+          {#each Object.entries(EXPORT_FORMATS) as [id, name] (id)}
+            <option value="export:{id}">{name}</option>
+          {/each}
+        </optgroup>
+        <optgroup label="Elsewhere">
+          {#if session.cwd}<option value="terminal">Open folder in system terminal</option>{/if}
+          <option value="command">Copy resume command</option>
+          <option value="id">Copy session ID</option>
+        </optgroup>
       </select>
       <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>
       <button onclick={() => onarchive(!session.archived)}>{session.archived ? 'Unarchive' : 'Archive'}</button>
@@ -137,6 +163,10 @@
     background: transparent;
     font-size: 12px;
     color: var(--text-2);
+  }
+
+  #session-more {
+    width: 74px;
   }
 
   button {

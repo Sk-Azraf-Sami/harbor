@@ -10,6 +10,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::app::get_data_paths,
             commands::app::open_in_editor,
+            commands::app::open_external_terminal,
             commands::folders::list_folders,
             commands::folders::create_folder,
             commands::folders::rename_folder,
