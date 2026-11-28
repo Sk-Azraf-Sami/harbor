@@ -9,7 +9,7 @@
   import ResumeBar from '../features/terminal/ResumeBar.svelte';
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
-  import { listSessions } from '../lib/api/sessions';
+  import { listSessions, setPinned } from '../lib/api/sessions';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
   import Toolbar from './Toolbar.svelte';
 
@@ -27,6 +27,15 @@
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));
+
+  async function pin(session: Session, pinned: boolean) {
+    try {
+      await setPinned(session.id, pinned);
+      session.pinned = pinned;
+    } catch (e) {
+      error = String(e);
+    }
+  }
 </script>
 
 <div class="app th-{layout.theme}">
@@ -49,7 +58,7 @@
     {#if error}
       <p role="alert">{error}</p>
     {:else if selected}
-      <SessionHeader session={selected} live={liveId === selected.id} />
+      <SessionHeader session={selected} live={liveId === selected.id} onpin={(pinned) => pin(selected, pinned)} />
       <div class="work">
         <div class="pane">
           {#if liveId === selected.id}

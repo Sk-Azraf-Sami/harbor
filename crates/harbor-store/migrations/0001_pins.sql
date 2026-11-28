@@ -1,0 +1,3 @@
+CREATE TABLE pins (
+    session_id TEXT PRIMARY KEY NOT NULL
+) STRICT;

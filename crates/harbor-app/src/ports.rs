@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{collections::HashSet, path::Path};
 
 use harbor_domain::{GitStatus, Session, SessionId, Turn};
 
@@ -7,6 +7,11 @@ use crate::AppError;
 pub trait SessionStore: Send + Sync {
     fn list(&self) -> Result<Vec<Session>, AppError>;
     fn transcript(&self, project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError>;
+}
+
+pub trait Marks: Send + Sync {
+    fn pinned(&self) -> Result<HashSet<SessionId>, AppError>;
+    fn set_pinned(&self, id: &SessionId, pinned: bool) -> Result<(), AppError>;
 }
 
 pub trait Git: Send + Sync {

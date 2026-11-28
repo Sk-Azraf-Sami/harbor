@@ -41,3 +41,11 @@ pub fn get_git_status(
         .status(Path::new(&folder))
         .map_err(|e| e.to_string())
 }
+
+#[tauri::command]
+pub fn set_pinned(state: State<'_, AppState>, id: String, pinned: bool) -> Result<(), String> {
+    state
+        .sessions
+        .set_pinned(&SessionId(id), pinned)
+        .map_err(|e| e.to_string())
+}

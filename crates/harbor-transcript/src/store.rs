@@ -46,6 +46,7 @@ impl SessionStore for FsSessionStore {
                     id: SessionId(id.into()),
                     project: name.clone(),
                     updated_unix,
+                    pinned: false,
                     details,
                 });
             }

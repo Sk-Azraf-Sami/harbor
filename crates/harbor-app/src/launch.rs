@@ -31,6 +31,7 @@ mod tests {
             id: SessionId("abc".into()),
             project: "-home-me-app".into(),
             updated_unix: None,
+            pinned: false,
             details: SessionDetails {
                 cwd: Some("/home/me/app".into()),
                 ..Default::default()

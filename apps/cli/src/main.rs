@@ -2,6 +2,7 @@ use std::{path::PathBuf, process::ExitCode};
 
 use clap::{Parser, Subcommand};
 use harbor_app::SessionService;
+use harbor_store::SqliteStore;
 use harbor_transcript::FsSessionStore;
 
 #[derive(Parser)]
@@ -30,7 +31,14 @@ fn projects_dir() -> PathBuf {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let sessions = SessionService::new(FsSessionStore::new(projects_dir()));
+    let marks = match SqliteStore::open(&harbor_store::default_path()) {
+        Ok(marks) => marks,
+        Err(err) => {
+            eprintln!("harbor: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let sessions = SessionService::new(FsSessionStore::new(projects_dir()), marks);
 
     match cli.command {
         Command::Ls { json } => match sessions.recent() {
@@ -41,7 +49,8 @@ fn main() -> ExitCode {
             Ok(list) => list.iter().for_each(|s| {
                 let place = s.details.cwd.as_deref().unwrap_or(&s.project);
                 let title = s.details.title.as_deref().unwrap_or("(untitled)");
-                println!("{}\t{}\t{}", s.id.0, place, title);
+                let pin = if s.pinned { "*" } else { " " };
+                println!("{pin} {}\t{}\t{}", s.id.0, place, title);
             }),
             Err(err) => {
                 eprintln!("harbor: {err}");

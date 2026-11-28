@@ -10,3 +10,5 @@ export const getTranscript = (session: Pick<Session, 'project' | 'id'>) =>
 
 export const getGitStatus = (session: Pick<Session, 'project' | 'id'>) =>
   call<GitStatus | null>('get_git_status', { project: session.project, id: session.id }, sampleGitStatus);
+
+export const setPinned = (id: string, pinned: boolean) => call<void>('set_pinned', { id, pinned }, () => undefined);

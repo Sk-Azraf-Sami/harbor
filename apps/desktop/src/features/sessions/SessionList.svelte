@@ -15,14 +15,15 @@
   let query = $state('');
   const now = Math.floor(Date.now() / 1000);
 
-  const ORDER: DayGroup[] = ['Today', 'Yesterday', 'This week', 'Older'];
+  const ORDER: (DayGroup | 'Pinned')[] = ['Pinned', 'Today', 'Yesterday', 'This week', 'Older'];
+  const groupOf = (s: Session) => (s.pinned ? 'Pinned' : dayGroup(s.updatedUnix, now));
 
   const groups = $derived.by(() => {
     const q = query.trim().toLowerCase();
     const shown = q
       ? sessions.filter((s) => `${s.title} ${s.cwd} ${s.gitBranch}`.toLowerCase().includes(q))
       : sessions;
-    return ORDER.map((name) => ({ name, items: shown.filter((s) => dayGroup(s.updatedUnix, now) === name) })).filter(
+    return ORDER.map((name) => ({ name, items: shown.filter((s) => groupOf(s) === name) })).filter(
       (g) => g.items.length > 0,
     );
   });

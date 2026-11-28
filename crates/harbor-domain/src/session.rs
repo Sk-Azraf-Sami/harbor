@@ -26,6 +26,8 @@ pub struct Session {
     pub id: SessionId,
     pub project: String,
     pub updated_unix: Option<u64>,
+    #[serde(default)]
+    pub pinned: bool,
     #[serde(flatten)]
     pub details: SessionDetails,
 }

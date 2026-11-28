@@ -10,6 +10,7 @@ export interface Session {
   id: string;
   project: string;
   updatedUnix: number | null;
+  pinned: boolean;
   title: string | null;
   cwd: string | null;
   gitBranch: string | null;

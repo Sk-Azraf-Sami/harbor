@@ -1,4 +1,9 @@
-use harbor_app::{ports::SessionStore, AppError};
+use std::{collections::HashSet, sync::Mutex};
+
+use harbor_app::{
+    ports::{Marks, SessionStore},
+    AppError,
+};
 use harbor_domain::{Session, SessionDetails, SessionId, Turn};
 
 pub struct FakeSessionStore {
@@ -21,11 +26,33 @@ impl SessionStore for FakeSessionStore {
     }
 }
 
+#[derive(Default)]
+pub struct FakeMarks {
+    pinned: Mutex<HashSet<SessionId>>,
+}
+
+impl Marks for FakeMarks {
+    fn pinned(&self) -> Result<HashSet<SessionId>, AppError> {
+        Ok(self.pinned.lock().unwrap().clone())
+    }
+
+    fn set_pinned(&self, id: &SessionId, pinned: bool) -> Result<(), AppError> {
+        let mut set = self.pinned.lock().unwrap();
+        if pinned {
+            set.insert(id.clone());
+        } else {
+            set.remove(id);
+        }
+        Ok(())
+    }
+}
+
 pub fn session(id: &str, updated_unix: u64) -> Session {
     Session {
         id: SessionId(id.into()),
         project: "project".into(),
         updated_unix: Some(updated_unix),
+        pinned: false,
         details: SessionDetails::default(),
     }
 }
