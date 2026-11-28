@@ -38,9 +38,11 @@ fn main() -> ExitCode {
                 "{}",
                 serde_json::to_string_pretty(&list).unwrap_or_default()
             ),
-            Ok(list) => list
-                .iter()
-                .for_each(|s| println!("{}\t{}", s.id.0, s.project)),
+            Ok(list) => list.iter().for_each(|s| {
+                let place = s.details.cwd.as_deref().unwrap_or(&s.project);
+                let title = s.details.title.as_deref().unwrap_or("(untitled)");
+                println!("{}\t{}\t{}", s.id.0, place, title);
+            }),
             Err(err) => {
                 eprintln!("harbor: {err}");
                 return ExitCode::FAILURE;

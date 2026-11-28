@@ -1,34 +1,9 @@
 use harbor_domain::TokenUsage;
-use serde::Deserialize;
 
-#[derive(Deserialize)]
-struct Line {
-    message: Option<Message>,
-}
+use crate::line;
 
-#[derive(Deserialize)]
-struct Message {
-    usage: Option<RawUsage>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RawUsage {
-    input_tokens: u64,
-    output_tokens: u64,
-    cache_read_input_tokens: u64,
-    cache_creation_input_tokens: u64,
-}
-
-/// The transcript format is undocumented, so any line we cannot read is skipped rather than failed.
-pub fn parse_usage(line: &str) -> Option<TokenUsage> {
-    let raw = serde_json::from_str::<Line>(line).ok()?.message?.usage?;
-    Some(TokenUsage {
-        input: raw.input_tokens,
-        output: raw.output_tokens,
-        cache_read: raw.cache_read_input_tokens,
-        cache_write: raw.cache_creation_input_tokens,
-    })
+pub fn parse_usage(text: &str) -> Option<TokenUsage> {
+    Some(line::parse(text)?.message?.usage?.into())
 }
 
 #[cfg(test)]

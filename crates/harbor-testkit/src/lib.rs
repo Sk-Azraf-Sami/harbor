@@ -1,5 +1,5 @@
 use harbor_app::{ports::SessionStore, AppError};
-use harbor_domain::{Session, SessionId};
+use harbor_domain::{Session, SessionDetails, SessionId};
 
 pub struct FakeSessionStore {
     sessions: Vec<Session>,
@@ -22,5 +22,6 @@ pub fn session(id: &str, updated_unix: u64) -> Session {
         id: SessionId(id.into()),
         project: "project".into(),
         updated_unix: Some(updated_unix),
+        details: SessionDetails::default(),
     }
 }

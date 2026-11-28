@@ -1,7 +1,9 @@
-use std::{fs, path::PathBuf, time::UNIX_EPOCH};
+use std::{fs, io::BufReader, path::PathBuf, time::UNIX_EPOCH};
 
 use harbor_app::{ports::SessionStore, AppError};
 use harbor_domain::{Session, SessionId};
+
+use crate::summarise;
 
 /// Reads `<root>/<project>/<session-id>.jsonl`, the layout Claude Code uses under `~/.claude/projects`.
 pub struct FsSessionStore {
@@ -37,10 +39,14 @@ impl SessionStore for FsSessionStore {
                     .ok()
                     .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                     .map(|d| d.as_secs());
+                let details = fs::File::open(&path)
+                    .map(|f| summarise(BufReader::new(f)))
+                    .unwrap_or_default();
                 sessions.push(Session {
                     id: SessionId(id.into()),
                     project: name.clone(),
                     updated_unix,
+                    details,
                 });
             }
         }
@@ -63,7 +69,11 @@ mod tests {
         let root = std::env::temp_dir().join(format!("harbor-transcript-{}", std::process::id()));
         let project = root.join("-home-me-app");
         fs::create_dir_all(&project).unwrap();
-        fs::write(project.join("abc.jsonl"), "").unwrap();
+        fs::write(
+            project.join("abc.jsonl"),
+            "{\"type\":\"ai-title\",\"aiTitle\":\"Hello\"}\n",
+        )
+        .unwrap();
         fs::write(project.join("notes.txt"), "").unwrap();
 
         let sessions = FsSessionStore::new(&root).list().unwrap();
@@ -72,5 +82,6 @@ mod tests {
         assert_eq!(sessions.len(), 1);
         assert_eq!(sessions[0].id.0, "abc");
         assert_eq!(sessions[0].project, "-home-me-app");
+        assert_eq!(sessions[0].details.title.as_deref(), Some("Hello"));
     }
 }
