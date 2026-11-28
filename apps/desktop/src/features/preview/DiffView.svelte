@@ -3,6 +3,7 @@
 
   import { getFileDiff } from '../../lib/api/sessions';
   import { layout } from '../../lib/stores/layout.svelte';
+  import { languageOf, tokenize } from '../../lib/utils/highlight';
   import { sideBySide } from './pairs';
 
   interface Props {
@@ -18,6 +19,8 @@
 
   const rows = $derived(diff && layout.diffMode === 'split' ? sideBySide(diff.lines) : []);
 
+  const language = $derived(languageOf(file));
+
   const SIGN = { context: ' ', added: '+', removed: '−', hunk: '' } as const;
 
   $effect(() => {
@@ -31,6 +34,8 @@
       .catch((e) => (error = String(e)));
   });
 </script>
+
+{#snippet code(text: string)}{#each tokenize(text, language) as token, t (t)}{#if token.kind}<span class="s-{token.kind}">{token.text}</span>{:else}{token.text}{/if}{/each}{/snippet}
 
 <section aria-label="Changes in {file}">
   <header>
@@ -67,9 +72,9 @@
             {:else}
               <tr>
                 <td class="num {row.left?.kind ?? 'gap'}">{row.left?.old ?? ''}</td>
-                <td class="code {row.left?.kind ?? 'gap'}">{row.left?.text ?? ''}</td>
+                <td class="code {row.left?.kind ?? 'gap'}">{@render code(row.left?.text ?? '')}</td>
                 <td class="num {row.right?.kind ?? 'gap'}">{row.right?.new ?? ''}</td>
-                <td class="code {row.right?.kind ?? 'gap'}">{row.right?.text ?? ''}</td>
+                <td class="code {row.right?.kind ?? 'gap'}">{@render code(row.right?.text ?? '')}</td>
               </tr>
             {/if}
           {/each}
@@ -88,7 +93,7 @@
                 <td class="num">{line.old ?? ''}</td>
                 <td class="num">{line.new ?? ''}</td>
                 <td class="sign">{SIGN[line.kind]}</td>
-                <td class="code">{line.text}</td>
+                <td class="code">{@render code(line.text)}</td>
               </tr>
             {/if}
           {/each}
@@ -253,6 +258,24 @@
 
   .split td:nth-child(3) {
     border-left: 1px solid var(--border-subtle);
+  }
+
+  .s-kw,
+  .s-num {
+    color: var(--syn-kw);
+  }
+
+  .s-str {
+    color: var(--syn-str);
+  }
+
+  .s-fn {
+    color: var(--syn-fn);
+  }
+
+  .s-com {
+    color: var(--syn-com);
+    font-style: italic;
   }
 
   .hunk td {
