@@ -55,7 +55,7 @@
   import Sidebar from './Sidebar.svelte';
   import StatusBar from './StatusBar.svelte';
   import TabBar from './TabBar.svelte';
-  import Toolbar from './Toolbar.svelte';
+  import TitleBar from './TitleBar.svelte';
 
   let sessions = $state<Session[]>([]);
   let error = $state('');
@@ -305,7 +305,10 @@
   class:compact={layout.density === 'compact'}
   style:--font-ui={fontStack(layout.uiFont, UI_FALLBACK)}
   style:--font-mono={fontStack(layout.monoFont, MONO_FALLBACK)}
+  style:color-scheme={themes.find((t) => t.id === layout.theme)?.mode ?? 'dark'}
 >
+  <TitleBar keys={shortcutLabels} onpalette={() => (paletteOpen = true)} />
+  <div class="body">
   {#if layout.focus}
     <!-- Focus mode shows no navigation at all. -->
   {:else if layout.sidebarOpen}
@@ -332,7 +335,7 @@
     />
   {/if}
   {#if layout.listOpen && !layout.focus}
-    <aside style:width="{layout.listWidth}px">
+    <aside class:wide={!layout.mainOpen} style:width="{layout.listWidth}px">
       {#if view.kind === 'search'}
         <SearchPanel onopen={openSession} />
       {:else}
@@ -355,8 +358,8 @@
     />
   {/if}
 
-  <main>
-    <Toolbar><TabBar {sessions} shellFolder={selected?.cwd ?? null} /></Toolbar>
+  <main hidden={!layout.mainOpen && !layout.focus}>
+    <div class="tabrow"><TabBar {sessions} shellFolder={selected?.cwd ?? null} /></div>
     {#if error}<p role="alert">{error}</p>{/if}
 
     {#if selected}
@@ -495,6 +498,7 @@
       onusage={() => openPage('usage')}
     />
   </main>
+  </div>
 
   {#if paletteOpen}
     <Palette {commands} onclose={() => (paletteOpen = false)} />
@@ -517,12 +521,38 @@
 </div>
 
 <style>
+  .body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .tabrow {
+    display: flex;
+    align-items: center;
+    flex: none;
+    height: 36px;
+    padding: 0 6px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  aside.wide {
+    flex: 1;
+    /* The inline width is for the narrow column; with the work area closed the list takes the room. */
+    width: auto !important;
+  }
+
+  main[hidden] {
+    display: none;
+  }
+
   .app {
     /* Visually hidden labels are absolutely placed. Without these two lines one deep inside a long
        transcript sits far below the window and makes the whole page scroll. */
     position: relative;
     overflow: clip;
     display: flex;
+    flex-direction: column;
     height: 100%;
     font-family: var(--font-ui);
     color: var(--text-1);

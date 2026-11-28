@@ -53,6 +53,8 @@
     try {
       if (action.startsWith('export:')) {
         notice = `Saved to ${await exportSession(session, action.slice(7) as ExportFormat)}`;
+      } else if (action.startsWith('editor:')) {
+        await openInEditor(action.slice(7), session);
       } else if (action === 'terminal') {
         await openExternalTerminal(session);
       } else if (action === 'command') {
@@ -109,7 +111,12 @@
           {/each}
         </optgroup>
         <optgroup label="Elsewhere">
-          {#if session.cwd}<option value="terminal">Open folder in system terminal</option>{/if}
+          {#if session.cwd}
+            {#each Object.entries(EDITORS) as [id, name] (id)}
+              {#if id !== layout.editor}<option value="editor:{id}">Open folder in {name}</option>{/if}
+            {/each}
+            <option value="terminal">Open folder in system terminal</option>
+          {/if}
           <option value="link">Copy link to this session</option>
           <option value="command">Copy resume command</option>
           <option value="id">Copy session ID</option>

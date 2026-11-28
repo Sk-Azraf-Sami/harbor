@@ -14,6 +14,10 @@ export const LAYOUT_DEFAULTS = {
   detailsOpen: true,
   /** Hides everything but the tabs and the work area. The panels keep their own open state for afterwards. */
   focus: false,
+  /** The middle area with tabs, transcript and terminal. With it closed the session list takes its room. */
+  mainOpen: true,
+  /** Sidebar sections the user has folded away. */
+  collapsed: [] as string[],
   theme: 'harbor-dark',
   detailsTab: 'usage' as DetailsTab,
   diffMode: 'unified' as 'unified' | 'split',

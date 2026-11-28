@@ -96,7 +96,7 @@
 
   [role='tab'] {
     flex: none;
-    padding: 0 5px;
+    padding: 0 4px;
     border: 0;
     background: transparent;
     color: var(--text-3);

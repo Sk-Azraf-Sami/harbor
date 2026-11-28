@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Session, Turn } from '@harbor/bindings';
 
+  import { tick } from 'svelte';
+
   import { getTranscript } from '../../lib/api/sessions';
   import Markdown from '../../lib/components/Markdown.svelte';
 
@@ -30,8 +32,10 @@
   });
 
   $effect(() => {
-    if (focusPrompt === null || status !== 'ready') return;
-    root.querySelector(`[data-prompt="${focusPrompt}"]`)?.scrollIntoView({ block: 'center' });
+    if (status !== 'ready') return;
+    // A session opens at its latest message, the way a chat does; picking a prompt jumps to that one.
+    const target = focusPrompt === null ? root.lastElementChild : root.querySelector(`[data-prompt="${focusPrompt}"]`);
+    void tick().then(() => target?.scrollIntoView({ block: focusPrompt === null ? 'end' : 'center' }));
   });
 </script>
 

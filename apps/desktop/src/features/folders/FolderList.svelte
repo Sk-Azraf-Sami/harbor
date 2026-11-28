@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Folder, Session } from '@harbor/bindings';
 
+  import Icon from '../../lib/components/Icon.svelte';
+
   interface Props {
     folders: Folder[];
     sessions: Session[];
@@ -9,9 +11,11 @@
     oncreate: (name: string) => void;
     onrename: (id: number, name: string) => void;
     ondelete: (id: number) => void;
+    /** Set by the sidebar's + button to open the name box for a new folder. */
+    adding?: boolean;
   }
 
-  let { folders, sessions, currentId, onopen, oncreate, onrename, ondelete }: Props = $props();
+  let { folders, sessions, currentId, onopen, oncreate, onrename, ondelete, adding = $bindable(false) }: Props = $props();
 
   /** What the single text box is for: a new folder, or a new name for an existing one. */
   let editing = $state<'new' | number | null>(null);
@@ -27,6 +31,12 @@
   $effect(() => {
     void currentId;
     confirming = false;
+  });
+
+  $effect(() => {
+    if (!adding) return;
+    begin('new');
+    adding = false;
   });
 
   function begin(target: 'new' | number, text = '') {
@@ -60,16 +70,13 @@
   </form>
 {/snippet}
 
-<div class="title">
-  <h2>Folders</h2>
-  <button class="add" title="New folder" onclick={() => begin('new')}>New</button>
-</div>
 {#if editing === 'new'}{@render nameBox('New folder name')}{/if}
 {#each folders as folder (folder.id)}
   {#if editing === folder.id}
     {@render nameBox(`New name for ${folder.name}`)}
   {:else}
     <button aria-current={currentId === folder.id} onclick={() => onopen(folder.id)}>
+      <Icon name="folder" />
       <span class="name">{folder.name}</span><span class="count">{counts.get(folder.id) ?? 0}</span>
     </button>
     {#if currentId === folder.id}
@@ -86,33 +93,18 @@
     {/if}
   {/if}
 {:else}
-  {#if editing !== 'new'}<p class="empty">Group sessions your own way.</p>{/if}
+  {#if editing !== 'new'}<p class="empty">None yet. Press + to group sessions your own way.</p>{/if}
 {/each}
 
 <style>
-  .title {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex: none;
-  }
-
-  h2 {
-    margin: 0;
-    padding: 12px 8px 4px;
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-3);
-  }
-
   button {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     flex: none;
     width: 100%;
     height: var(--nav-h, 28px);
-    padding: 0 8px;
+    padding: 0 8px 0 10px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -130,7 +122,6 @@
     font-weight: 500;
   }
 
-  .add,
   .tools button {
     width: auto;
     height: 22px;
@@ -179,9 +170,24 @@
   }
 
   .count {
-    font-size: 11.5px;
+    flex: none;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    font-size: 11px;
+    line-height: 18px;
     color: var(--text-3);
+    text-align: center;
     font-variant-numeric: tabular-nums;
+  }
+
+  button :global(svg) {
+    color: var(--text-3);
+  }
+
+  button[aria-current='true'] :global(svg) {
+    color: var(--accent-text);
   }
 
   .empty {
