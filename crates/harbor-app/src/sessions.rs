@@ -22,4 +22,13 @@ impl<S: SessionStore> SessionService<S> {
     pub fn transcript(&self, project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError> {
         self.store.transcript(project, id)
     }
+
+    pub fn find(&self, project: &str, id: &SessionId) -> Result<Session, AppError> {
+        let found = self
+            .store
+            .list()?
+            .into_iter()
+            .find(|s| s.project == project && &s.id == id);
+        found.ok_or(AppError::NotFound)
+    }
 }

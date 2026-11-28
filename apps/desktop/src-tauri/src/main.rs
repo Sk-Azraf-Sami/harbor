@@ -9,7 +9,11 @@ fn main() {
         .manage(state::AppState::new())
         .invoke_handler(tauri::generate_handler![
             commands::sessions::list_sessions,
-            commands::sessions::get_transcript
+            commands::sessions::get_transcript,
+            commands::terminal::resume_session,
+            commands::terminal::terminal_write,
+            commands::terminal::terminal_resize,
+            commands::terminal::terminal_close
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Harbor");

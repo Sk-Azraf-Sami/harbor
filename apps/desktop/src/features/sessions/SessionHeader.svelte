@@ -3,7 +3,7 @@
 
   import { repoName, ticketOf } from '../../lib/utils/format';
 
-  let { session }: { session: Session } = $props();
+  let { session, live }: { session: Session; live: boolean } = $props();
 
   const ticket = $derived(ticketOf(session.gitBranch));
 </script>
@@ -11,7 +11,7 @@
 <header>
   <h1>{session.title ?? 'Untitled session'}</h1>
   <p>
-    <span>Saved transcript</span>
+    <span class:live>{live ? 'Live terminal' : 'Saved transcript'}</span>
     {#if ticket}<span>{ticket}</span>{/if}
     <span title={session.cwd}>{repoName(session.cwd)}</span>
     {#if session.gitBranch}<span>⎇ {session.gitBranch}</span>{/if}
@@ -41,5 +41,9 @@
     font-family: var(--font-mono);
     font-size: 11.5px;
     color: var(--text-3);
+  }
+
+  .live {
+    color: var(--success-text);
   }
 </style>

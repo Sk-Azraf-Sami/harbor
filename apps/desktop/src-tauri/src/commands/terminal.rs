@@ -1,0 +1,78 @@
+use harbor_app::Launch;
+use harbor_domain::SessionId;
+use harbor_pty::{locate, Event, Spawn, TerminalId};
+use serde::Serialize;
+use tauri::{ipc::Channel, State};
+
+use crate::state::AppState;
+
+#[derive(Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum TerminalEvent {
+    Output { bytes: Vec<u8> },
+    Exit,
+}
+
+#[tauri::command]
+pub fn resume_session(
+    state: State<'_, AppState>,
+    project: String,
+    id: String,
+    cols: u16,
+    rows: u16,
+    events: Channel<TerminalEvent>,
+) -> Result<u64, String> {
+    let session = state
+        .sessions
+        .find(&project, &SessionId(id))
+        .map_err(|e| e.to_string())?;
+    let launch = Launch::resume(&session);
+    let program =
+        locate(&launch.program).map_or(launch.program, |p| p.to_string_lossy().into_owned());
+    let spawn = Spawn {
+        program,
+        args: launch.args,
+        cwd: launch.cwd.map(Into::into),
+        cols,
+        rows,
+    };
+    let terminal = state.terminals.spawn(spawn, move |event| {
+        let message = match event {
+            Event::Output(bytes) => TerminalEvent::Output { bytes },
+            Event::Exit => TerminalEvent::Exit,
+        };
+        // The window may already be gone; there is nobody left to tell.
+        let _ = events.send(message);
+    });
+    terminal.map(|t| t.0).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn terminal_write(
+    state: State<'_, AppState>,
+    terminal: u64,
+    data: String,
+) -> Result<(), String> {
+    state
+        .terminals
+        .write(TerminalId(terminal), data.as_bytes())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn terminal_resize(
+    state: State<'_, AppState>,
+    terminal: u64,
+    cols: u16,
+    rows: u16,
+) -> Result<(), String> {
+    state
+        .terminals
+        .resize(TerminalId(terminal), cols, rows)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn terminal_close(state: State<'_, AppState>, terminal: u64) {
+    state.terminals.close(TerminalId(terminal));
+}

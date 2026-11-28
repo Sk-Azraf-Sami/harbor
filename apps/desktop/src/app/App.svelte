@@ -4,12 +4,15 @@
   import UsagePanel from '../features/details/UsagePanel.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
+  import ResumeBar from '../features/terminal/ResumeBar.svelte';
+  import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
   import { listSessions } from '../lib/api/sessions';
 
   let sessions = $state<Session[]>([]);
   let selectedId = $state<string | null>(new URLSearchParams(location.search).get('session'));
   let error = $state('');
+  let liveId = $state<string | null>(null);
 
   const selected = $derived(sessions.find((s) => s.id === selectedId) ?? null);
 
@@ -28,9 +31,18 @@
     {#if error}
       <p role="alert">{error}</p>
     {:else if selected}
-      <SessionHeader session={selected} />
+      <SessionHeader session={selected} live={liveId === selected.id} />
       <div class="work">
-        <div class="scroll"><Transcript session={selected} /></div>
+        <div class="pane">
+          {#if liveId === selected.id}
+            {#key selected.id}
+              <Terminal session={selected} onexit={() => (liveId = null)} />
+            {/key}
+          {:else}
+            <div class="scroll"><Transcript session={selected} /></div>
+            <ResumeBar session={selected} onresume={() => (liveId = selected.id)} />
+          {/if}
+        </div>
         <UsagePanel session={selected} />
       </div>
     {:else}
@@ -70,9 +82,17 @@
     min-height: 0;
   }
 
-  .scroll {
+  .pane {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-width: 0;
+    min-height: 0;
+  }
+
+  .scroll {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
   }
 

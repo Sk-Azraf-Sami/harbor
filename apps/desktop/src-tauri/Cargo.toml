@@ -11,6 +11,7 @@ tauri-build.workspace = true
 [dependencies]
 harbor-app.workspace = true
 harbor-domain.workspace = true
+harbor-pty.workspace = true
 harbor-transcript.workspace = true
 serde.workspace = true
 tauri.workspace = true
