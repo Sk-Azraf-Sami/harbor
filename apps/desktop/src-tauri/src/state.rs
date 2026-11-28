@@ -6,26 +6,41 @@ use harbor_pty::Terminals;
 use harbor_store::SqliteStore;
 use harbor_transcript::FsSessionStore;
 
+#[derive(Clone, serde::Serialize)]
+pub struct DataPaths {
+    pub sessions: PathBuf,
+    pub database: PathBuf,
+    /// False when the database could not be opened and pins last only for this run.
+    pub database_saved: bool,
+}
+
 pub struct AppState {
     pub sessions: SessionService<FsSessionStore, SqliteStore>,
     pub terminals: Terminals,
     pub git: CliGit,
+    pub paths: DataPaths,
 }
 
 impl AppState {
     pub fn new() -> Self {
         let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
         // Losing pins for one run is better than refusing to start because the database cannot be opened.
-        let marks = SqliteStore::open(&harbor_store::default_path())
+        let sessions = home.join(".claude/projects");
+        let database = harbor_store::default_path();
+        let opened = SqliteStore::open(&database);
+        let database_saved = opened.is_ok();
+        let marks = opened
             .or_else(|_| SqliteStore::in_memory())
             .expect("an in-memory database can always be opened");
         Self {
-            sessions: SessionService::new(
-                FsSessionStore::new(home.join(".claude/projects")),
-                marks,
-            ),
+            sessions: SessionService::new(FsSessionStore::new(sessions.clone()), marks),
             terminals: Terminals::default(),
             git: CliGit,
+            paths: DataPaths {
+                sessions,
+                database,
+                database_saved,
+            },
         }
     }
 }

@@ -13,15 +13,24 @@ const WITH_CTRL_SHIFT: Record<string, Exclude<Shortcut, { id: 'tab' }>['id']> = 
   t: 'shell',
 };
 
-export const SHORTCUT_LABELS: Record<string, string> = {
-  palette: 'Ctrl+Shift+P',
-  'new-session': 'Ctrl+Shift+N',
-  sidebar: 'Ctrl+Shift+B',
-  list: 'Ctrl+Shift+L',
-  details: 'Ctrl+Shift+D',
-  search: 'Ctrl+Shift+F',
-  shell: 'Ctrl+Shift+T',
+const NAMES: Record<Exclude<Shortcut, { id: 'tab' }>['id'], string> = {
+  palette: 'Command palette',
+  'new-session': 'New session',
+  sidebar: 'Show or hide the sidebar',
+  list: 'Show or hide the session list',
+  details: 'Show or hide session details',
+  search: 'Search transcripts',
+  shell: 'New shell tab',
 };
+
+export const SHORTCUT_LIST: { id: string; keys: string; name: string }[] = [
+  ...Object.entries(WITH_CTRL_SHIFT).map(([key, id]) => ({ id, keys: `Ctrl+Shift+${key.toUpperCase()}`, name: NAMES[id] })),
+  { id: 'tab', keys: 'Alt+1 … Alt+9', name: 'Switch to that tab' },
+];
+
+export const SHORTCUT_LABELS: Record<string, string> = Object.fromEntries(
+  SHORTCUT_LIST.filter((s) => s.id !== 'tab').map((s) => [s.id, s.keys]),
+);
 
 type Keys = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey'>;
 

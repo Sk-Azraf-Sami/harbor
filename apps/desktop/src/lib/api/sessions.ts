@@ -3,6 +3,7 @@ import type {
   FileDiff,
   GitStatus,
   ImagePreview,
+  DataPaths,
   MemoryFile,
   SearchHit,
   Session,
@@ -49,3 +50,10 @@ export const getImagePreview = (session: Pick<Session, 'project' | 'id'>, file: 
 
 export const getMemory = (session: Pick<Session, 'project' | 'id'> | null) =>
   call<MemoryFile[]>('get_memory', { project: session?.project ?? null, id: session?.id ?? null }, sampleMemory);
+
+export const getDataPaths = () =>
+  call<DataPaths>('get_data_paths', {}, () => ({
+    sessions: '/home/me/.claude/projects',
+    database: '/home/me/.config/harbor/harbor.db',
+    database_saved: true,
+  }));

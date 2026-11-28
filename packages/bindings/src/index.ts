@@ -115,6 +115,12 @@ export interface ImagePreview {
   after: string | null;
 }
 
+export interface DataPaths {
+  sessions: string;
+  database: string;
+  database_saved: boolean;
+}
+
 export interface MemoryFile {
   scope: 'central' | 'local';
   name: string;

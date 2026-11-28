@@ -8,6 +8,7 @@ fn main() {
     tauri::Builder::default()
         .manage(state::AppState::new())
         .invoke_handler(tauri::generate_handler![
+            commands::app::get_data_paths,
             commands::sessions::list_sessions,
             commands::sessions::get_transcript,
             commands::sessions::get_activity,

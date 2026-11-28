@@ -5,6 +5,7 @@
   import '@xterm/xterm/css/xterm.css';
 
   import type { TerminalHandle, TerminalStarter } from '../../lib/api/terminal';
+  import { layout } from '../../lib/stores/layout.svelte';
 
   interface Props {
     start: TerminalStarter;
@@ -16,6 +17,7 @@
 
   let host: HTMLDivElement;
   let term: Terminal | undefined;
+  let refit: (() => void) | undefined;
   let error = $state('');
 
   const token = (name: string) => getComputedStyle(host).getPropertyValue(name).trim();
@@ -23,7 +25,7 @@
   $effect(() => {
     const created = new Terminal({
       fontFamily: token('--font-mono'),
-      fontSize: 13,
+      fontSize: untrack(() => layout.terminalFontSize),
       cursorBlink: true,
       theme: { background: token('--surface-0'), foreground: token('--text-1'), cursor: token('--text-1') },
     });
@@ -46,12 +48,13 @@
       .catch((e) => (error = String(e)));
 
     const input = created.onData((data) => handle?.write(data));
-    const resized = new ResizeObserver(() => {
+    refit = () => {
       // A hidden tab has no size; fitting then would shrink the program's screen to nothing.
       if (host.offsetWidth === 0) return;
       fit.fit();
       handle?.resize(created.cols, created.rows);
-    });
+    };
+    const resized = new ResizeObserver(refit);
     resized.observe(host);
 
     return () => {
@@ -65,6 +68,13 @@
 
   $effect(() => {
     if (active) term?.focus();
+  });
+
+  $effect(() => {
+    const size = layout.terminalFontSize;
+    if (!term || term.options.fontSize === size) return;
+    term.options.fontSize = size;
+    refit?.();
   });
 </script>
 

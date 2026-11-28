@@ -13,6 +13,7 @@ export const LAYOUT_DEFAULTS = {
   detailsTab: 'usage' as DetailsTab,
   diffMode: 'unified' as 'unified' | 'split',
   imageBackdrop: 'light' as 'light' | 'dark',
+  terminalFontSize: 13,
 };
 
 export type Layout = typeof LAYOUT_DEFAULTS;

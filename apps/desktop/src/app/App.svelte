@@ -4,6 +4,7 @@
 
   import DetailsPanel from '../features/details/DetailsPanel.svelte';
   import MemoryPage from '../features/memory/MemoryPage.svelte';
+  import SettingsPage from '../features/settings/SettingsPage.svelte';
   import UsagePage from '../features/usage/UsagePage.svelte';
   import NewSessionDialog from '../features/new-session/NewSessionDialog.svelte';
   import { repositories } from '../features/sessions/views';
@@ -91,6 +92,7 @@
     search: ['Search transcripts', () => ((layout.listOpen = true), (view = { kind: 'search' }))],
     usage: ['Open token usage', () => openPage('usage')],
     memory: ['Open memory', () => openPage('memory')],
+    settings: ['Open settings', () => openPage('settings')],
     sidebar: ['Toggle sidebar', () => (layout.sidebarOpen = !layout.sidebarOpen)],
     list: ['Toggle session list', () => (layout.listOpen = !layout.listOpen)],
     details: ['Toggle session details', () => (layout.detailsOpen = !layout.detailsOpen)],
@@ -210,6 +212,8 @@
         {#if activeTab?.kind === 'page'}
           {#if activeTab.page === 'memory'}
             <MemoryPage session={lastSession} />
+          {:else if activeTab.page === 'settings'}
+            <div class="scroll"><SettingsPage /></div>
           {:else}
             <div class="scroll"><UsagePage onopen={openSession} /></div>
           {/if}

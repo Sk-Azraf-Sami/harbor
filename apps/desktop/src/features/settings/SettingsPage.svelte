@@ -1,0 +1,253 @@
+<script lang="ts">
+  import themes from '@harbor/tokens/themes.json';
+
+  import type { DataPaths } from '@harbor/bindings';
+
+  import { getDataPaths } from '../../lib/api/sessions';
+  import { SHORTCUT_LIST } from '../../lib/shortcuts';
+  import { layout } from '../../lib/stores/layout.svelte';
+
+  const SIZES = [11, 12, 13, 14, 15, 16];
+
+  let paths = $state<DataPaths | null>(null);
+
+  $effect(() => {
+    getDataPaths()
+      .then((found) => (paths = found))
+      .catch(() => (paths = null));
+  });
+</script>
+
+<div class="page">
+  <h1>Settings</h1>
+
+  <section aria-labelledby="set-theme">
+    <h2 id="set-theme">Theme</h2>
+    <div class="themes" role="radiogroup" aria-labelledby="set-theme">
+      {#each themes as theme (theme.id)}
+        <button role="radio" aria-checked={layout.theme === theme.id} onclick={() => (layout.theme = theme.id)}>
+          <!-- Each card wears its own theme class, so the swatch is drawn from that theme's real tokens. -->
+          <span class="swatch th-{theme.id}" aria-hidden="true">
+            <span class="bar"></span><span class="line"></span><span class="line short"></span>
+          </span>
+          <span class="name">{theme.name}</span>
+          <span class="mode">{theme.mode === 'light' ? 'Light' : 'Dark'}</span>
+        </button>
+      {/each}
+    </div>
+  </section>
+
+  <section aria-labelledby="set-term">
+    <h2 id="set-term">Terminal</h2>
+    <label class="row">
+      <span>Text size</span>
+      <select bind:value={layout.terminalFontSize}>
+        {#each SIZES as size (size)}
+          <option value={size}>{size} px</option>
+        {/each}
+      </select>
+    </label>
+  </section>
+
+  <section aria-labelledby="set-keys">
+    <h2 id="set-keys">Keyboard</h2>
+    <p class="note">Every shortcut uses Ctrl+Shift or Alt, so plain Ctrl keys always reach the terminal.</p>
+    <dl>
+      {#each SHORTCUT_LIST as shortcut (shortcut.id)}
+        <div class="row"><dt>{shortcut.name}</dt><dd><kbd>{shortcut.keys}</kbd></dd></div>
+      {/each}
+    </dl>
+  </section>
+
+  <section aria-labelledby="set-data">
+    <h2 id="set-data">Data and privacy</h2>
+    <ul>
+      <li>Harbor only reads Claude Code's session files. It never changes or deletes them.</li>
+      <li>Nothing leaves this computer. Harbor makes no network requests of its own.</li>
+      <li>Pins and other marks you add are kept in Harbor's own database, separate from Claude Code.</li>
+    </ul>
+    {#if paths}
+      <dl>
+        <div class="row"><dt>Session files (read-only)</dt><dd class="path">{paths.sessions}</dd></div>
+        <div class="row"><dt>Harbor database</dt><dd class="path">{paths.database}</dd></div>
+      </dl>
+      {#if !paths.database_saved}
+        <p role="alert">The database could not be opened, so pins will be forgotten when Harbor closes.</p>
+      {/if}
+    {/if}
+  </section>
+</div>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 820px;
+    padding: 22px 26px 28px;
+  }
+
+  h1 {
+    margin: 0 0 2px;
+    font-size: 18px;
+    font-weight: 550;
+  }
+
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 550;
+  }
+
+  .note,
+  ul {
+    margin: 0;
+    color: var(--text-2);
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 18px;
+  }
+
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  .themes button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 8px;
+    padding: 6px 6px 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-2);
+    text-align: left;
+  }
+
+  .themes button:hover {
+    border-color: var(--border);
+  }
+
+  .themes button[aria-checked='true'] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    color: var(--text-1);
+  }
+
+  .swatch {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    grid-column: 1 / -1;
+    height: 58px;
+    padding: 9px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    background: var(--surface-0);
+  }
+
+  .bar {
+    width: 34%;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+
+  .line {
+    width: 80%;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--text-1);
+    opacity: 0.85;
+  }
+
+  .line.short {
+    width: 52%;
+    background: var(--text-3);
+  }
+
+  .name {
+    padding-left: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mode {
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+
+  dl {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 32px;
+  }
+
+  dl .row + .row {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  dt {
+    color: var(--text-2);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .path {
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-align: right;
+  }
+
+  kbd {
+    padding: 2px 6px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    background: var(--surface-inset);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  select {
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--surface-inset);
+    color: var(--text-1);
+  }
+
+  [role='alert'] {
+    margin: 0;
+    color: var(--danger-text);
+  }
+</style>

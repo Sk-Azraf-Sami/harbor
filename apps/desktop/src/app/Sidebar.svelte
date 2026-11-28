@@ -56,6 +56,9 @@
       </button>
     {/each}
   </div>
+  <button aria-current={openPage === 'settings'} onclick={() => onpage('settings')}>
+    <span class="name">Settings</span>
+  </button>
 </nav>
 
 <style>
