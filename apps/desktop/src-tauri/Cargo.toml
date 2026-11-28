@@ -18,7 +18,10 @@ harbor-scheduler.workspace = true
 harbor-store.workspace = true
 harbor-transcript.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 tauri.workspace = true
+tauri-plugin-deep-link.workspace = true
+tauri-plugin-single-instance.workspace = true
 
 [lints]
 workspace = true

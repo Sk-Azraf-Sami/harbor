@@ -5,6 +5,15 @@ use harbor_app::{AppError, ExportFormat, SessionService};
 use harbor_store::SqliteStore;
 use harbor_transcript::FsSessionStore;
 
+/// `println!` that ends the program quietly when the reader has gone away, as in `harbor ls | head`.
+macro_rules! say {
+    ($($arg:tt)*) => {
+        if writeln!(std::io::stdout(), $($arg)*).is_err() {
+            std::process::exit(0);
+        }
+    };
+}
+
 #[derive(Parser)]
 #[command(
     name = "harbor",
@@ -69,7 +78,7 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Command::Ls { json } => sessions.recent().map(|list| {
             if json {
-                println!(
+                say!(
                     "{}",
                     serde_json::to_string_pretty(&list).unwrap_or_default()
                 );
@@ -79,11 +88,11 @@ fn main() -> ExitCode {
                 let place = s.details.cwd.as_deref().unwrap_or(&s.project);
                 let title = s.details.title.as_deref().unwrap_or("(untitled)");
                 let pin = if s.pinned { "*" } else { " " };
-                println!("{pin} {}\t{}\t{}", s.id.0, place, title);
+                say!("{pin} {}\t{}\t{}", s.id.0, place, title);
             }
         }),
         Command::Usage => sessions.usage().map(|report| {
-            println!(
+            say!(
                 "{} sessions, {} new tokens, {} cached reads",
                 report.sessions,
                 report.total.fresh(),
@@ -93,14 +102,14 @@ fn main() -> ExitCode {
                 ("By repository", &report.by_repo),
                 ("By model", &report.by_model),
             ] {
-                println!("\n{label}");
+                say!("\n{label}");
                 for bucket in list.iter().take(8) {
-                    println!("  {:>12}  {}", bucket.usage.fresh(), bucket.name);
+                    say!("  {:>12}  {}", bucket.usage.fresh(), bucket.name);
                 }
             }
-            println!("\nLast days");
+            say!("\nLast days");
             for day in report.days.iter().rev().take(7).rev() {
-                println!("  {:>12}  {}", day.usage.fresh(), day.day);
+                say!("  {:>12}  {}", day.usage.fresh(), day.day);
             }
         }),
         Command::Export { id, format } => sessions.recent().and_then(|list| {
@@ -108,7 +117,6 @@ fn main() -> ExitCode {
             match (found.next(), found.next()) {
                 (Some(s), None) => {
                     let text = sessions.export(format, &s.project, &s.id)?;
-                    // A closed pipe (`harbor export … | head`) is not an error worth a panic.
                     let _ = std::io::stdout().write_all(text.as_bytes());
                     Ok(())
                 }
@@ -118,14 +126,14 @@ fn main() -> ExitCode {
         }),
         Command::Search { text, regex } => sessions.search(&text, regex).map(|hits| {
             for hit in &hits {
-                println!(
+                say!(
                     "{}  {}  ({} matches)",
                     hit.session_id.0,
                     hit.title.as_deref().unwrap_or("(untitled)"),
                     hit.total
                 );
                 for m in &hit.matches {
-                    println!("    {}[{}]{}", m.before, m.hit, m.after);
+                    say!("    {}[{}]{}", m.before, m.hit, m.after);
                 }
             }
         }),

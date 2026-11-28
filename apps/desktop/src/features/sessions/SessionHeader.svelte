@@ -57,6 +57,9 @@
         const cd = session.cwd ? `cd ${quoted(session.cwd)} && ` : '';
         await navigator.clipboard.writeText(`${cd}claude --resume ${session.id}`);
         notice = 'Resume command copied.';
+      } else if (action === 'link') {
+        await navigator.clipboard.writeText(`harbor://session/${session.id}`);
+        notice = 'Link copied. Opening it brings up this session in Harbor.';
       } else if (action === 'id') {
         await navigator.clipboard.writeText(session.id);
         notice = 'Session ID copied.';
@@ -105,6 +108,7 @@
         </optgroup>
         <optgroup label="Elsewhere">
           {#if session.cwd}<option value="terminal">Open folder in system terminal</option>{/if}
+          <option value="link">Copy link to this session</option>
           <option value="command">Copy resume command</option>
           <option value="id">Copy session ID</option>
         </optgroup>

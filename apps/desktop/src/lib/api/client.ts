@@ -2,6 +2,16 @@ import { invoke } from '@tauri-apps/api/core';
 
 const inTauri = '__TAURI_INTERNALS__' in window;
 
+/** Calls `open` with a session id for the link Harbor was started with and for each link opened later. */
+export async function onSessionLink(open: (sessionId: string) => void): Promise<() => void> {
+  if (!inTauri) return () => {};
+  const { listen } = await import('@tauri-apps/api/event');
+  const stop = await listen<string>('open-session', (event) => open(event.payload));
+  const first = await invoke<string | null>('initial_session');
+  if (first) open(first);
+  return stop;
+}
+
 /** Zooms the whole window. A plain browser has its own zoom, so nothing happens there. */
 export async function setZoom(percent: number) {
   if (!inTauri) return;

@@ -43,7 +43,7 @@
     tabs,
   } from '../lib/stores/tabs.svelte';
   import { listScripts, runAutomation, runScript } from '../lib/api/automation';
-  import { setZoom } from '../lib/api/client';
+  import { onSessionLink, setZoom } from '../lib/api/client';
   import { takeDueSchedules } from '../lib/api/schedules';
   import { fontStack, MONO_FALLBACK, UI_FALLBACK } from '../lib/utils/fonts';
   import { saveSettings, settings } from '../lib/stores/settings.svelte';
@@ -128,6 +128,11 @@
     void check();
     const timer = setInterval(check, SCHEDULE_CHECK_MS);
     return () => clearInterval(timer);
+  });
+
+  $effect(() => {
+    const stop = onSessionLink(openSession);
+    return () => void stop.then((off) => off());
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));

@@ -2,12 +2,21 @@
 
 mod commands;
 mod events;
+mod links;
 mod state;
 
 fn main() {
     tauri::Builder::default()
+        // First, so a second launch hands its link to the running window and exits before doing anything else.
+        .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
+        .plugin(tauri_plugin_deep_link::init())
+        .setup(|app| {
+            links::listen(app.handle());
+            Ok(())
+        })
         .manage(state::AppState::new())
         .invoke_handler(tauri::generate_handler![
+            links::initial_session,
             commands::app::get_data_paths,
             commands::app::open_in_editor,
             commands::app::open_external_terminal,
