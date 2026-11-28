@@ -3,6 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "exports": { "./tokens.css": "./dist/tokens.css" },
-  "scripts": { "build": "node build.mjs" }
+  "exports": {
+    "./tokens.css": "./dist/tokens.css",
+    "./themes.json": "./dist/themes.json"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  }
 }

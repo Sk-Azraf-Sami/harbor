@@ -1,0 +1,25 @@
+const KEY = 'harbor.layout';
+
+export const LAYOUT_DEFAULTS = {
+  listWidth: 300,
+  detailsWidth: 280,
+  listOpen: true,
+  detailsOpen: true,
+  theme: 'harbor-dark',
+};
+
+export type Layout = typeof LAYOUT_DEFAULTS;
+
+function load(): Layout {
+  try {
+    return { ...LAYOUT_DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+  } catch {
+    return { ...LAYOUT_DEFAULTS };
+  }
+}
+
+export const layout = $state(load());
+
+export function saveLayout(value: Layout) {
+  localStorage.setItem(KEY, JSON.stringify(value));
+}

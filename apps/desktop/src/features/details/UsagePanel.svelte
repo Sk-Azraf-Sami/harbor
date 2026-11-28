@@ -51,11 +51,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    width: 280px;
-    flex: none;
     padding: 14px;
-    overflow-y: auto;
-    border-left: 1px solid var(--border-subtle);
   }
 
   section {

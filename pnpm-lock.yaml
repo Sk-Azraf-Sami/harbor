@@ -58,7 +58,11 @@ importers:
 
   packages/tokens: {}
 
-  packages/ui: {}
+  packages/ui:
+    dependencies:
+      svelte:
+        specifier: ^5.0.0
+        version: 5.59.2
 
 packages:
 

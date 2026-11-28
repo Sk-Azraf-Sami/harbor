@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
+  import { Splitter } from '@harbor/ui';
 
   import UsagePanel from '../features/details/UsagePanel.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
@@ -8,6 +9,8 @@
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
   import { listSessions } from '../lib/api/sessions';
+  import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
+  import Toolbar from './Toolbar.svelte';
 
   let sessions = $state<Session[]>([]);
   let selectedId = $state<string | null>(new URLSearchParams(location.search).get('session'));
@@ -21,13 +24,27 @@
       .then((list) => (sessions = list))
       .catch((e) => (error = String(e)));
   });
+
+  $effect(() => saveLayout($state.snapshot(layout)));
 </script>
 
-<div class="app th-harbor-dark">
-  <aside>
-    <SessionList {sessions} {selectedId} onselect={(id) => (selectedId = id)} />
-  </aside>
+<div class="app th-{layout.theme}">
+  {#if layout.listOpen}
+    <aside style:width="{layout.listWidth}px">
+      <SessionList {sessions} {selectedId} onselect={(id) => (selectedId = id)} />
+    </aside>
+    <Splitter
+      label="Resize session list"
+      value={layout.listWidth}
+      min={220}
+      max={480}
+      reset={LAYOUT_DEFAULTS.listWidth}
+      onchange={(w) => (layout.listWidth = w)}
+    />
+  {/if}
+
   <main>
+    <Toolbar />
     {#if error}
       <p role="alert">{error}</p>
     {:else if selected}
@@ -43,7 +60,18 @@
             <ResumeBar session={selected} onresume={() => (liveId = selected.id)} />
           {/if}
         </div>
-        <UsagePanel session={selected} />
+        {#if layout.detailsOpen}
+          <Splitter
+            label="Resize session details"
+            value={layout.detailsWidth}
+            min={220}
+            max={480}
+            direction={-1}
+            reset={LAYOUT_DEFAULTS.detailsWidth}
+            onchange={(w) => (layout.detailsWidth = w)}
+          />
+          <div class="details" style:width="{layout.detailsWidth}px"><UsagePanel session={selected} /></div>
+        {/if}
       </div>
     {:else}
       <p class="hint">Pick a session from the list.</p>
@@ -56,15 +84,13 @@
     display: flex;
     height: 100%;
     color: var(--text-1);
-    background: var(--surface-1);
+    background: var(--surface-0);
   }
 
-  aside {
-    width: 300px;
+  aside,
+  .details {
     flex: none;
     min-height: 0;
-    border-right: 1px solid var(--border-subtle);
-    background: var(--surface-0);
   }
 
   main {
@@ -73,7 +99,6 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
-    background: var(--surface-0);
   }
 
   .work {
@@ -86,13 +111,17 @@
     display: flex;
     flex-direction: column;
     flex: 1;
-    min-width: 0;
+    min-width: 280px;
     min-height: 0;
   }
 
   .scroll {
     flex: 1;
     min-height: 0;
+    overflow-y: auto;
+  }
+
+  .details {
     overflow-y: auto;
   }
 
