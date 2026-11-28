@@ -1,9 +1,9 @@
 use std::{fs, io::BufReader, path::PathBuf, time::UNIX_EPOCH};
 
 use harbor_app::{ports::SessionStore, AppError};
-use harbor_domain::{Session, SessionId, Turn};
+use harbor_domain::{Activity, Session, SessionId, Turn};
 
-use crate::{read_turns, summarise};
+use crate::{read_activity, read_turns, summarise};
 
 /// Reads `<root>/<project>/<session-id>.jsonl`, the layout Claude Code uses under `~/.claude/projects`.
 pub struct FsSessionStore {
@@ -13,6 +13,19 @@ pub struct FsSessionStore {
 impl FsSessionStore {
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
+    }
+}
+
+impl FsSessionStore {
+    fn open(&self, project: &str, id: &SessionId) -> Result<BufReader<fs::File>, AppError> {
+        // Both parts come from the UI, so neither may point outside the projects folder.
+        if !is_plain_name(project) || !is_plain_name(&id.0) {
+            return Err(AppError::InvalidReference);
+        }
+        let path = self.root.join(project).join(format!("{}.jsonl", id.0));
+        fs::File::open(path)
+            .map(BufReader::new)
+            .map_err(|_| AppError::NotFound)
     }
 }
 
@@ -55,13 +68,12 @@ impl SessionStore for FsSessionStore {
     }
 
     fn transcript(&self, project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError> {
-        // Both parts come from the UI, so neither may point outside the projects folder.
-        if !is_plain_name(project) || !is_plain_name(&id.0) {
-            return Err(AppError::InvalidReference);
-        }
-        let path = self.root.join(project).join(format!("{}.jsonl", id.0));
-        let file = fs::File::open(path).map_err(|_| AppError::NotFound)?;
-        Ok(read_turns(BufReader::new(file)))
+        Ok(read_turns(self.open(project, id)?))
+    }
+
+    fn activity(&self, project: &str, id: &SessionId) -> Result<Activity, AppError> {
+        let cwd = summarise(self.open(project, id)?).cwd;
+        Ok(read_activity(self.open(project, id)?, cwd.as_deref()))
     }
 }
 

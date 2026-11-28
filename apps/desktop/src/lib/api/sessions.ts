@@ -1,7 +1,15 @@
-import type { FileDiff, GitStatus, SearchHit, Session, Turn, UsageReport } from '@harbor/bindings';
+import type { Activity, FileDiff, GitStatus, SearchHit, Session, Turn, UsageReport } from '@harbor/bindings';
 
 import { call } from './client';
-import { sampleDiff, sampleGitStatus, sampleSearch, sampleSessions, sampleTranscript, sampleUsage } from './fixtures';
+import {
+  sampleActivity,
+  sampleDiff,
+  sampleGitStatus,
+  sampleSearch,
+  sampleSessions,
+  sampleTranscript,
+  sampleUsage,
+} from './fixtures';
 
 export const listSessions = () => call<Session[]>('list_sessions', {}, sampleSessions);
 
@@ -20,3 +28,6 @@ export const searchSessions = (query: string, regex: boolean) =>
   call<SearchHit[]>('search_sessions', { query, regex }, sampleSearch);
 
 export const getUsageReport = () => call<UsageReport>('get_usage_report', {}, sampleUsage);
+
+export const getActivity = (session: Pick<Session, 'project' | 'id'>) =>
+  call<Activity>('get_activity', { project: session.project, id: session.id }, sampleActivity);

@@ -3,7 +3,9 @@
 
   import { getTranscript } from '../../lib/api/sessions';
 
-  let { session }: { session: Session } = $props();
+  let { session, focusPrompt = null }: { session: Session; focusPrompt?: number | null } = $props();
+
+  let root: HTMLDivElement;
 
   let turns = $state<Turn[]>([]);
   let status = $state<'loading' | 'ready' | 'error'>('loading');
@@ -20,16 +22,30 @@
       })
       .catch(() => (status = 'error'));
   });
+
+  const promptNumber = $derived.by(() => {
+    let n = -1;
+    return turns.map((turn) => (turn.role === 'user' ? ++n : -1));
+  });
+
+  $effect(() => {
+    if (focusPrompt === null || status !== 'ready') return;
+    root.querySelector(`[data-prompt="${focusPrompt}"]`)?.scrollIntoView({ block: 'center' });
+  });
 </script>
 
-<div class="transcript" aria-label="Transcript" aria-busy={status === 'loading'}>
+<div class="transcript" aria-label="Transcript" aria-busy={status === 'loading'} bind:this={root}>
   {#if status === 'error'}
     <p role="alert">This session's file could not be read.</p>
   {:else if status === 'ready' && turns.length === 0}
     <p class="note">This session has no messages yet.</p>
   {:else}
     {#each turns as turn, i (i)}
-      <article class={turn.role}>
+      <article
+        class={turn.role}
+        class:focused={promptNumber[i] === focusPrompt && focusPrompt !== null}
+        data-prompt={promptNumber[i] >= 0 ? promptNumber[i] : undefined}
+      >
         <span class="mark" aria-hidden="true">{turn.role === 'user' ? '>' : '●'}</span>
         <div class="body">
           <span class="sr-only">{turn.role === 'user' ? 'You' : 'Claude'}:</span>
@@ -56,6 +72,13 @@
   article {
     display: flex;
     gap: 10px;
+    padding: 2px 6px;
+    margin: -2px -6px;
+    border-radius: 5px;
+  }
+
+  .focused {
+    background: var(--accent-subtle);
   }
 
   .mark {

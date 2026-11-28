@@ -3,13 +3,14 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use harbor_domain::{FileDiff, GitStatus, Session, SessionId, Turn};
+use harbor_domain::{Activity, FileDiff, GitStatus, Session, SessionId, Turn};
 
 use crate::AppError;
 
 pub trait SessionStore: Send + Sync {
     fn list(&self) -> Result<Vec<Session>, AppError>;
     fn transcript(&self, project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError>;
+    fn activity(&self, project: &str, id: &SessionId) -> Result<Activity, AppError>;
 }
 
 pub trait Marks: Send + Sync {

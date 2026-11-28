@@ -1,6 +1,6 @@
 use std::cmp::Reverse;
 
-use harbor_domain::{SearchHit, Session, SessionId, Turn, UsageReport};
+use harbor_domain::{Activity, SearchHit, Session, SessionId, Turn, UsageReport};
 
 use crate::{
     ports::{Marks, SessionStore},
@@ -71,5 +71,9 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
 
     pub fn usage(&self) -> Result<UsageReport, AppError> {
         Ok(usage_report(&self.recent()?))
+    }
+
+    pub fn activity(&self, project: &str, id: &SessionId) -> Result<Activity, AppError> {
+        self.store.activity(project, id)
     }
 }

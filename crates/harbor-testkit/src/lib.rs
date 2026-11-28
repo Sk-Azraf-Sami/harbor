@@ -4,7 +4,7 @@ use harbor_app::{
     ports::{Marks, SessionStore},
     AppError,
 };
-use harbor_domain::{Role, Session, SessionDetails, SessionId, Turn};
+use harbor_domain::{Activity, Role, Session, SessionDetails, SessionId, Turn};
 
 pub struct FakeSessionStore {
     sessions: Vec<Session>,
@@ -27,6 +27,10 @@ impl SessionStore for FakeSessionStore {
             text: format!("prompt in {}", id.0),
             tools: Vec::new(),
         }])
+    }
+
+    fn activity(&self, _project: &str, _id: &SessionId) -> Result<Activity, AppError> {
+        Ok(Activity::default())
     }
 }
 

@@ -96,3 +96,15 @@ export interface UsageReport {
   byModel: UsageBucket[];
   topSessions: SessionUsage[];
 }
+
+export interface FileTouch {
+  path: string;
+  op: 'read' | 'edited' | 'written';
+  times: number;
+}
+
+export interface Activity {
+  prompts: string[];
+  files: FileTouch[];
+  commands: string[];
+}

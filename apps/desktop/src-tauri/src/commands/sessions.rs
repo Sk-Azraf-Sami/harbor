@@ -1,7 +1,9 @@
 use std::path::Path;
 
 use harbor_app::ports::Git;
-use harbor_domain::{FileDiff, GitStatus, SearchHit, Session, SessionId, Turn, UsageReport};
+use harbor_domain::{
+    Activity, FileDiff, GitStatus, SearchHit, Session, SessionId, Turn, UsageReport,
+};
 use tauri::State;
 
 use crate::state::AppState;
@@ -84,4 +86,16 @@ pub fn search_sessions(
 #[tauri::command(async)]
 pub fn get_usage_report(state: State<'_, AppState>) -> Result<UsageReport, String> {
     state.sessions.usage().map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+pub fn get_activity(
+    state: State<'_, AppState>,
+    project: String,
+    id: String,
+) -> Result<Activity, String> {
+    state
+        .sessions
+        .activity(&project, &SessionId(id))
+        .map_err(|e| e.to_string())
 }

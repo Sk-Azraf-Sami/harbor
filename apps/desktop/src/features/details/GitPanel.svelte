@@ -75,7 +75,6 @@
     flex-direction: column;
     gap: 6px;
     padding: 14px;
-    border-top: 1px solid var(--border-subtle);
   }
 
   h2 {

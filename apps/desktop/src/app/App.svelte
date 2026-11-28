@@ -2,8 +2,7 @@
   import type { Session } from '@harbor/bindings';
   import { Splitter } from '@harbor/ui';
 
-  import GitPanel from '../features/details/GitPanel.svelte';
-  import UsagePanel from '../features/details/UsagePanel.svelte';
+  import DetailsPanel from '../features/details/DetailsPanel.svelte';
   import UsagePage from '../features/usage/UsagePage.svelte';
   import NewSessionDialog from '../features/new-session/NewSessionDialog.svelte';
   import { repositories } from '../features/sessions/views';
@@ -27,6 +26,7 @@
   let error = $state('');
   let view = $state<View>({ kind: 'all' });
   let creating = $state(false);
+  let focus = $state<{ sessionId: string; prompt: number } | null>(null);
   let preview = $state<{ sessionId: string; file: string } | null>(null);
 
   const byId = $derived(new Map(sessions.map((s) => [s.id, s])));
@@ -133,7 +133,9 @@
         {#if activeTab?.kind === 'page'}
           <div class="scroll"><UsagePage onopen={openSession} /></div>
         {:else if selected && !isLive}
-          <div class="scroll"><Transcript session={selected} /></div>
+          <div class="scroll">
+            <Transcript session={selected} focusPrompt={focus?.sessionId === selected.id ? focus.prompt : null} />
+          </div>
           <ResumeBar session={selected} onresume={() => resume(selected.id)} />
         {:else if !activeTab}
           <p class="hint">Pick a session from the list, or press + for a shell.</p>
@@ -168,11 +170,11 @@
           onchange={(w) => (layout.detailsWidth = w)}
         />
         <div class="details" style:width="{layout.detailsWidth}px">
-          <UsagePanel session={selected} />
-          <GitPanel
+          <DetailsPanel
             session={selected}
             openFile={previewFile}
-            onopen={(file) => openPreview(selected.id, file)}
+            onopenfile={(file) => openPreview(selected.id, file)}
+            onprompt={(prompt) => (focus = { sessionId: selected.id, prompt })}
           />
         </div>
       {/if}
@@ -243,10 +245,6 @@
   .scroll {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-  }
-
-  .details {
     overflow-y: auto;
   }
 

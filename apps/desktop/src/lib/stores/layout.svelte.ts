@@ -1,5 +1,7 @@
 const KEY = 'harbor.layout';
 
+export type DetailsTab = 'usage' | 'changes' | 'prompts' | 'files' | 'commands';
+
 export const LAYOUT_DEFAULTS = {
   listWidth: 300,
   detailsWidth: 280,
@@ -8,6 +10,7 @@ export const LAYOUT_DEFAULTS = {
   listOpen: true,
   detailsOpen: true,
   theme: 'harbor-dark',
+  detailsTab: 'usage' as DetailsTab,
   diffMode: 'unified' as 'unified' | 'split',
 };
 

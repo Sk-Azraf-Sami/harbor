@@ -1,4 +1,13 @@
-import type { FileDiff, GitStatus, SearchHit, Session, TokenUsage, Turn, UsageReport } from '@harbor/bindings';
+import type {
+  Activity,
+  FileDiff,
+  GitStatus,
+  SearchHit,
+  Session,
+  TokenUsage,
+  Turn,
+  UsageReport,
+} from '@harbor/bindings';
 
 const now = Math.floor(Date.now() / 1000);
 
@@ -111,3 +120,16 @@ export function sampleUsage(): UsageReport {
     ],
   };
 }
+
+export const sampleActivity = (): Activity => ({
+  prompts: [
+    'Why is the cart total wrong when a discount code is used?',
+    'Apply the discount before saving the total, and never let it go below zero.',
+  ],
+  files: [
+    { path: 'test/cartTotal.discount.test.ts', op: 'written', times: 1 },
+    { path: 'src/cart/total.ts', op: 'edited', times: 3 },
+    { path: 'src/cart/discounts.ts', op: 'read', times: 1 },
+  ],
+  commands: ['npm test -- cartTotal', 'npx tsc --noEmit'],
+});

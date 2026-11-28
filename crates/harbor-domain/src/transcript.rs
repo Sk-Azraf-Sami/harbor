@@ -25,6 +25,30 @@ pub struct SearchHit {
     pub total: u32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FileOp {
+    Read,
+    Edited,
+    Written,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileTouch {
+    pub path: String,
+    /// The strongest thing done to the file: a write outranks an edit, which outranks a read.
+    pub op: FileOp,
+    pub times: u32,
+}
+
+/// What a session did, as far as its transcript records it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Activity {
+    pub prompts: Vec<String>,
+    pub files: Vec<FileTouch>,
+    pub commands: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Turn {
     pub role: Role,

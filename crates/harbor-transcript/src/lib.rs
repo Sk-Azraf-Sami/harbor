@@ -1,9 +1,11 @@
+mod activity;
 mod line;
 mod store;
 mod summary;
 mod turns;
 mod usage;
 
+pub use activity::read_activity;
 pub use store::FsSessionStore;
 pub use summary::summarise;
 pub use turns::read_turns;
