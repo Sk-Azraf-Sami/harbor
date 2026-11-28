@@ -1,0 +1,94 @@
+<script lang="ts">
+  import type { Session, Turn } from '@harbor/bindings';
+
+  import { getTranscript } from '../../lib/api/sessions';
+
+  let { session }: { session: Session } = $props();
+
+  let turns = $state<Turn[]>([]);
+  let status = $state<'loading' | 'ready' | 'error'>('loading');
+
+  $effect(() => {
+    const wanted = session.id;
+    status = 'loading';
+    getTranscript(session)
+      .then((list) => {
+        // A slower earlier request must not overwrite the session now on screen.
+        if (wanted !== session.id) return;
+        turns = list;
+        status = 'ready';
+      })
+      .catch(() => (status = 'error'));
+  });
+</script>
+
+<div class="transcript" aria-label="Transcript" aria-busy={status === 'loading'}>
+  {#if status === 'error'}
+    <p role="alert">This session's file could not be read.</p>
+  {:else if status === 'ready' && turns.length === 0}
+    <p class="note">This session has no messages yet.</p>
+  {:else}
+    {#each turns as turn, i (i)}
+      <article class={turn.role}>
+        <span class="mark" aria-hidden="true">{turn.role === 'user' ? '>' : '●'}</span>
+        <div class="body">
+          <span class="sr-only">{turn.role === 'user' ? 'You' : 'Claude'}:</span>
+          {#if turn.text}<p>{turn.text}</p>{/if}
+          {#each turn.tools as tool, t (t)}
+            <p class="tool">⎿ {tool}</p>
+          {/each}
+        </div>
+      </article>
+    {/each}
+  {/if}
+</div>
+
+<style>
+  .transcript {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 20px;
+    font-family: var(--font-mono);
+    line-height: 1.65;
+  }
+
+  article {
+    display: flex;
+    gap: 10px;
+  }
+
+  .mark {
+    flex: none;
+    width: 1.2em;
+    color: var(--accent-text);
+  }
+
+  .body {
+    min-width: 0;
+  }
+
+  p {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .user p {
+    font-weight: 500;
+  }
+
+  .tool {
+    color: var(--text-2);
+  }
+
+  .note {
+    color: var(--text-3);
+    font-family: var(--font-ui);
+  }
+
+  [role='alert'] {
+    color: var(--danger-text);
+    font-family: var(--font-ui);
+  }
+</style>

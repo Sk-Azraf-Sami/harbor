@@ -29,9 +29,19 @@ pub(crate) struct Message {
 #[serde(untagged)]
 pub(crate) enum Content {
     Text(String),
-    Blocks(serde::de::IgnoredAny),
+    Blocks(Vec<Block>),
     #[default]
     None,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub(crate) struct Block {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub text: Option<String>,
+    pub name: Option<String>,
+    pub input: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize, Default, Clone, Copy)]

@@ -1,6 +1,6 @@
 use std::cmp::Reverse;
 
-use harbor_domain::Session;
+use harbor_domain::{Session, SessionId, Turn};
 
 use crate::{ports::SessionStore, AppError};
 
@@ -17,5 +17,9 @@ impl<S: SessionStore> SessionService<S> {
         let mut sessions = self.store.list()?;
         sessions.sort_by_key(|s| Reverse(s.updated_unix));
         Ok(sessions)
+    }
+
+    pub fn transcript(&self, project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError> {
+        self.store.transcript(project, id)
     }
 }

@@ -1,5 +1,5 @@
 use harbor_app::{ports::SessionStore, AppError};
-use harbor_domain::{Session, SessionDetails, SessionId};
+use harbor_domain::{Session, SessionDetails, SessionId, Turn};
 
 pub struct FakeSessionStore {
     sessions: Vec<Session>,
@@ -14,6 +14,10 @@ impl FakeSessionStore {
 impl SessionStore for FakeSessionStore {
     fn list(&self) -> Result<Vec<Session>, AppError> {
         Ok(self.sessions.clone())
+    }
+
+    fn transcript(&self, _project: &str, _id: &SessionId) -> Result<Vec<Turn>, AppError> {
+        Ok(Vec::new())
     }
 }
 

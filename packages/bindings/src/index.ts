@@ -19,3 +19,9 @@ export interface Session {
   usage: TokenUsage;
   contextTokens: number;
 }
+
+export interface Turn {
+  role: 'user' | 'assistant';
+  text: string;
+  tools: string[];
+}

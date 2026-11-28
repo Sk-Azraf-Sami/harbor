@@ -1,9 +1,9 @@
 use std::{fs, io::BufReader, path::PathBuf, time::UNIX_EPOCH};
 
 use harbor_app::{ports::SessionStore, AppError};
-use harbor_domain::{Session, SessionId};
+use harbor_domain::{Session, SessionId, Turn};
 
-use crate::summarise;
+use crate::{read_turns, summarise};
 
 /// Reads `<root>/<project>/<session-id>.jsonl`, the layout Claude Code uses under `~/.claude/projects`.
 pub struct FsSessionStore {
@@ -52,6 +52,20 @@ impl SessionStore for FsSessionStore {
         }
         Ok(sessions)
     }
+
+    fn transcript(&self, project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError> {
+        // Both parts come from the UI, so neither may point outside the projects folder.
+        if !is_plain_name(project) || !is_plain_name(&id.0) {
+            return Err(AppError::InvalidReference);
+        }
+        let path = self.root.join(project).join(format!("{}.jsonl", id.0));
+        let file = fs::File::open(path).map_err(|_| AppError::NotFound)?;
+        Ok(read_turns(BufReader::new(file)))
+    }
+}
+
+fn is_plain_name(name: &str) -> bool {
+    !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', '\0'])
 }
 
 #[cfg(test)]
@@ -62,6 +76,22 @@ mod tests {
     fn missing_root_is_an_empty_list() {
         let store = FsSessionStore::new("/nonexistent/harbor-test");
         assert!(store.list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn transcript_rejects_paths_that_leave_the_root() {
+        let store = FsSessionStore::new("/tmp");
+        for (project, id) in [("..", "x"), ("a/b", "x"), ("a", "../x"), ("", "x")] {
+            let got = store.transcript(project, &SessionId(id.into()));
+            assert!(
+                matches!(got, Err(AppError::InvalidReference)),
+                "{project} {id}"
+            );
+        }
+        assert!(matches!(
+            store.transcript("a", &SessionId("missing".into())),
+            Err(AppError::NotFound)
+        ));
     }
 
     #[test]

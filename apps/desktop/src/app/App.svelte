@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
 
+  import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
+  import Transcript from '../features/transcript/Transcript.svelte';
   import { listSessions } from '../lib/api/sessions';
 
   let sessions = $state<Session[]>([]);
-  let selectedId = $state<string | null>(null);
+  let selectedId = $state<string | null>(new URLSearchParams(location.search).get('session'));
   let error = $state('');
 
   const selected = $derived(sessions.find((s) => s.id === selectedId) ?? null);
@@ -25,7 +27,8 @@
     {#if error}
       <p role="alert">{error}</p>
     {:else if selected}
-      <h1>{selected.title ?? 'Untitled session'}</h1>
+      <SessionHeader session={selected} />
+      <div class="scroll"><Transcript session={selected} /></div>
     {:else}
       <p class="hint">Pick a session from the list.</p>
     {/if}
@@ -49,17 +52,24 @@
   }
 
   main {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-width: 0;
-    padding: 20px 24px;
-    overflow: auto;
+    min-height: 0;
     background: var(--surface-0);
   }
 
-  h1 {
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .hint,
+  [role='alert'] {
     margin: 0;
-    font-size: 17px;
-    font-weight: 550;
+    padding: 20px 24px;
   }
 
   .hint {

@@ -1,4 +1,4 @@
-import type { Session } from '@harbor/bindings';
+import type { Session, Turn } from '@harbor/bindings';
 
 const now = Math.floor(Date.now() / 1000);
 
@@ -24,4 +24,19 @@ export const sampleSessions = (): Session[] => [
   make('s4', 'Weather station data import', '/home/me/hobby/weather', 'main', 86_400, 162_000, 2_260_000),
   make('s5', 'Recipe scaler: metric and cups', '/home/me/hobby/recipes', 'main', 3 * 86_400, 94_000, 430_000),
   make('s6', 'Compare charting libraries', '/home/me/side/charts', 'main', 9 * 86_400, 132_000, 980_000),
+];
+
+export const sampleTranscript = (): Turn[] => [
+  { role: 'user', text: 'Why is the cart total wrong when a discount code is used?', tools: [] },
+  {
+    role: 'assistant',
+    text: 'The total is worked out before the discount is applied, so the code changes nothing.',
+    tools: ['Read  src/cart/total.ts'],
+  },
+  { role: 'user', text: 'Apply the discount before saving the total, and never let it go below zero.', tools: [] },
+  {
+    role: 'assistant',
+    text: 'I will apply the discount inside cartTotal() and clamp the result at zero.',
+    tools: ['Edit  src/cart/total.ts', 'Bash  npm test -- cartTotal'],
+  },
 ];
