@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
 
+  import UsagePanel from '../features/details/UsagePanel.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
@@ -28,7 +29,10 @@
       <p role="alert">{error}</p>
     {:else if selected}
       <SessionHeader session={selected} />
-      <div class="scroll"><Transcript session={selected} /></div>
+      <div class="work">
+        <div class="scroll"><Transcript session={selected} /></div>
+        <UsagePanel session={selected} />
+      </div>
     {:else}
       <p class="hint">Pick a session from the list.</p>
     {/if}
@@ -60,9 +64,15 @@
     background: var(--surface-0);
   }
 
-  .scroll {
+  .work {
+    display: flex;
     flex: 1;
     min-height: 0;
+  }
+
+  .scroll {
+    flex: 1;
+    min-width: 0;
     overflow-y: auto;
   }
 
