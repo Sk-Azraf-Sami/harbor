@@ -203,7 +203,8 @@
 
   .heading {
     gap: 4px;
-    flex: 1;
+    /* Not allowed to grow: in this column that would stretch the heading over any free space below. */
+    flex: none;
     height: 26px;
     margin-top: 10px;
     padding: 0 4px;
@@ -230,6 +231,10 @@
   .split {
     display: flex;
     align-items: flex-end;
+  }
+
+  .split .heading {
+    flex: 1;
   }
 
   .add {
