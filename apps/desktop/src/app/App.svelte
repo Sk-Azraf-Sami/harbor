@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+
   import type { Folder, Session } from '@harbor/bindings';
   import { Splitter } from '@harbor/ui';
 
@@ -59,7 +61,8 @@
 
   let sessions = $state<Session[]>([]);
   let error = $state('');
-  let view = $state<View>({ kind: 'all' });
+  let view = $state<View>(untrack(() => $state.snapshot(layout.view)) as View);
+  $effect(() => void (layout.view = $state.snapshot(view)));
   let creating = $state(false);
   let scripts = $state<string[]>([]);
   // Session ids that existed when each new-session tab was opened, to tell afterwards which one it created.
@@ -103,7 +106,11 @@
       .then((list) => (sessions = list))
       .catch((e) => (error = String(e)));
     listFolders()
-      .then((list) => (folders = list))
+      .then((list) => {
+        folders = list;
+        // A remembered folder may have been deleted since.
+        if (view.kind === 'folder' && !list.some((f) => f.id === (view as { id: number }).id)) view = { kind: 'all' };
+      })
       .catch((e) => (error = String(e)));
     listScripts()
       .then((list) => (scripts = list))

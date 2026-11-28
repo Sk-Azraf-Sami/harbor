@@ -207,9 +207,55 @@ pub fn notify(title: String, body: String) {
     );
 }
 
+const MAX_UI_STATE_BYTES: usize = 256 * 1024;
+
+fn ui_state_file() -> PathBuf {
+    harbor_store::default_path().with_file_name("ui-state.json")
+}
+
+/// How the window was left: open panels, folded sections, theme, tabs and settings.
+#[tauri::command]
+pub fn load_ui_state() -> Option<String> {
+    let text = std::fs::read_to_string(ui_state_file()).ok()?;
+    is_ui_state(&text).then_some(text)
+}
+
+/// Kept in a file of Harbor's own because the webview only writes its storage to disk now and then,
+/// and loses recent changes when the app is stopped abruptly.
+#[tauri::command]
+pub fn save_ui_state(state: String) -> Result<(), String> {
+    if !is_ui_state(&state) {
+        return Err("not a valid window state".into());
+    }
+    let file = ui_state_file();
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    }
+    // Written beside the target and renamed, so a crash mid-write cannot leave half a file.
+    let draft = file.with_extension("json.tmp");
+    std::fs::write(&draft, state).map_err(|e| e.to_string())?;
+    std::fs::rename(draft, file).map_err(|e| e.to_string())
+}
+
+fn is_ui_state(text: &str) -> bool {
+    text.len() <= MAX_UI_STATE_BYTES
+        && serde_json::from_str::<serde_json::Value>(text).is_ok_and(|v| v.is_object())
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_plain_name;
+
+    #[test]
+    fn window_state_must_be_a_json_object_of_sane_size() {
+        assert!(super::is_ui_state(r#"{"harbor.layout":"{}"}"#));
+        assert!(!super::is_ui_state("[1,2]"));
+        assert!(!super::is_ui_state("not json"));
+        assert!(!super::is_ui_state(&format!(
+            r#"{{"a":"{}"}}"#,
+            "x".repeat(300_000)
+        )));
+    }
 
     #[test]
     fn script_names_cannot_be_paths() {

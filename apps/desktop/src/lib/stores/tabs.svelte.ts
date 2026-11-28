@@ -1,4 +1,5 @@
 import type { NewSessionForm } from '../../features/new-session/form';
+import { remember } from './persist';
 import { settings } from './settings.svelte';
 
 export type Tab =
@@ -31,7 +32,7 @@ function load(): { items: Tab[]; active: string | null } {
 }
 
 export function saveTabs(items: Tab[], active: string | null) {
-  localStorage.setItem(KEY, JSON.stringify(savedTabs(items, active)));
+  remember(KEY, JSON.stringify(savedTabs(items, active)));
 }
 
 const restored = load();

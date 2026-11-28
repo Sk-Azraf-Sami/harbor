@@ -1,3 +1,5 @@
+import { remember } from './persist';
+
 const KEY = 'harbor.layout';
 
 export type DetailsTab = 'usage' | 'changes' | 'prompts' | 'files' | 'commands' | 'tasks';
@@ -18,6 +20,8 @@ export const LAYOUT_DEFAULTS = {
   mainOpen: true,
   /** Sidebar sections the user has folded away. */
   collapsed: [] as string[],
+  /** What the session list was showing: all sessions, a folder, a project and so on. */
+  view: { kind: 'all' } as { kind: string; [key: string]: unknown },
   theme: 'harbor-dark',
   detailsTab: 'usage' as DetailsTab,
   diffMode: 'unified' as 'unified' | 'split',
@@ -45,5 +49,5 @@ function load(): Layout {
 export const layout = $state(load());
 
 export function saveLayout(value: Layout) {
-  localStorage.setItem(KEY, JSON.stringify(value));
+  remember(KEY, JSON.stringify(value));
 }

@@ -1,3 +1,5 @@
+import { remember } from './persist';
+
 const KEY = 'harbor.settings';
 
 export interface Template {
@@ -48,5 +50,5 @@ function load(): Settings {
 export const settings = $state(load());
 
 export function saveSettings(value: Settings) {
-  localStorage.setItem(KEY, JSON.stringify(value));
+  remember(KEY, JSON.stringify(value));
 }
