@@ -1,0 +1,11 @@
+{
+  "name": "harbor",
+  "private": true,
+  "packageManager": "pnpm@11.5.0",
+  "scripts": {
+    "dev": "pnpm --filter @harbor/desktop tauri dev",
+    "build": "pnpm --filter @harbor/desktop tauri build",
+    "tokens": "pnpm --filter @harbor/tokens build",
+    "check": "pnpm -r check"
+  }
+}

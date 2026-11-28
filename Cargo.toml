@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = ["apps/desktop/src-tauri", "apps/cli", "crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+publish = false
+
+[workspace.dependencies]
+harbor-domain = { path = "crates/harbor-domain" }
+harbor-app = { path = "crates/harbor-app" }
+harbor-transcript = { path = "crates/harbor-transcript" }
+harbor-store = { path = "crates/harbor-store" }
+harbor-git = { path = "crates/harbor-git" }
+harbor-pty = { path = "crates/harbor-pty" }
+harbor-hooks = { path = "crates/harbor-hooks" }
+harbor-scheduler = { path = "crates/harbor-scheduler" }
+harbor-testkit = { path = "crates/harbor-testkit" }
+
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-build = { version = "2", features = [] }
+thiserror = "2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

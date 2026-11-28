@@ -1,0 +1,70 @@
+use std::{fs, path::PathBuf, time::UNIX_EPOCH};
+
+use harbor_app::{ports::SessionStore, AppError};
+use harbor_domain::{Session, SessionId};
+
+/// Reads `<root>/<project>/<session-id>.jsonl`, the layout Claude Code uses under `~/.claude/projects`.
+pub struct FsSessionStore {
+    root: PathBuf,
+}
+
+impl FsSessionStore {
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self { root: root.into() }
+    }
+}
+
+impl SessionStore for FsSessionStore {
+    fn list(&self) -> Result<Vec<Session>, AppError> {
+        let mut sessions = Vec::new();
+        let Ok(projects) = fs::read_dir(&self.root) else {
+            return Ok(sessions);
+        };
+        for project in projects.flatten().filter(|p| p.path().is_dir()) {
+            let name = project.file_name().to_string_lossy().into_owned();
+            let files = fs::read_dir(project.path()).map_err(|e| AppError::Store(e.to_string()))?;
+            for file in files.flatten() {
+                let path = file.path();
+                if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+                    continue;
+                }
+                let Some(id) = path.file_stem().and_then(|s| s.to_str()) else { continue };
+                let updated_unix = file
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map(|d| d.as_secs());
+                sessions.push(Session { id: SessionId(id.into()), project: name.clone(), updated_unix });
+            }
+        }
+        Ok(sessions)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_root_is_an_empty_list() {
+        let store = FsSessionStore::new("/nonexistent/harbor-test");
+        assert!(store.list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn lists_only_jsonl_files() {
+        let root = std::env::temp_dir().join(format!("harbor-transcript-{}", std::process::id()));
+        let project = root.join("-home-me-app");
+        fs::create_dir_all(&project).unwrap();
+        fs::write(project.join("abc.jsonl"), "").unwrap();
+        fs::write(project.join("notes.txt"), "").unwrap();
+
+        let sessions = FsSessionStore::new(&root).list().unwrap();
+        fs::remove_dir_all(&root).unwrap();
+
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0].id.0, "abc");
+        assert_eq!(sessions[0].project, "-home-me-app");
+    }
+}

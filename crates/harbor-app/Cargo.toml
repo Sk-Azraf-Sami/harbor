@@ -1,0 +1,16 @@
+[package]
+name = "harbor-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+harbor-domain.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+harbor-testkit.workspace = true
+
+[lints]
+workspace = true
