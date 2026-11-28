@@ -3,6 +3,7 @@ import type {
   FileDiff,
   GitStatus,
   ImagePreview,
+  MemoryFile,
   SearchHit,
   Session,
   TokenUsage,
@@ -149,3 +150,15 @@ export const sampleImage = (): ImagePreview => ({
     `<rect x="264" y="16" width="104" height="32" rx="6" fill="#e6f6ec" stroke="#16a34a"/><text x="316" y="36" text-anchor="middle">Apply discount</text>`,
   ),
 });
+
+export const sampleMemory = (): MemoryFile[] => [
+  {
+    scope: 'central',
+    name: 'CLAUDE.md',
+    path: '/home/me/.claude/CLAUDE.md',
+    tokens: 1100,
+    content: '# Global rules\n\n## Commits\n- Keep commits small\n- Write the subject as a short sentence\n\n## Tests\nRun them before saying a change is done.\n\n```\nnpm test\n```\n',
+  },
+  { scope: 'local', name: 'CLAUDE.md', path: '/home/me/work/shop-api/CLAUDE.md', tokens: 2400, content: '# Shop API\n\n- npm run dev starts the API\n' },
+  { scope: 'local', name: 'testing.md', path: '/home/me/work/shop-api/.claude/rules/testing.md', tokens: 500, content: '# Testing rules\n\n- One behaviour per test\n' },
+];

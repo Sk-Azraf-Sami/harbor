@@ -2,17 +2,18 @@
   import type { Session } from '@harbor/bindings';
 
   import { repositories, type View } from '../features/sessions/views';
+  import type { PageId } from '../lib/stores/tabs.svelte';
 
   interface Props {
     sessions: Session[];
     view: View;
     onview: (view: View) => void;
-    onusage: () => void;
-    usageOpen: boolean;
+    onpage: (page: PageId) => void;
+    openPage: PageId | null;
     onnew: () => void;
   }
 
-  let { sessions, view, onview, onusage, usageOpen, onnew }: Props = $props();
+  let { sessions, view, onview, onpage, openPage, onnew }: Props = $props();
 
   const repos = $derived(repositories(sessions));
   const pinned = $derived(sessions.filter((s) => s.pinned).length);
@@ -36,8 +37,11 @@
   <button aria-current={view.kind === 'search'} onclick={() => onview({ kind: 'search' })}>
     <span class="name">Search transcripts</span>
   </button>
-  <button aria-current={usageOpen} onclick={onusage}>
+  <button aria-current={openPage === 'usage'} onclick={() => onpage('usage')}>
     <span class="name">Token usage</span>
+  </button>
+  <button aria-current={openPage === 'memory'} onclick={() => onpage('memory')}>
+    <span class="name">Memory</span>
   </button>
 
   <h2>Repositories</h2>

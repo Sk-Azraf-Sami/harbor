@@ -3,6 +3,7 @@
   import { Splitter } from '@harbor/ui';
 
   import DetailsPanel from '../features/details/DetailsPanel.svelte';
+  import MemoryPage from '../features/memory/MemoryPage.svelte';
   import UsagePage from '../features/usage/UsagePage.svelte';
   import NewSessionDialog from '../features/new-session/NewSessionDialog.svelte';
   import { repositories } from '../features/sessions/views';
@@ -42,6 +43,7 @@
   let error = $state('');
   let view = $state<View>({ kind: 'all' });
   let creating = $state(false);
+  let lastSessionId = $state<string | null>(null);
   let paletteOpen = $state(false);
   let focus = $state<{ sessionId: string; prompt: number } | null>(null);
   let preview = $state<{ sessionId: string; file: string } | null>(null);
@@ -51,6 +53,17 @@
   const selected = $derived(activeTab?.kind === 'session' ? (byId.get(activeTab.sessionId) ?? null) : null);
   const isLive = $derived(selected !== null && tabs.live.includes(selected.id));
   const previewFile = $derived(selected && preview?.sessionId === selected.id ? preview.file : null);
+
+  const lastSession = $derived.by(() => {
+    const open = tabs.items.filter((t) => t.kind === 'session');
+    const id = lastSessionId ?? open.at(-1)?.sessionId;
+    return id ? (byId.get(id) ?? null) : null;
+  });
+
+  // Pages such as Memory are about a project, so they follow the session looked at most recently.
+  $effect(() => {
+    if (selected) lastSessionId = selected.id;
+  });
 
   const linked = new URLSearchParams(location.search).get('session');
   if (linked) openSession(linked);
@@ -77,6 +90,7 @@
     shell: ['New shell tab', () => newShellTab(selected?.cwd ?? null)],
     search: ['Search transcripts', () => ((layout.listOpen = true), (view = { kind: 'search' }))],
     usage: ['Open token usage', () => openPage('usage')],
+    memory: ['Open memory', () => openPage('memory')],
     sidebar: ['Toggle sidebar', () => (layout.sidebarOpen = !layout.sidebarOpen)],
     list: ['Toggle session list', () => (layout.listOpen = !layout.listOpen)],
     details: ['Toggle session details', () => (layout.detailsOpen = !layout.detailsOpen)],
@@ -133,9 +147,9 @@
       {sessions}
       {view}
       onview={(next) => (view = next)}
-      onusage={() => openPage('usage')}
+      onpage={openPage}
       onnew={() => (creating = true)}
-      usageOpen={activeTab?.kind === 'page' && activeTab.page === 'usage'}
+      openPage={activeTab?.kind === 'page' ? activeTab.page : null}
     />
   {/if}
   {#if layout.listOpen}
@@ -194,7 +208,11 @@
         {/each}
 
         {#if activeTab?.kind === 'page'}
-          <div class="scroll"><UsagePage onopen={openSession} /></div>
+          {#if activeTab.page === 'memory'}
+            <MemoryPage session={lastSession} />
+          {:else}
+            <div class="scroll"><UsagePage onopen={openSession} /></div>
+          {/if}
         {:else if selected && !isLive}
           <div class="scroll">
             <Transcript session={selected} focusPrompt={focus?.sessionId === selected.id ? focus.prompt : null} />

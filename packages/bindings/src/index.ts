@@ -114,3 +114,11 @@ export interface ImagePreview {
   before: string | null;
   after: string | null;
 }
+
+export interface MemoryFile {
+  scope: 'central' | 'local';
+  name: string;
+  path: string;
+  content: string;
+  tokens: number;
+}

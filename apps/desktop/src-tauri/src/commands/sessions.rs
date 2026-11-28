@@ -2,7 +2,7 @@ use std::path::Path;
 
 use harbor_app::ports::Git;
 use harbor_domain::{
-    Activity, FileDiff, GitStatus, SearchHit, Session, SessionId, Turn, UsageReport,
+    Activity, FileDiff, GitStatus, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport,
 };
 use tauri::State;
 
@@ -146,4 +146,15 @@ pub fn get_image_preview(
         before: encode(versions.before),
         after: encode(versions.after),
     })
+}
+
+#[tauri::command(async)]
+pub fn get_memory(
+    state: State<'_, AppState>,
+    project: Option<String>,
+    id: Option<String>,
+) -> Result<Vec<MemoryFile>, String> {
+    let id = id.map(SessionId);
+    let session = project.as_deref().zip(id.as_ref());
+    state.sessions.memory(session).map_err(|e| e.to_string())
 }

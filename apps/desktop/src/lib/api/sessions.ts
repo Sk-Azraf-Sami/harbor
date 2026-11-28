@@ -3,6 +3,7 @@ import type {
   FileDiff,
   GitStatus,
   ImagePreview,
+  MemoryFile,
   SearchHit,
   Session,
   Turn,
@@ -15,6 +16,7 @@ import {
   sampleDiff,
   sampleGitStatus,
   sampleImage,
+  sampleMemory,
   sampleSearch,
   sampleSessions,
   sampleTranscript,
@@ -44,3 +46,6 @@ export const getActivity = (session: Pick<Session, 'project' | 'id'>) =>
 
 export const getImagePreview = (session: Pick<Session, 'project' | 'id'>, file: string) =>
   call<ImagePreview>('get_image_preview', { project: session.project, id: session.id, file }, sampleImage);
+
+export const getMemory = (session: Pick<Session, 'project' | 'id'> | null) =>
+  call<MemoryFile[]>('get_memory', { project: session?.project ?? null, id: session?.id ?? null }, sampleMemory);

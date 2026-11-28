@@ -13,6 +13,7 @@ fn main() {
             commands::sessions::get_activity,
             commands::sessions::search_sessions,
             commands::sessions::get_usage_report,
+            commands::sessions::get_memory,
             commands::sessions::get_git_status,
             commands::sessions::get_file_diff,
             commands::sessions::get_image_preview,

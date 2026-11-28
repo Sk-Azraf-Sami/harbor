@@ -4,7 +4,7 @@ use harbor_app::{
     ports::{Marks, SessionStore},
     AppError,
 };
-use harbor_domain::{Activity, Role, Session, SessionDetails, SessionId, Turn};
+use harbor_domain::{Activity, MemoryFile, Role, Session, SessionDetails, SessionId, Turn};
 
 pub struct FakeSessionStore {
     sessions: Vec<Session>,
@@ -31,6 +31,10 @@ impl SessionStore for FakeSessionStore {
 
     fn activity(&self, _project: &str, _id: &SessionId) -> Result<Activity, AppError> {
         Ok(Activity::default())
+    }
+
+    fn memory(&self, _session: Option<&Session>) -> Result<Vec<MemoryFile>, AppError> {
+        Ok(Vec::new())
     }
 }
 

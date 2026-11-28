@@ -1,6 +1,6 @@
 use std::cmp::Reverse;
 
-use harbor_domain::{Activity, SearchHit, Session, SessionId, Turn, UsageReport};
+use harbor_domain::{Activity, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport};
 
 use crate::{
     ports::{Marks, SessionStore},
@@ -75,5 +75,12 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
 
     pub fn activity(&self, project: &str, id: &SessionId) -> Result<Activity, AppError> {
         self.store.activity(project, id)
+    }
+
+    pub fn memory(&self, session: Option<(&str, &SessionId)>) -> Result<Vec<MemoryFile>, AppError> {
+        let session = session
+            .map(|(project, id)| self.find(project, id))
+            .transpose()?;
+        self.store.memory(session.as_ref())
     }
 }

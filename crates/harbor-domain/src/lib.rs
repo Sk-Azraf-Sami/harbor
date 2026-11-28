@@ -1,10 +1,12 @@
 mod git;
+mod memory;
 mod report;
 mod session;
 mod transcript;
 mod usage;
 
 pub use git::{ChangedFile, DiffKind, DiffLine, FileDiff, FileState, GitStatus};
+pub use memory::{MemoryFile, MemoryScope};
 pub use report::{SessionUsage, UsageBucket, UsageReport};
 pub use session::{Session, SessionDetails, SessionId};
 pub use transcript::{Activity, FileOp, FileTouch, Role, SearchHit, SearchMatch, Turn};

@@ -1,11 +1,13 @@
 mod activity;
 mod line;
+mod memory;
 mod store;
 mod summary;
 mod turns;
 mod usage;
 
 pub use activity::read_activity;
+pub use memory::read_memory;
 pub use store::FsSessionStore;
 pub use summary::summarise;
 pub use turns::read_turns;

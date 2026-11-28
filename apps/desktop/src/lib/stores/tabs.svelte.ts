@@ -6,9 +6,9 @@ export type Tab =
   | { key: string; kind: 'launch'; title: string; form: NewSessionForm }
   | { key: string; kind: 'page'; page: PageId; title: string };
 
-export type PageId = 'usage';
+export type PageId = 'usage' | 'memory';
 
-const PAGE_TITLES: Record<PageId, string> = { usage: 'Token usage' };
+const PAGE_TITLES: Record<PageId, string> = { usage: 'Token usage', memory: 'Memory' };
 
 const KEY = 'harbor.tabs';
 

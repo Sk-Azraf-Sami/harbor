@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use harbor_domain::{Activity, FileDiff, GitStatus, Session, SessionId, Turn};
+use harbor_domain::{Activity, FileDiff, GitStatus, MemoryFile, Session, SessionId, Turn};
 
 use crate::AppError;
 
@@ -11,6 +11,8 @@ pub trait SessionStore: Send + Sync {
     fn list(&self) -> Result<Vec<Session>, AppError>;
     fn transcript(&self, project: &str, id: &SessionId) -> Result<Vec<Turn>, AppError>;
     fn activity(&self, project: &str, id: &SessionId) -> Result<Activity, AppError>;
+    /// Memory files for every project, plus those of `session`'s project when one is given.
+    fn memory(&self, session: Option<&Session>) -> Result<Vec<MemoryFile>, AppError>;
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
