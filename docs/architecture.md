@@ -11,6 +11,7 @@
 | `crates/harbor-transcript` | Reads Claude Code session files. |
 | `crates/harbor-store` | Harbor's own data in SQLite. |
 | `crates/harbor-git` | Branch, status, diff, worktrees. |
+| `crates/harbor-hooks` | Live status files written by `harbor hook`, read by the window. |
 | `crates/harbor-host` | Starts host programs; goes through `flatpak-spawn` inside a sandbox. |
 | `crates/harbor-pty` | Terminals. |
 | `crates/harbor-hooks` | Live status and permission requests from Claude Code hooks. |

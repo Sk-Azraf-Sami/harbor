@@ -8,10 +8,12 @@
     title: string;
     sessions: Session[];
     selectedId: string | null;
+    /** Keep the order given and show no day headings. */
+    ungrouped?: boolean;
     onselect: (id: string) => void;
   }
 
-  let { title, sessions, selectedId, onselect }: Props = $props();
+  let { title, sessions, selectedId, ungrouped = false, onselect }: Props = $props();
 
   let query = $state('');
   const now = Math.floor(Date.now() / 1000);
@@ -24,6 +26,7 @@
     const shown = q
       ? sessions.filter((s) => `${s.title} ${s.cwd} ${s.gitBranch}`.toLowerCase().includes(q))
       : sessions;
+    if (ungrouped) return shown.length ? [{ name: '', items: shown }] : [];
     return ORDER.map((name) => ({ name, items: shown.filter((s) => groupOf(s) === name) })).filter(
       (g) => g.items.length > 0,
     );
@@ -61,7 +64,7 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div class="scroll" role="group" aria-label="Session list. j and k move, g and G jump to the ends, Enter opens." tabindex="0" onkeydown={key}>
     {#each groups as group (group.name)}
-      <h3>{group.name}</h3>
+      {#if group.name}<h3>{group.name}</h3>{/if}
       {#each group.items as session (session.id)}
         <SessionRow {session} {now} selected={session.id === selectedId} marked={flat[cursor]?.id === session.id} {onselect} />
       {/each}

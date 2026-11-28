@@ -1,4 +1,8 @@
-use std::{io::Write, path::PathBuf, process::ExitCode};
+use std::{
+    io::{Read, Write},
+    path::PathBuf,
+    process::ExitCode,
+};
 
 use clap::{Parser, Subcommand};
 use harbor_app::{AppError, ExportFormat, SessionService};
@@ -42,6 +46,9 @@ enum Command {
         #[arg(long, default_value = "markdown", value_parser = parse_format)]
         format: ExportFormat,
     },
+    /// Record a Claude Code hook event read from standard input (run by Harbor's plugin)
+    #[command(hide = true)]
+    Hook { event: String },
     /// Find text inside every session
     Search {
         text: String,
@@ -60,12 +67,29 @@ fn parse_format(text: &str) -> Result<ExportFormat, String> {
     }
 }
 
+/// Never fails and never prints: a hook that did either would get in Claude Code's way.
+fn hook(event: &str) -> ExitCode {
+    const MAX_INPUT_BYTES: u64 = 1 << 20;
+    let mut input = String::new();
+    let _ = std::io::stdin()
+        .take(MAX_INPUT_BYTES)
+        .read_to_string(&mut input);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let _ = harbor_hooks::record(&harbor_hooks::default_dir(), event, &input, now);
+    ExitCode::SUCCESS
+}
+
 fn projects_dir() -> PathBuf {
     PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".claude/projects")
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    if let Command::Hook { event } = &cli.command {
+        return hook(event);
+    }
     let marks = match SqliteStore::open(&harbor_store::default_path()) {
         Ok(marks) => marks,
         Err(err) => {
@@ -76,6 +100,7 @@ fn main() -> ExitCode {
     let sessions = SessionService::new(FsSessionStore::new(projects_dir()), marks);
 
     let result = match cli.command {
+        Command::Hook { .. } => Ok(()),
         Command::Ls { json } => sessions.recent().map(|list| {
             if json {
                 say!(

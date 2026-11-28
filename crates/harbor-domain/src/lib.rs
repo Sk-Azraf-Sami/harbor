@@ -1,5 +1,6 @@
 mod config;
 mod git;
+mod live;
 mod memory;
 mod report;
 mod schedule;
@@ -9,6 +10,7 @@ mod usage;
 
 pub use config::{ClaudeConfig, Hook, McpServer, PermissionRule};
 pub use git::{ChangedFile, DiffKind, DiffLine, FileDiff, FileState, GitStatus};
+pub use live::{LiveState, LiveStatus};
 pub use memory::{MemoryFile, MemoryScope};
 pub use report::{SessionUsage, UsageBucket, UsageReport};
 pub use schedule::{Repeat, Schedule};

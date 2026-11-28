@@ -9,6 +9,7 @@
     openInEditor,
   } from '../../lib/api/sessions';
   import { EDITORS, layout } from '../../lib/stores/layout.svelte';
+  import { LIVE_LABELS, live } from '../../lib/stores/live.svelte';
   import { repoName, ticketOf } from '../../lib/utils/format';
 
   interface Props {
@@ -22,7 +23,7 @@
     onrename: (title: string) => void;
   }
 
-  let { session, live, folders, onmove, onpin, onarchive, onrename }: Props = $props();
+  let { session, live: isLive, folders, onmove, onpin, onarchive, onrename }: Props = $props();
 
   let draft = $state<string | null>(null);
   let notice = $state('');
@@ -43,6 +44,7 @@
   const openFolder = () => openInEditor(layout.editor, session).catch((e) => (notice = String(e)));
 
   const ticket = $derived(ticketOf(session.gitBranch));
+  const status = $derived(live.bySession[session.id]);
 
   // Single quotes keep a folder name with spaces or symbols as one word in a shell.
   const quoted = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
@@ -133,8 +135,12 @@
     {/if}
   </div>
   {#if notice}<p class="notice" role="status">{notice}</p>{/if}
+  {#if status?.state === 'waiting'}
+    <p class="asking" role="status">{status.message ?? 'Claude is waiting for you.'}</p>
+  {/if}
   <p>
-    <span class:live>{live ? 'Live terminal' : 'Saved transcript'}</span>
+    <span class:live={isLive}>{isLive ? 'Live terminal' : 'Saved transcript'}</span>
+    {#if status}<span class="state {status.state}">{LIVE_LABELS[status.state]}</span>{/if}
     {#if ticket}<span>{ticket}</span>{/if}
     <span title={session.cwd}>{repoName(session.cwd)}</span>
     {#if session.gitBranch}<span>⎇ {session.gitBranch}</span>{/if}
@@ -206,6 +212,21 @@
     border-radius: 6px;
     background: var(--surface-inset);
     color: var(--text-1);
+  }
+
+  .asking {
+    margin-bottom: 3px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--warning-text);
+  }
+
+  .state.waiting {
+    color: var(--warning-text);
+  }
+
+  .state.running {
+    color: var(--success-text);
   }
 
   .notice {

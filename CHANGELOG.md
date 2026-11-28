@@ -9,4 +9,7 @@
 - Open in VS Code or Zed, system terminal, fork, compact warning, status bar, JSON and HTML export.
 - Templates, project defaults, budgets, fonts, zoom, spacing, custom shortcut letters, icon rail, focus mode.
 - Configuration page, background tasks, automations, scripts folder, schedules.
+- Markdown in transcripts, strict content security policy, local-time usage days, in-memory session cache.
+- `harbor://` links, host commands through `flatpak-spawn`, MIT licence.
+- Live status through a Claude Code plugin: working, needs you, finished; Activity view and notifications.
 - Flatpak packaging files (not yet built).

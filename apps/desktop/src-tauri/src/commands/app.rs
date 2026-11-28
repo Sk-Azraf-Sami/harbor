@@ -1,7 +1,7 @@
 use std::{path::PathBuf, process::Stdio};
 
 use harbor_app::{Editor, Launch};
-use harbor_domain::SessionId;
+use harbor_domain::{LiveStatus, SessionId};
 use harbor_host::HostCommand;
 use harbor_pty::locate;
 use tauri::State;
@@ -180,6 +180,31 @@ pub fn run_script(
         session,
         cwd,
     )
+}
+
+/// What running sessions last reported through Harbor's Claude Code plugin. Empty without the plugin.
+#[tauri::command]
+pub fn get_live_status() -> Vec<LiveStatus> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    harbor_hooks::read_all(&harbor_hooks::default_dir(), now)
+}
+
+/// Shows a desktop notification through `notify-send`. Quietly does nothing where that is missing.
+#[tauri::command(async)]
+pub fn notify(title: String, body: String) {
+    let short = |text: String, max: usize| text.chars().take(max).collect::<String>();
+    let Some(program) = locate("notify-send") else {
+        return;
+    };
+    // `--` ends the options, so a title that starts with a dash is still only a title.
+    let _ = detach(
+        HostCommand::new(program.to_string_lossy())
+            .args(["--app-name=Harbor", "--icon=utilities-terminal", "--"])
+            .arg(short(title, 80))
+            .arg(short(body, 240)),
+    );
 }
 
 #[cfg(test)]

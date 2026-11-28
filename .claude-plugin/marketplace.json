@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "harbor",
+  "description": "Lets the Harbor desktop app show which Claude Code sessions are running, waiting or done.",
+  "owner": {
+    "name": "Azraf Sami",
+    "url": "https://github.com/Sk-Azraf-Sami"
+  },
+  "plugins": [
+    {
+      "name": "harbor-live",
+      "description": "Tells Harbor when a session starts working, needs you, or finishes. Sends nothing over the network.",
+      "source": "./integrations/claude-plugin",
+      "category": "productivity"
+    }
+  ]
+}

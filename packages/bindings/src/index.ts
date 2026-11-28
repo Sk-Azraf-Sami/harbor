@@ -167,3 +167,12 @@ export interface Schedule {
   enabled: boolean;
   lastRunUnix: number | null;
 }
+
+/** What a running session last reported through Harbor's Claude Code plugin. */
+export interface LiveStatus {
+  sessionId: string;
+  state: 'running' | 'waiting' | 'done';
+  message: string | null;
+  cwd: string | null;
+  updatedUnix: number;
+}

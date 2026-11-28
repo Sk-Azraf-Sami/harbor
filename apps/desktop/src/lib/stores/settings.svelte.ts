@@ -14,6 +14,8 @@ export interface ProjectDefaults {
 }
 
 export const SETTINGS_DEFAULTS = {
+  /** Desktop notification when a session needs you or finishes while Harbor is not the window in front. */
+  notify: true,
   /** Shell commands run when a session's terminal starts and when it ends. Empty means none. */
   automations: { onStart: '', onEnd: '' },
   /** Reopen the session and page tabs that were open when Harbor was closed. */

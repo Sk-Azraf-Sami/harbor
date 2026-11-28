@@ -18,7 +18,7 @@
   import CompactBanner from '../features/sessions/CompactBanner.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
-  import { applyView, type View, viewTitle } from '../features/sessions/views';
+  import { activity, applyView, type View, viewTitle } from '../features/sessions/views';
   import SearchPanel from '../features/search/SearchPanel.svelte';
   import ResumeBar from '../features/terminal/ResumeBar.svelte';
   import Terminal from '../features/terminal/Terminal.svelte';
@@ -44,7 +44,9 @@
   } from '../lib/stores/tabs.svelte';
   import { listScripts, runAutomation, runScript } from '../lib/api/automation';
   import { onSessionLink, setZoom } from '../lib/api/client';
+  import { getLiveStatus, notify } from '../lib/api/live';
   import { takeDueSchedules } from '../lib/api/schedules';
+  import { LIVE_LABELS, live, setLive } from '../lib/stores/live.svelte';
   import { fontStack, MONO_FALLBACK, UI_FALLBACK } from '../lib/utils/fonts';
   import { saveSettings, settings } from '../lib/stores/settings.svelte';
   import { sendToTerminal } from '../lib/stores/terminals';
@@ -106,6 +108,22 @@
     listScripts()
       .then((list) => (scripts = list))
       .catch(() => (scripts = []));
+  });
+
+  const LIVE_CHECK_MS = 2_000;
+
+  $effect(() => {
+    const check = async () => {
+      const changed = setLive(await getLiveStatus().catch(() => []));
+      if (!settings.notify || document.hasFocus()) return;
+      for (const status of changed) {
+        const title = byId.get(status.sessionId)?.title ?? 'A session';
+        void notify(`${LIVE_LABELS[status.state]}: ${title}`, status.message ?? '').catch(() => {});
+      }
+    };
+    void check();
+    const timer = setInterval(check, LIVE_CHECK_MS);
+    return () => clearInterval(timer);
   });
 
   // How often the clock is checked for schedules; a prompt starts at most this long after its time.
@@ -320,7 +338,8 @@
       {:else}
         <SessionList
           title={viewTitle(view, folders)}
-          sessions={applyView(sessions, view)}
+          sessions={view.kind === 'activity' ? activity(sessions, live.bySession) : applyView(sessions, view)}
+          ungrouped={view.kind === 'activity'}
           selectedId={selected?.id ?? null}
           onselect={openSession}
         />

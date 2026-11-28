@@ -2,6 +2,7 @@
   import type { GitStatus, Session } from '@harbor/bindings';
 
   import { budgetState, tokensToday } from '../features/usage/report';
+  import { live } from '../lib/stores/live.svelte';
   import { settings } from '../lib/stores/settings.svelte';
   import { getGitStatus } from '../lib/api/sessions';
   import { contextLevel, contextPercent, formatTokens } from '../lib/utils/format';
@@ -30,6 +31,7 @@
 
   const percent = $derived(selected ? contextPercent(selected.contextTokens) : 0);
   const today = $derived(tokensToday(sessions, new Date()));
+  const waiting = $derived(Object.values(live.bySession).filter((s) => s.state === 'waiting').length);
   const budget = $derived(budgetState(today, settings.dailyBudget));
 </script>
 
@@ -47,6 +49,7 @@
     <span class={contextLevel(percent)} title="Context window used">Context {percent}%</span>
   {/if}
   <span class="gap"></span>
+  {#if waiting}<span class="high">{waiting} {waiting === 1 ? 'session needs' : 'sessions need'} you</span>{/if}
   {#if running}<span class="live">{running} {running === 1 ? 'terminal' : 'terminals'} running</span>{/if}
   <button class={budget} title="Open token usage" onclick={onusage}>
     {formatTokens(today)}{budget === 'off' ? '' : ` of ${formatTokens(settings.dailyBudget)}`} new tokens today{budget === 'over'

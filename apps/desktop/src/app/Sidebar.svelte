@@ -4,6 +4,7 @@
   import FolderList from '../features/folders/FolderList.svelte';
 
   import { branches, repositories, type View } from '../features/sessions/views';
+  import { live } from '../lib/stores/live.svelte';
   import type { PageId } from '../lib/stores/tabs.svelte';
 
   interface Props {
@@ -26,6 +27,8 @@
   const active = $derived(sessions.filter((s) => !s.archived));
   const pinned = $derived(active.filter((s) => s.pinned).length);
   const archived = $derived(sessions.length - active.length);
+  const liveCount = $derived(sessions.filter((s) => live.bySession[s.id]).length);
+  const needsYou = $derived(sessions.filter((s) => live.bySession[s.id]?.state === 'waiting').length);
 </script>
 
 <nav aria-label="Views">
@@ -38,6 +41,12 @@
   <button aria-current={view.kind === 'all'} onclick={() => onview({ kind: 'all' })}>
     <span class="name">All sessions</span><span class="count">{active.length}</span>
   </button>
+  {#if liveCount || view.kind === 'activity'}
+    <button aria-current={view.kind === 'activity'} onclick={() => onview({ kind: 'activity' })}>
+      <span class="name">Activity</span>
+      <span class="count" class:alert={needsYou > 0}>{needsYou ? `${needsYou} need you` : liveCount}</span>
+    </button>
+  {/if}
   <button aria-current={view.kind === 'pinned'} onclick={() => onview({ kind: 'pinned' })}>
     <span class="name">Pinned</span><span class="count">{pinned}</span>
   </button>
@@ -201,6 +210,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .count.alert {
+    color: var(--warning-text);
   }
 
   .count {

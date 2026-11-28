@@ -7,6 +7,7 @@
   import { shortcutList } from '../../lib/shortcuts';
   import type { Repository } from '../sessions/views';
   import { EDITORS, layout } from '../../lib/stores/layout.svelte';
+  import { live } from '../../lib/stores/live.svelte';
   import { settings } from '../../lib/stores/settings.svelte';
   import { MODELS } from '../new-session/form';
 
@@ -178,6 +179,26 @@
     <label class="row">
       <span>Reopen the tabs from last time</span>
       <input type="checkbox" bind:checked={settings.restoreTabs} />
+    </label>
+  </section>
+
+  <section aria-labelledby="set-live">
+    <h2 id="set-live">Live status</h2>
+    <p class="note">
+      Shows which sessions are working, need you, or have finished, in any terminal. It needs Harbor's plugin for
+      Claude Code, which you install yourself; Harbor never changes Claude Code's settings. The plugin reads no
+      prompts or file contents and sends nothing over the network. Run these two lines inside Claude Code:
+    </p>
+    <pre>/plugin marketplace add Sk-Azraf-Sami/harbor
+/plugin install harbor-live@harbor</pre>
+    <p class="note">
+      {Object.keys(live.bySession).length
+        ? 'The plugin is working: sessions are reporting.'
+        : 'Nothing has reported yet. After installing, send a prompt in any session.'}
+    </p>
+    <label class="row">
+      <span>Notify me when a session needs me or finishes</span>
+      <input type="checkbox" bind:checked={settings.notify} />
     </label>
   </section>
 
@@ -465,6 +486,18 @@
   code {
     font-family: var(--font-mono);
     font-size: 12px;
+  }
+
+  pre {
+    margin: 0;
+    padding: 8px 10px;
+    overflow-x: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--surface-inset);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    user-select: all;
   }
 
   .num {

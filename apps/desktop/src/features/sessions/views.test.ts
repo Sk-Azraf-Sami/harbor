@@ -1,7 +1,7 @@
 import type { Session } from '@harbor/bindings';
 import { describe, expect, it } from 'vitest';
 
-import { applyView, branches, repositories, viewTitle } from './views';
+import { activity, applyView, branches, repositories, viewTitle } from './views';
 
 const session = (id: string, cwd: string | null, pinned = false) => ({ id, cwd, pinned }) as Session;
 
@@ -48,6 +48,15 @@ describe('views', () => {
     expect(applyView(list, { kind: 'repo', cwd: '/w/app', branch: 'feat/x' }).map((s) => s.id)).toEqual(['f1']);
     expect(applyView(list, { kind: 'repo', cwd: '/w/app' })).toHaveLength(4);
     expect(viewTitle({ kind: 'repo', cwd: '/w/app', branch: 'main' })).toBe('app ⎇ main');
+  });
+
+  it('lists live sessions with the ones needing you first', () => {
+    const live = {
+      a: { state: 'done' as const, updatedUnix: 30 },
+      b: { state: 'waiting' as const, updatedUnix: 10 },
+      c: { state: 'running' as const, updatedUnix: 20 },
+    };
+    expect(activity(SESSIONS, live).map((s) => s.id)).toEqual(['b', 'c', 'a']);
   });
 
   it('names each view', () => {

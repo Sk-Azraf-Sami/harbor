@@ -1,0 +1,10 @@
+{
+  "name": "harbor-live",
+  "description": "Tells the Harbor desktop app when a session starts working, needs you, or finishes. Sends nothing over the network.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Azraf Sami",
+    "url": "https://github.com/Sk-Azraf-Sami"
+  },
+  "license": "MIT"
+}
