@@ -1,0 +1,27 @@
+import type { Session } from '@harbor/bindings';
+
+const now = Math.floor(Date.now() / 1000);
+
+const make = (id: string, title: string, cwd: string, gitBranch: string | null, ago: number, context: number, total: number): Session => ({
+  id,
+  project: cwd.replaceAll('/', '-'),
+  updatedUnix: now - ago,
+  title,
+  cwd,
+  gitBranch,
+  model: 'claude-opus',
+  permissionMode: 'default',
+  messages: 40,
+  usage: { input: total * 0.02, output: total * 0.05, cacheRead: total * 0.82, cacheWrite: total * 0.11 },
+  contextTokens: context,
+});
+
+export const sampleSessions = (): Session[] => [
+  make('s1', 'Cart total ignores discount codes', '/home/me/work/shop-api', 'feat/SHOP-128-cart-total', 240, 184_000, 1_480_000),
+  make('s3', 'Coupon rules for bundles', '/home/me/work/shop-web', 'feat/57-coupon-rules', 30, 76_000, 310_000),
+  make('s10', 'Dark mode for the docs site', '/home/me/apps/docs-site', 'main', 3_600, 62_000, 240_000),
+  make('s7', 'Rename holiday photos by date', '/home/me', null, 9_000, 44_000, 190_000),
+  make('s4', 'Weather station data import', '/home/me/hobby/weather', 'main', 86_400, 162_000, 2_260_000),
+  make('s5', 'Recipe scaler: metric and cups', '/home/me/hobby/recipes', 'main', 3 * 86_400, 94_000, 430_000),
+  make('s6', 'Compare charting libraries', '/home/me/side/charts', 'main', 9 * 86_400, 132_000, 980_000),
+];

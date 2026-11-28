@@ -32,4 +32,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm tokens
       - run: pnpm check
+      - run: pnpm --filter @harbor/desktop test
       - run: pnpm --filter @harbor/desktop build

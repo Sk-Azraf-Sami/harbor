@@ -1,9 +1,14 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
+
+  import SessionList from '../features/sessions/SessionList.svelte';
   import { listSessions } from '../lib/api/sessions';
 
   let sessions = $state<Session[]>([]);
+  let selectedId = $state<string | null>(null);
   let error = $state('');
+
+  const selected = $derived(sessions.find((s) => s.id === selectedId) ?? null);
 
   $effect(() => {
     listSessions()
@@ -12,33 +17,53 @@
   });
 </script>
 
-<main class="th-harbor-dark">
-  <h1>Harbor</h1>
-  {#if error}
-    <p role="alert">{error}</p>
-  {:else}
-    <p>{sessions.length} sessions</p>
-    <ul>
-      {#each sessions as session (session.id)}
-        <li><code>{session.id}</code> {session.project}</li>
-      {/each}
-    </ul>
-  {/if}
-</main>
+<div class="app th-harbor-dark">
+  <aside>
+    <SessionList {sessions} {selectedId} onselect={(id) => (selectedId = id)} />
+  </aside>
+  <main>
+    {#if error}
+      <p role="alert">{error}</p>
+    {:else if selected}
+      <h1>{selected.title ?? 'Untitled session'}</h1>
+    {:else}
+      <p class="hint">Pick a session from the list.</p>
+    {/if}
+  </main>
+</div>
 
 <style>
-  main {
+  .app {
+    display: flex;
     height: 100%;
-    padding: 24px;
-    overflow: auto;
     color: var(--text-1);
+    background: var(--surface-1);
+  }
+
+  aside {
+    width: 300px;
+    flex: none;
+    min-height: 0;
+    border-right: 1px solid var(--border-subtle);
+    background: var(--surface-0);
+  }
+
+  main {
+    flex: 1;
+    min-width: 0;
+    padding: 20px 24px;
+    overflow: auto;
     background: var(--surface-0);
   }
 
   h1 {
-    margin: 0 0 8px;
-    font-size: 19px;
+    margin: 0;
+    font-size: 17px;
     font-weight: 550;
+  }
+
+  .hint {
+    color: var(--text-3);
   }
 
   [role='alert'] {

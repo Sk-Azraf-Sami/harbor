@@ -1,0 +1,61 @@
+export const CONTEXT_WINDOW = 200_000;
+
+export function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
+  return String(n);
+}
+
+export function contextPercent(tokens: number, window = CONTEXT_WINDOW): number {
+  return Math.min(100, Math.round((tokens / window) * 100));
+}
+
+export type ContextLevel = 'ok' | 'high' | 'crit';
+
+export function contextLevel(percent: number): ContextLevel {
+  if (percent >= 90) return 'crit';
+  return percent >= 75 ? 'high' : 'ok';
+}
+
+export function repoName(cwd: string | null): string {
+  if (!cwd) return 'Unknown folder';
+  const home = /^\/(home|Users)\/[^/]+\/?$/.test(cwd);
+  return home ? 'Home folder' : (cwd.split('/').filter(Boolean).pop() ?? cwd);
+}
+
+/** `feat/SHOP-128-x` → `SHOP-128`, `feat/57-coupon-rules` → `#57`. */
+export function ticketOf(branch: string | null): string | null {
+  if (!branch) return null;
+  const key = /([A-Z]{2,}-\d+)/.exec(branch);
+  if (key) return key[1];
+  const num = /(?:^|\/)(\d+)-/.exec(branch);
+  return num ? `#${num[1]}` : null;
+}
+
+const DAY = 86_400;
+
+function startOfDay(unix: number): number {
+  const d = new Date(unix * 1000);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime() / 1000;
+}
+
+export type DayGroup = 'Today' | 'Yesterday' | 'This week' | 'Older';
+
+export function dayGroup(unix: number | null, now: number): DayGroup {
+  if (unix === null) return 'Older';
+  const days = Math.round((startOfDay(now) - startOfDay(unix)) / DAY);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return days < 7 ? 'This week' : 'Older';
+}
+
+export function relativeTime(unix: number | null, now: number): string {
+  if (unix === null) return '';
+  const s = Math.max(0, now - unix);
+  if (s < 60) return 'Just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < DAY && dayGroup(unix, now) === 'Today') return `${Math.floor(s / 3600)} h ago`;
+  if (dayGroup(unix, now) === 'Yesterday') return 'Yesterday';
+  return new Date(unix * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}

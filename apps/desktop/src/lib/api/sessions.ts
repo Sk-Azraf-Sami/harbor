@@ -1,4 +1,6 @@
 import type { Session } from '@harbor/bindings';
-import { invoke } from '@tauri-apps/api/core';
 
-export const listSessions = () => invoke<Session[]>('list_sessions');
+import { call } from './client';
+import { sampleSessions } from './fixtures';
+
+export const listSessions = () => call<Session[]>('list_sessions', {}, sampleSessions);
