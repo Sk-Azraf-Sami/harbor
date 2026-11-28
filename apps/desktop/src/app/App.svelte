@@ -6,6 +6,7 @@
   import UsagePanel from '../features/details/UsagePanel.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
+  import { applyView, type View, viewTitle } from '../features/sessions/views';
   import ResumeBar from '../features/terminal/ResumeBar.svelte';
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
@@ -13,11 +14,13 @@
   import { openShell as shellStarter, resumeSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
   import { closeTab, endSession, openSession, resume, tabs } from '../lib/stores/tabs.svelte';
+  import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
   import Toolbar from './Toolbar.svelte';
 
   let sessions = $state<Session[]>([]);
   let error = $state('');
+  let view = $state<View>({ kind: 'all' });
 
   const byId = $derived(new Map(sessions.map((s) => [s.id, s])));
   const activeTab = $derived(tabs.items.find((t) => t.key === tabs.active) ?? null);
@@ -46,9 +49,12 @@
 </script>
 
 <div class="app th-{layout.theme}">
+  {#if layout.sidebarOpen}
+    <Sidebar {sessions} {view} onview={(next) => (view = next)} />
+  {/if}
   {#if layout.listOpen}
     <aside style:width="{layout.listWidth}px">
-      <SessionList {sessions} selectedId={selected?.id ?? null} onselect={openSession} />
+      <SessionList title={viewTitle(view)} sessions={applyView(sessions, view)} selectedId={selected?.id ?? null} onselect={openSession} />
     </aside>
     <Splitter
       label="Resize session list"

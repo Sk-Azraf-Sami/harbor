@@ -5,12 +5,13 @@
   import SessionRow from './SessionRow.svelte';
 
   interface Props {
+    title: string;
     sessions: Session[];
     selectedId: string | null;
     onselect: (id: string) => void;
   }
 
-  let { sessions, selectedId, onselect }: Props = $props();
+  let { title, sessions, selectedId, onselect }: Props = $props();
 
   let query = $state('');
   const now = Math.floor(Date.now() / 1000);
@@ -31,7 +32,7 @@
 
 <section aria-label="Sessions">
   <header>
-    <h2>All sessions <span class="count">{sessions.length}</span></h2>
+    <h2>{title} <span class="count">{sessions.length}</span></h2>
     <label class="sr-only" for="session-filter">Filter sessions</label>
     <input id="session-filter" type="search" placeholder="Filter by title, folder or branch" bind:value={query} />
   </header>

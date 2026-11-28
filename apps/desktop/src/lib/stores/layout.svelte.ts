@@ -3,6 +3,7 @@ const KEY = 'harbor.layout';
 export const LAYOUT_DEFAULTS = {
   listWidth: 300,
   detailsWidth: 280,
+  sidebarOpen: true,
   listOpen: true,
   detailsOpen: true,
   theme: 'harbor-dark',

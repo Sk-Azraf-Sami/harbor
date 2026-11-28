@@ -9,6 +9,12 @@
 </script>
 
 <div class="toolbar">
+  <button aria-pressed={layout.sidebarOpen} title="Sidebar" onclick={() => (layout.sidebarOpen = !layout.sidebarOpen)}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"
+      ><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 3v18" /></svg
+    >
+    <span class="sr-only">Sidebar</span>
+  </button>
   <button aria-pressed={layout.listOpen} title="Session list" onclick={() => (layout.listOpen = !layout.listOpen)}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg>
     <span class="sr-only">Session list</span>
