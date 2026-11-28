@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sk_azraf_sami.harbor</id>
+  <name>Harbor</name>
+  <summary>Organise and resume your coding agent sessions</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <!-- No licence has been chosen yet. Flathub needs an open-source one here before submission. -->
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer id="io.github.sk_azraf_sami">
+    <name>Azraf Sami</name>
+  </developer>
+  <description>
+    <p>
+      Harbor lists every Claude Code session on this computer in one window, so a conversation from last week is as
+      easy to find and continue as the one from this morning.
+    </p>
+    <ul>
+      <li>Browse sessions by repository, pin them, archive them, or group them into your own folders</li>
+      <li>Read a saved transcript without starting anything, then resume it in a built-in terminal</li>
+      <li>See token use and how full the context window is, per session and per day</li>
+      <li>Review the files a session changed, with a before and after view</li>
+      <li>Search the text of every session</li>
+    </ul>
+    <p>
+      Harbor only reads the session files and never changes them. Nothing is sent anywhere. It is an independent
+      project and is not affiliated with Anthropic.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.sk_azraf_sami.harbor.desktop</launchable>
+  <url type="homepage">https://github.com/Sk-Azraf-Sami/harbor</url>
+  <url type="bugtracker">https://github.com/Sk-Azraf-Sami/harbor/issues</url>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <branding>
+    <color type="primary" scheme_preference="light">#aab1f0</color>
+    <color type="primary" scheme_preference="dark">#3a428f</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">900</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <releases>
+    <release version="0.1.0" date="2026-11-28">
+      <description>
+        <p>First version.</p>
+      </description>
+    </release>
+  </releases>
+</component>

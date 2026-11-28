@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Harbor
+GenericName=Session Manager
+Comment=Organise and resume Claude Code sessions
+Exec=harbor-desktop
+Icon=io.github.sk_azraf_sami.harbor
+Terminal=false
+Categories=Development;
+Keywords=terminal;session;ai;transcript;
+StartupNotify=true

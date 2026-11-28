@@ -1,0 +1,46 @@
+# Local build only. Not yet accepted by Flathub as written: see README.md in this folder.
+id: io.github.sk_azraf_sami.harbor
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.node22
+command: harbor-desktop
+
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Session files, project memory files and git status all live in the user's own folders.
+  - --filesystem=home
+  # Claude Code and git are installed on the host, outside the sandbox.
+  - --talk-name=org.freedesktop.Flatpak
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
+  # Flathub builds have no network; this is what has to be replaced by generated source lists.
+  build-args:
+    - --share=network
+  env:
+    CARGO_HOME: /run/build/harbor/cargo
+
+modules:
+  - name: harbor
+    buildsystem: simple
+    build-commands:
+      - npm install --global --prefix /run/build/harbor/npm pnpm@11.5.0
+      - PATH=/run/build/harbor/npm/bin:$PATH pnpm install --frozen-lockfile
+      - PATH=/run/build/harbor/npm/bin:$PATH pnpm --filter @harbor/tokens build
+      # `tauri build` is used instead of plain cargo because it switches on asset embedding.
+      - PATH=/run/build/harbor/npm/bin:$PATH pnpm --filter @harbor/desktop tauri build --no-bundle
+      - cargo build --release --locked -p harbor-cli
+      - install -Dm755 target/release/harbor-desktop /app/bin/harbor-desktop
+      - install -Dm755 target/release/harbor /app/bin/harbor
+      - install -Dm644 packaging/flatpak/io.github.sk_azraf_sami.harbor.desktop -t /app/share/applications
+      - install -Dm644 packaging/flatpak/io.github.sk_azraf_sami.harbor.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 packaging/flatpak/io.github.sk_azraf_sami.harbor.svg -t /app/share/icons/hicolor/scalable/apps
+    sources:
+      - type: dir
+        path: ../..
