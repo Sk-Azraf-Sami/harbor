@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { closeTab, openPage, openSession, openShell, resetTabs, resume, tabs } from './tabs.svelte';
+import { closeTab, openPage, openSession, openShell, resetTabs, resume, savedTabs, tabs } from './tabs.svelte';
 
 beforeEach(resetTabs);
 
@@ -38,6 +38,14 @@ describe('tabs', () => {
     openPage('usage');
     expect(tabs.items.map((t) => t.key)).toEqual(['page:usage', 'session:a']);
     expect(tabs.active).toBe('page:usage');
+  });
+
+  it('saves only tabs that can be reopened', () => {
+    openSession('a');
+    openShell('/tmp');
+    const saved = savedTabs(tabs.items, tabs.active);
+    expect(saved.items.map((t) => t.key)).toEqual(['session:a']);
+    expect(saved.active).toBe('session:a');
   });
 
   it('numbers shell tabs', () => {

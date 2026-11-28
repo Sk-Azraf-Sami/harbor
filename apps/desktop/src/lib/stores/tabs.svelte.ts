@@ -10,9 +10,32 @@ export type PageId = 'usage';
 
 const PAGE_TITLES: Record<PageId, string> = { usage: 'Token usage' };
 
+const KEY = 'harbor.tabs';
+
+/** Terminals cannot outlive the app, so only tabs that can be reopened from disk are kept. */
+export function savedTabs(items: Tab[], active: string | null): { items: Tab[]; active: string | null } {
+  const kept = items.filter((t) => t.kind === 'session' || t.kind === 'page');
+  return { items: kept, active: kept.some((t) => t.key === active) ? active : (kept.at(-1)?.key ?? null) };
+}
+
+function load(): { items: Tab[]; active: string | null } {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    return Array.isArray(saved?.items) ? savedTabs(saved.items, saved.active ?? null) : { items: [], active: null };
+  } catch {
+    return { items: [], active: null };
+  }
+}
+
+export function saveTabs(items: Tab[], active: string | null) {
+  localStorage.setItem(KEY, JSON.stringify(savedTabs(items, active)));
+}
+
+const restored = load();
+
 export const tabs = $state({
-  items: [] as Tab[],
-  active: null as string | null,
+  items: restored.items,
+  active: restored.active,
   /** Session ids whose terminal is running. */
   live: [] as string[],
   shells: 0,

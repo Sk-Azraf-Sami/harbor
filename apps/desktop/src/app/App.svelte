@@ -28,6 +28,7 @@
     openSession,
     openShell as newShellTab,
     resume,
+    saveTabs,
     tabs,
   } from '../lib/stores/tabs.svelte';
   import themes from '@harbor/tokens/themes.json';
@@ -59,6 +60,7 @@
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));
+  $effect(() => saveTabs($state.snapshot(tabs.items), tabs.active));
 
   // Below this window width the terminal, a diff and the details cannot all stay readable side by side.
   const ROOMY_WIDTH = 1600;
