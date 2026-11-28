@@ -39,6 +39,8 @@ export const tabs = $state({
   /** Session ids whose terminal is running. */
   live: [] as string[],
   shells: 0,
+  /** Key of a second tab shown beside the active one. Pages cannot be shown this way. */
+  beside: null as string | null,
 });
 
 const sessionKey = (id: string) => `session:${id}`;
@@ -69,9 +71,16 @@ export function openPage(page: PageId) {
   tabs.active = key;
 }
 
+/** Shows a tab beside the active one, or stops doing so when it is already there. */
+export function toggleBeside(key: string) {
+  const tab = tabs.items.find((t) => t.key === key);
+  tabs.beside = !tab || tab.kind === 'page' || tabs.beside === key ? null : key;
+}
+
 export function closeTab(key: string) {
   const index = tabs.items.findIndex((t) => t.key === key);
   if (index < 0) return;
+  if (tabs.beside === key) tabs.beside = null;
   const [closed] = tabs.items.splice(index, 1);
   if (closed.kind === 'session') endSession(closed.sessionId);
   if (tabs.active === key) tabs.active = (tabs.items[index] ?? tabs.items[index - 1])?.key ?? null;
@@ -90,4 +99,5 @@ export function resetTabs() {
   tabs.active = null;
   tabs.live = [];
   tabs.shells = 0;
+  tabs.beside = null;
 }

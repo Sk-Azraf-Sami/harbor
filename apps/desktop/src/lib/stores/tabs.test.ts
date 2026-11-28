@@ -1,6 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { closeTab, openPage, openSession, openShell, resetTabs, resume, savedTabs, tabs } from './tabs.svelte';
+import {
+  closeTab,
+  openPage,
+  openSession,
+  openShell,
+  resetTabs,
+  resume,
+  savedTabs,
+  tabs,
+  toggleBeside,
+} from './tabs.svelte';
 
 beforeEach(resetTabs);
 
@@ -23,6 +33,19 @@ describe('tabs', () => {
     expect(tabs.active).toBe('session:b');
     closeTab('session:b');
     expect(tabs.active).toBeNull();
+  });
+
+  it('shows a tab beside the active one until toggled off or closed', () => {
+    openSession('a');
+    openSession('b');
+    openPage('usage');
+    toggleBeside('session:a');
+    expect(tabs.beside).toBe('session:a');
+    toggleBeside('page:usage');
+    expect(tabs.beside).toBeNull();
+    toggleBeside('session:a');
+    closeTab('session:a');
+    expect(tabs.beside).toBeNull();
   });
 
   it('closing a session tab ends its terminal', () => {

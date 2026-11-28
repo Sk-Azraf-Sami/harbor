@@ -32,6 +32,7 @@
     openPage,
     openSession,
     openShell as newShellTab,
+    type Tab,
     resume,
     saveTabs,
     tabs,
@@ -54,6 +55,13 @@
   const byId = $derived(new Map(sessions.map((s) => [s.id, s])));
   const activeTab = $derived(tabs.items.find((t) => t.key === tabs.active) ?? null);
   const selected = $derived(activeTab?.kind === 'session' ? (byId.get(activeTab.sessionId) ?? null) : null);
+  const hasTerminal = (tab: Tab) =>
+    tab.kind === 'launch' ||
+    tab.kind === 'shell' ||
+    (tab.kind === 'session' && tabs.live.includes(tab.sessionId) && byId.has(tab.sessionId));
+  const besideTab = $derived(
+    tabs.beside !== tabs.active && activeTab?.kind !== 'page' ? (tabs.items.find((t) => t.key === tabs.beside) ?? null) : null,
+  );
   const isLive = $derived(selected !== null && tabs.live.includes(selected.id));
   const previewFile = $derived(selected && preview?.sessionId === selected.id ? preview.file : null);
 
@@ -168,6 +176,13 @@
     mark(renameSession(session.id, title), async () => (sessions = await listSessions()));
 </script>
 
+{#snippet besideHead(tab: Tab)}
+  <header class="beside">
+    <span>{tab.kind === 'session' ? (byId.get(tab.sessionId)?.title ?? 'Untitled session') : tab.title}</span>
+    <button title="Stop showing this tab beside the other" onclick={() => (tabs.beside = null)}>Close split</button>
+  </header>
+{/snippet}
+
 <svelte:window onkeydowncapture={shortcut} />
 
 <div class="app th-{layout.theme}">
@@ -226,45 +241,57 @@
 
     <div class="work">
       <div class="pane">
-        <!-- Terminals stay mounted while their tab is in the background, so the programs keep running. -->
+        <!-- Terminals stay mounted while hidden or moved beside another tab, so their programs keep running. -->
         {#each tabs.items as tab (tab.key)}
           {@const active = tab.key === tabs.active}
-          {#if tab.kind === 'launch'}
-            <div class="term" hidden={!active}>
-              <Terminal start={startSession(tab.form)} {active} onexit={() => closeTab(tab.key)} />
-            </div>
-          {:else if tab.kind === 'shell'}
-            <div class="term" hidden={!active}>
-              <Terminal start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
-            </div>
-          {:else if tab.kind === 'session' && tabs.live.includes(tab.sessionId) && byId.has(tab.sessionId)}
-            <div class="term" hidden={!active}>
-              <Terminal
-                start={resumeSession(byId.get(tab.sessionId)!)}
-                {active}
-                onexit={() => endSession(tab.sessionId)}
-              />
+          {@const second = tab.key === besideTab?.key}
+          {#if hasTerminal(tab)}
+            <div class="term" class:second hidden={!active && !second}>
+              {#if second}{@render besideHead(tab)}{/if}
+              {#if tab.kind === 'launch'}
+                <Terminal start={startSession(tab.form)} {active} onexit={() => closeTab(tab.key)} />
+              {:else if tab.kind === 'shell'}
+                <Terminal start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
+              {:else if tab.kind === 'session'}
+                <Terminal
+                  start={resumeSession(byId.get(tab.sessionId)!)}
+                  {active}
+                  onexit={() => endSession(tab.sessionId)}
+                />
+              {/if}
             </div>
           {/if}
         {/each}
 
-        {#if activeTab?.kind === 'page'}
-          {#if activeTab.page === 'memory'}
-            <MemoryPage session={lastSession} />
-          {:else if activeTab.page === 'settings'}
-            <div class="scroll"><SettingsPage /></div>
-          {:else}
-            <div class="scroll"><UsagePage onopen={openSession} /></div>
-          {/if}
-        {:else if selected && !isLive}
-          <div class="scroll">
-            <Transcript session={selected} focusPrompt={focus?.sessionId === selected.id ? focus.prompt : null} />
+        {#if !activeTab || !hasTerminal(activeTab)}
+          <div class="term">
+            {#if activeTab?.kind === 'page'}
+              {#if activeTab.page === 'memory'}
+                <MemoryPage session={lastSession} />
+              {:else if activeTab.page === 'settings'}
+                <div class="scroll"><SettingsPage /></div>
+              {:else}
+                <div class="scroll"><UsagePage onopen={openSession} /></div>
+              {/if}
+            {:else if selected}
+              <div class="scroll">
+                <Transcript session={selected} focusPrompt={focus?.sessionId === selected.id ? focus.prompt : null} />
+              </div>
+              <ResumeBar session={selected} onresume={() => resume(selected.id)} />
+            {:else if !activeTab}
+              <p class="hint">Pick a session from the list, or press + for a shell.</p>
+            {:else if activeTab.kind === 'session' && sessions.length > 0}
+              <p class="hint">This session's file is no longer there.</p>
+            {/if}
           </div>
-          <ResumeBar session={selected} onresume={() => resume(selected.id)} />
-        {:else if !activeTab}
-          <p class="hint">Pick a session from the list, or press + for a shell.</p>
-        {:else if activeTab.kind === 'session' && !selected && sessions.length > 0}
-          <p class="hint">This session's file is no longer there.</p>
+        {/if}
+
+        {#if besideTab?.kind === 'session' && !hasTerminal(besideTab)}
+          {@const other = byId.get(besideTab.sessionId)}
+          <div class="term second">
+            {@render besideHead(besideTab)}
+            {#if other}<div class="scroll"><Transcript session={other} focusPrompt={null} /></div>{/if}
+          </div>
         {/if}
       </div>
 
@@ -372,6 +399,51 @@
 
   .term[hidden] {
     display: none;
+  }
+
+  .pane {
+    flex-direction: row;
+  }
+
+  .second {
+    order: 1;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .beside {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    height: 30px;
+    padding: 0 8px 0 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .beside span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .beside button {
+    flex: none;
+    height: 22px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+
+  .beside button:hover {
+    background: var(--surface-3);
+    color: var(--text-1);
   }
 
   .scroll {

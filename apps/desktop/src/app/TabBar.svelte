@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
 
-  import { closeTab, openShell, tabs } from '../lib/stores/tabs.svelte';
+  import { closeTab, openShell, tabs, toggleBeside } from '../lib/stores/tabs.svelte';
 
   interface Props {
     sessions: Session[];
@@ -21,6 +21,17 @@
         {#if tab.kind === 'session' && tabs.live.includes(tab.sessionId)}<span class="dot" title="Terminal running"></span>{/if}
         <span class="name">{name}</span>
       </button>
+      {#if tab.kind !== 'page' && tab.key !== tabs.active}
+        <button
+          class="close beside"
+          aria-pressed={tab.key === tabs.beside}
+          title={tab.key === tabs.beside ? 'Stop showing beside the current tab' : 'Show beside the current tab'}
+          aria-label="Show {name} beside the current tab"
+          onclick={() => toggleBeside(tab.key)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM12 5v14" /></svg>
+        </button>
+      {/if}
       <button class="close" aria-label="Close {name}" onclick={() => closeTab(tab.key)}>×</button>
     </div>
   {/each}
@@ -98,6 +109,25 @@
   .close {
     margin-right: 3px;
     opacity: 0;
+  }
+
+  .beside {
+    display: grid;
+    place-items: center;
+    margin-right: 0;
+  }
+
+  .beside svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+
+  .beside[aria-pressed='true'] {
+    opacity: 1;
+    color: var(--accent-text);
   }
 
   .tab:hover .close,
