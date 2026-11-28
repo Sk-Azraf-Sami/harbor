@@ -1,3 +1,4 @@
+mod editor;
 mod error;
 mod export;
 mod launch;
@@ -6,6 +7,7 @@ mod report;
 mod search;
 mod sessions;
 
+pub use editor::Editor;
 pub use error::AppError;
 pub use export::{file_stem, to_markdown};
 pub use launch::{Launch, NewSession};

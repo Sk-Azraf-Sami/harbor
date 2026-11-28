@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Folder, Session } from '@harbor/bindings';
 
-  import { exportSession } from '../../lib/api/sessions';
+  import { exportSession, openInEditor } from '../../lib/api/sessions';
+  import { EDITORS, layout } from '../../lib/stores/layout.svelte';
   import { repoName, ticketOf } from '../../lib/utils/format';
 
   interface Props {
@@ -33,6 +34,8 @@
     draft = null;
   }
 
+  const openFolder = () => openInEditor(layout.editor, session).catch((e) => (notice = String(e)));
+
   async function exportNow() {
     try {
       notice = `Saved to ${await exportSession(session)}`;
@@ -62,6 +65,7 @@
           {/each}
         </select>
       {/if}
+      {#if session.cwd}<button title={session.cwd} onclick={openFolder}>Open in {EDITORS[layout.editor]}</button>{/if}
       <button onclick={() => (draft = session.title ?? '')}>Rename</button>
       <button title="Save the transcript as Markdown in Downloads" onclick={exportNow}>Export</button>
       <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>

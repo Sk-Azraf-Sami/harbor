@@ -65,3 +65,7 @@ export const renameSession = (id: string, title: string) => call<void>('rename_s
 /** Returns the path of the Markdown file that was written. */
 export const exportSession = (session: Pick<Session, 'project' | 'id'>) =>
   call<string>('export_session', { project: session.project, id: session.id }, () => '/home/me/Downloads/session.md');
+
+/** Opens the session's folder, or one file inside it, in an editor on this computer. */
+export const openInEditor = (editor: string, session: Pick<Session, 'project' | 'id'>, file: string | null = null) =>
+  call<void>('open_in_editor', { editor, project: session.project, id: session.id, file }, () => undefined);

@@ -2,6 +2,9 @@ const KEY = 'harbor.layout';
 
 export type DetailsTab = 'usage' | 'changes' | 'prompts' | 'files' | 'commands';
 
+export const EDITORS = { vscode: 'VS Code', zed: 'Zed' } as const;
+export type EditorId = keyof typeof EDITORS;
+
 export const LAYOUT_DEFAULTS = {
   listWidth: 300,
   detailsWidth: 280,
@@ -14,6 +17,7 @@ export const LAYOUT_DEFAULTS = {
   diffMode: 'unified' as 'unified' | 'split',
   imageBackdrop: 'light' as 'light' | 'dark',
   terminalFontSize: 13,
+  editor: 'vscode' as EditorId,
 };
 
 export type Layout = typeof LAYOUT_DEFAULTS;

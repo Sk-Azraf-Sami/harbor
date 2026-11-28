@@ -5,7 +5,7 @@
 
   import { getDataPaths } from '../../lib/api/sessions';
   import { SHORTCUT_LIST } from '../../lib/shortcuts';
-  import { layout } from '../../lib/stores/layout.svelte';
+  import { EDITORS, layout } from '../../lib/stores/layout.svelte';
 
   const SIZES = [11, 12, 13, 14, 15, 16];
 
@@ -44,6 +44,18 @@
       <select bind:value={layout.terminalFontSize}>
         {#each SIZES as size (size)}
           <option value={size}>{size} px</option>
+        {/each}
+      </select>
+    </label>
+  </section>
+
+  <section aria-labelledby="set-editor">
+    <h2 id="set-editor">Editor</h2>
+    <label class="row">
+      <span>Open folders and files in</span>
+      <select bind:value={layout.editor}>
+        {#each Object.entries(EDITORS) as [id, name] (id)}
+          <option value={id}>{name}</option>
         {/each}
       </select>
     </label>

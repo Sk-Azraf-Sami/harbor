@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { FileDiff, Session } from '@harbor/bindings';
 
-  import { getFileDiff } from '../../lib/api/sessions';
-  import { layout } from '../../lib/stores/layout.svelte';
+  import { getFileDiff, openInEditor } from '../../lib/api/sessions';
+  import { EDITORS, layout } from '../../lib/stores/layout.svelte';
   import { languageOf, tokenize } from '../../lib/utils/highlight';
   import { sideBySide } from './pairs';
 
@@ -47,6 +47,11 @@
     <div class="modes" role="group" aria-label="Layout">
       <button aria-pressed={layout.diffMode === 'unified'} onclick={() => (layout.diffMode = 'unified')}>Unified</button>
       <button aria-pressed={layout.diffMode === 'split'} onclick={() => (layout.diffMode = 'split')}>Side by side</button>
+    </div>
+    <div class="modes">
+      <button onclick={() => openInEditor(layout.editor, session, file).catch((e) => (error = String(e)))}>
+        Open in {EDITORS[layout.editor]}
+      </button>
     </div>
     <button class="close" aria-label="Close file preview" title="Close file preview" onclick={onclose}>×</button>
   </header>

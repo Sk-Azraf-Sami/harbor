@@ -39,6 +39,11 @@
       event.preventDefault();
       cursor = Math.max(0, Math.min(flat.length - 1, cursor + step));
       document.getElementById(`session-row-${flat[cursor]?.id}`)?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'G' || event.key === 'g') {
+      // As in vim and less: G is the last row, g the first.
+      event.preventDefault();
+      cursor = event.key === 'G' ? flat.length - 1 : 0;
+      document.getElementById(`session-row-${flat[cursor]?.id}`)?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'Enter' && flat[cursor]) {
       event.preventDefault();
       onselect(flat[cursor].id);
@@ -54,7 +59,7 @@
   </header>
 
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-  <div class="scroll" role="group" aria-label="Session list. j and k move, Enter opens." tabindex="0" onkeydown={key}>
+  <div class="scroll" role="group" aria-label="Session list. j and k move, g and G jump to the ends, Enter opens." tabindex="0" onkeydown={key}>
     {#each groups as group (group.name)}
       <h3>{group.name}</h3>
       {#each group.items as session (session.id)}

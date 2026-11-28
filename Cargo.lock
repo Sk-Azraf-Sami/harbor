@@ -1363,6 +1363,7 @@ dependencies = [
  "harbor-domain",
  "harbor-testkit",
  "regex",
+ "serde",
  "thiserror 2.0.21",
 ]
 
