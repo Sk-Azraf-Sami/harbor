@@ -94,14 +94,24 @@
 </script>
 
 {#if error}<p role="alert">{error}</p>{/if}
-<div class="host" bind:this={host}></div>
+<div class="pad"><div class="host" bind:this={host}></div></div>
 
 <style>
-  .host {
+  /* The padding sits on a wrapper: the fit add-on measures .host and would count padding as room for text,
+     pushing the last row out of sight. */
+  .pad {
+    display: flex;
     flex: 1;
     min-width: 0;
     min-height: 0;
     padding: 10px 6px 6px 14px;
+  }
+
+  .host {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
   }
 
   [role='alert'] {
