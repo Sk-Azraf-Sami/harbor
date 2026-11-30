@@ -173,10 +173,14 @@
   </section>
 
   <section aria-labelledby="set-start">
-    <h2 id="set-start">Startup</h2>
+    <h2 id="set-start">Opening and closing</h2>
     <label class="row">
       <span>Reopen the tabs from last time</span>
       <input type="checkbox" bind:checked={settings.restoreTabs} />
+    </label>
+    <label class="row">
+      <span>Ask before closing Harbor</span>
+      <input type="checkbox" bind:checked={settings.confirmClose} />
     </label>
   </section>
 
@@ -295,12 +299,22 @@
 </div>
 
 <style>
+  /* Two columns when the window is wide enough, so the right half is not left empty. */
   .page {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    max-width: 820px;
+    max-width: 1500px;
     padding: 22px 26px 28px;
+    columns: 2 460px;
+    column-gap: 14px;
+  }
+
+  .page > :global(*) {
+    margin-bottom: 14px;
+    break-inside: avoid;
+  }
+
+  h1,
+  section:first-of-type {
+    column-span: all;
   }
 
   h1 {
