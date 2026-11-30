@@ -3,6 +3,14 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "exports": { ".": { "svelte": "./src/index.ts", "default": "./src/index.ts" } },
-  "peerDependencies": { "svelte": "^5.0.0" }
+  "exports": {
+    ".": {
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./listbox": "./src/listbox.ts"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  }
 }

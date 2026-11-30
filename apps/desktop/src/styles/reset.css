@@ -48,10 +48,3 @@ button {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-
-/* The list a select opens is drawn by the system; without this it stays white on dark themes. */
-select option,
-select optgroup {
-  background: var(--surface-2);
-  color: var(--text-1);
-}

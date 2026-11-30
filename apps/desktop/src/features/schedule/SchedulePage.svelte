@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Schedule } from '@harbor/bindings';
+  import { Dropdown } from '@harbor/ui';
 
   import { deleteSchedule, listSchedules, saveSchedule } from '../../lib/api/schedules';
   import { repoName } from '../../lib/utils/format';
@@ -130,9 +131,7 @@
       <label>When <input required type="datetime-local" bind:value={draft.when} /></label>
       <label>
         Model
-        <select bind:value={draft.model}>
-          {#each MODELS as model (model.value)}<option value={model.value}>{model.label}</option>{/each}
-        </select>
+        <Dropdown wide label="Model" bind:value={draft.model} options={MODELS} />
       </label>
       <label class="check wide"><input type="checkbox" bind:checked={draft.daily} /> Repeat every day at this time</label>
       <div class="wide"><button type="submit" class="primary">Add schedule</button></div>
@@ -240,7 +239,6 @@
   }
 
   input:not([type='checkbox']),
-  select,
   textarea {
     min-width: 0;
     padding: 6px 8px;

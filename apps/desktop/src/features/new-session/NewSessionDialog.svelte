@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
 
   import type { Folder } from '@harbor/bindings';
+  import { Dropdown } from '@harbor/ui';
 
   import { settings } from '../../lib/stores/settings.svelte';
   import { type Draft, MODELS, type NewSessionForm, preview, problem, toForm } from './form';
@@ -79,19 +80,26 @@
         {#if settings.templates.length}
           <div>
             <label for="ns-template">Template <span class="soft">(optional)</span></label>
-            <select id="ns-template" bind:value={template} onchange={useTemplate}>
-              <option value="">None</option>
-              {#each settings.templates as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
-            </select>
+            <Dropdown
+              id="ns-template"
+              wide
+              label="Template"
+              bind:value={template}
+              options={[{ value: '', label: 'None' }, ...settings.templates.map((t) => ({ value: t.id, label: t.name }))]}
+              onchange={useTemplate}
+            />
           </div>
         {/if}
         {#if groups.length}
           <div>
             <label for="ns-group">Put in folder <span class="soft">(optional)</span></label>
-            <select id="ns-group" bind:value={draft.folderId}>
-              <option value={null}>No folder</option>
-              {#each groups as group (group.id)}<option value={group.id}>{group.name}</option>{/each}
-            </select>
+            <Dropdown
+              id="ns-group"
+              wide
+              label="Put in folder"
+              bind:value={draft.folderId}
+              options={[{ value: null, label: 'No folder' }, ...groups.map((g) => ({ value: g.id as number | null, label: g.name }))]}
+            />
           </div>
         {/if}
       </div>
@@ -100,9 +108,7 @@
     <div class="pair">
       <div>
         <label for="ns-model">Model</label>
-        <select id="ns-model" bind:value={draft.model}>
-          {#each MODELS as model (model.value)}<option value={model.value}>{model.label}</option>{/each}
-        </select>
+        <Dropdown id="ns-model" wide label="Model" bind:value={draft.model} options={MODELS} />
       </div>
       <div>
         <label for="ns-dirs">Extra folders <span class="soft">(optional)</span></label>
@@ -175,7 +181,6 @@
   }
 
   input:not([type='checkbox']),
-  select,
   textarea {
     width: 100%;
     padding: 0 9px;
@@ -186,8 +191,7 @@
     font: inherit;
   }
 
-  input:not([type='checkbox']),
-  select {
+  input:not([type='checkbox']) {
     height: 30px;
   }
 

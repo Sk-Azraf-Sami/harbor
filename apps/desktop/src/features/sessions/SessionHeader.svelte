@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Folder, Session } from '@harbor/bindings';
+  import { Dropdown } from '@harbor/ui';
 
   import {
     EXPORT_FORMATS,
@@ -49,12 +50,18 @@
   // Single quotes keep a folder name with spaces or symbols as one word in a shell.
   const quoted = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
 
+  const moreActions = $derived([
+    ...Object.entries(EXPORT_FORMATS).map(([id, name]) => ({ value: `export:${id}`, label: name, group: 'Export to Downloads' })),
+    ...(session.cwd ? [{ value: 'terminal', label: 'Open folder in system terminal', group: 'Elsewhere' }] : []),
+    { value: 'link', label: 'Copy link to this session', group: 'Elsewhere' },
+    { value: 'command', label: 'Copy resume command', group: 'Elsewhere' },
+    { value: 'id', label: 'Copy session ID', group: 'Elsewhere' },
+  ]);
+
   async function more(action: string) {
     try {
       if (action.startsWith('export:')) {
         notice = `Saved to ${await exportSession(session, action.slice(7) as ExportFormat)}`;
-      } else if (action.startsWith('editor:')) {
-        await openInEditor(action.slice(7), session);
       } else if (action === 'terminal') {
         await openExternalTerminal(session);
       } else if (action === 'command') {
@@ -79,49 +86,17 @@
     {#if draft === null}
       <h1>{session.title ?? 'Untitled session'}</h1>
       {#if folders.length}
-        <label class="sr-only" for="session-folder">Folder</label>
-        <select
-          id="session-folder"
-          title="Folder"
-          value={session.folderId ?? ''}
-          onchange={(e) => onmove(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}
-        >
-          <option value="">No folder</option>
-          {#each folders as folder (folder.id)}
-            <option value={folder.id}>{folder.name}</option>
-          {/each}
-        </select>
+        <Dropdown
+          small
+          label="Folder"
+          value={session.folderId}
+          options={[{ value: null, label: 'No folder' }, ...folders.map((f) => ({ value: f.id as number | null, label: f.name }))]}
+          onchange={onmove}
+        />
       {/if}
       {#if session.cwd}<button title={session.cwd} onclick={openFolder}>Open in {EDITORS[layout.editor]}</button>{/if}
       <button onclick={() => (draft = session.title ?? '')}>Rename</button>
-      <label class="sr-only" for="session-more">More actions</label>
-      <!-- The first option is only a label, so the control snaps back to it after each action. -->
-      <select
-        id="session-more"
-        value=""
-        onchange={(e) => {
-          void more(e.currentTarget.value);
-          e.currentTarget.value = '';
-        }}
-      >
-        <option value="">More…</option>
-        <optgroup label="Export to Downloads">
-          {#each Object.entries(EXPORT_FORMATS) as [id, name] (id)}
-            <option value="export:{id}">{name}</option>
-          {/each}
-        </optgroup>
-        <optgroup label="Elsewhere">
-          {#if session.cwd}
-            {#each Object.entries(EDITORS) as [id, name] (id)}
-              {#if id !== layout.editor}<option value="editor:{id}">Open folder in {name}</option>{/if}
-            {/each}
-            <option value="terminal">Open folder in system terminal</option>
-          {/if}
-          <option value="link">Copy link to this session</option>
-          <option value="command">Copy resume command</option>
-          <option value="id">Copy session ID</option>
-        </optgroup>
-      </select>
+      <Dropdown small label="More actions" text="More" options={moreActions} onchange={more} />
       <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>
       <button onclick={() => onarchive(!session.archived)}>{session.archived ? 'Unarchive' : 'Archive'}</button>
     {:else}
@@ -170,21 +145,7 @@
     margin-bottom: 3px;
   }
 
-  select {
-    flex: none;
-    max-width: 150px;
-    height: 24px;
-    padding: 0 4px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: transparent;
-    font-size: 12px;
-    color: var(--text-2);
-  }
 
-  #session-more {
-    width: 74px;
-  }
 
   button {
     flex: none;

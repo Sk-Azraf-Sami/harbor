@@ -6,12 +6,20 @@
   import { getDataPaths } from '../../lib/api/sessions';
   import { shortcutList } from '../../lib/shortcuts';
   import type { Repository } from '../sessions/views';
-  import { EDITORS, layout } from '../../lib/stores/layout.svelte';
+  import { Dropdown } from '@harbor/ui';
+
+  import { EDITORS, type EditorId, layout } from '../../lib/stores/layout.svelte';
   import { live } from '../../lib/stores/live.svelte';
   import { settings } from '../../lib/stores/settings.svelte';
   import { MODELS } from '../new-session/form';
 
   const SIZES = [11, 12, 13, 14, 15, 16];
+  const ZOOMS = [80, 90, 100, 110, 125, 150];
+  const DENSITIES: { value: 'comfortable' | 'compact'; label: string }[] = [
+    { value: 'comfortable', label: 'Comfortable' },
+    { value: 'compact', label: 'Compact' },
+  ];
+  const EDITOR_OPTIONS = (Object.keys(EDITORS) as EditorId[]).map((id) => ({ value: id, label: EDITORS[id] }));
 
   let { folders, projects }: { folders: Folder[]; projects: Repository[] } = $props();
 
@@ -80,16 +88,11 @@
     </datalist>
     <label class="row">
       <span>Zoom</span>
-      <select bind:value={layout.zoom}>
-        {#each [80, 90, 100, 110, 125, 150] as zoom (zoom)}<option value={zoom}>{zoom}%</option>{/each}
-      </select>
+      <Dropdown label="Zoom" bind:value={layout.zoom} options={ZOOMS.map((z) => ({ value: z, label: `${z}%` }))} />
     </label>
     <label class="row">
       <span>Spacing</span>
-      <select bind:value={layout.density}>
-        <option value="comfortable">Comfortable</option>
-        <option value="compact">Compact</option>
-      </select>
+      <Dropdown label="Spacing" bind:value={layout.density} options={DENSITIES} />
     </label>
   </section>
 
@@ -97,11 +100,11 @@
     <h2 id="set-term">Terminal</h2>
     <label class="row">
       <span>Text size</span>
-      <select bind:value={layout.terminalFontSize}>
-        {#each SIZES as size (size)}
-          <option value={size}>{size} px</option>
-        {/each}
-      </select>
+      <Dropdown
+        label="Terminal text size"
+        bind:value={layout.terminalFontSize}
+        options={SIZES.map((size) => ({ value: size, label: `${size} px` }))}
+      />
     </label>
   </section>
 
@@ -109,11 +112,7 @@
     <h2 id="set-editor">Editor</h2>
     <label class="row">
       <span>Open folders and files in</span>
-      <select bind:value={layout.editor}>
-        {#each Object.entries(EDITORS) as [id, name] (id)}
-          <option value={id}>{name}</option>
-        {/each}
-      </select>
+      <Dropdown label="Editor" bind:value={layout.editor} options={EDITOR_OPTIONS} />
     </label>
   </section>
 
@@ -154,13 +153,12 @@
       <div class="row" title={project.cwd}>
         <span>{project.name}</span>
         <span class="fields">
-          <select
-            aria-label="Model for {project.name}"
+          <Dropdown
+            label="Model for {project.name}"
             value={settings.projects[project.cwd]?.model ?? ''}
-            onchange={(e) => projectField(project.cwd, 'model', e.currentTarget.value)}
-          >
-            {#each MODELS as model (model.value)}<option value={model.value}>{model.label}</option>{/each}
-          </select>
+            options={MODELS}
+            onchange={(model) => projectField(project.cwd, 'model', model)}
+          />
           <input
             aria-label="Extra folders for {project.name}"
             placeholder="Extra folders"
@@ -234,9 +232,7 @@
     {#each settings.templates as template, i (template.id)}
       <div class="template">
         <input aria-label="Template name" placeholder="Name" maxlength="60" bind:value={template.name} />
-        <select aria-label="Model for {template.name}" bind:value={template.model}>
-          {#each MODELS as model (model.value)}<option value={model.value}>{model.label}</option>{/each}
-        </select>
+        <Dropdown label="Model for {template.name}" bind:value={template.model} options={MODELS} />
         <button onclick={() => settings.templates.splice(i, 1)}>Remove</button>
         <textarea aria-label="Prompt for {template.name}" rows="2" placeholder="Prompt" bind:value={template.prompt}
         ></textarea>
@@ -543,14 +539,6 @@
     color: var(--text-1);
   }
 
-  select {
-    height: 28px;
-    padding: 0 6px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    background: var(--surface-inset);
-    color: var(--text-1);
-  }
 
   [role='alert'] {
     margin: 0;
