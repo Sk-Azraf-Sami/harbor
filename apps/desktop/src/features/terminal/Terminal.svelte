@@ -1,9 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { FitAddon } from '@xterm/addon-fit';
+  import { WebLinksAddon } from '@xterm/addon-web-links';
   import { Terminal } from '@xterm/xterm';
   import '@xterm/xterm/css/xterm.css';
 
+  import { openUrl } from '../../lib/api/client';
   import type { TerminalHandle, TerminalStarter } from '../../lib/api/terminal';
   import { layout } from '../../lib/stores/layout.svelte';
   import { registerTerminal } from '../../lib/stores/terminals';
@@ -23,6 +25,8 @@
   let refit: (() => void) | undefined;
   let error = $state('');
 
+  const follow = (uri: string) => void openUrl(uri).catch((e) => (error = String(e)));
+
   const token = (name: string) => getComputedStyle(host).getPropertyValue(name).trim();
 
   $effect(() => {
@@ -30,11 +34,14 @@
       fontFamily: token('--font-mono'),
       fontSize: untrack(() => layout.terminalFontSize),
       cursorBlink: true,
+      // Without this the terminal asks with a browser dialog and then tries to load the link inside Harbor.
+      linkHandler: { activate: (_event, uri) => follow(uri) },
       theme: { background: token('--surface-0'), foreground: token('--text-1'), cursor: token('--text-1') },
     });
     term = created;
     const fit = new FitAddon();
     created.loadAddon(fit);
+    created.loadAddon(new WebLinksAddon((_event, uri) => follow(uri)));
     created.open(host);
     fit.fit();
 

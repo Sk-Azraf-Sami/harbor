@@ -27,6 +27,7 @@ fn main() {
             links::initial_session,
             commands::app::get_data_paths,
             commands::app::open_in_editor,
+            commands::app::open_url,
             commands::app::open_external_terminal,
             commands::app::load_ui_state,
             commands::app::save_ui_state,

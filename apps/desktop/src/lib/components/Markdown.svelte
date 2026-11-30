@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { openUrl } from '../api/client';
   import { toBlocks, toSpans } from '../utils/markdown';
 
   let { text }: { text: string } = $props();
@@ -10,9 +11,11 @@
 {#snippet inline(source: string)}
   {#each toSpans(source) as span, i (i)}
     {#if span.kind === 'bold'}<strong>{span.text}</strong>{:else if span.kind === 'italic'}<em>{span.text}</em
-      >{:else if span.kind === 'code'}<code>{span.text}</code>{:else if span.kind === 'link'}<span class="link" title={span.href}
-        >{span.text}</span
-      >{:else}{span.text}{/if}
+      >{:else if span.kind === 'code'}<code>{span.text}</code>{:else if span.kind === 'link' && /^https?:\/\//.test(span.href ?? '')}<button
+        class="link"
+        title={span.href}
+        onclick={() => void openUrl(span.href ?? '').catch(() => {})}>{span.text}</button
+      >{:else if span.kind === 'link'}<span class="link" title={span.href}>{span.text}</span>{:else}{span.text}{/if}
   {/each}
 {/snippet}
 
@@ -77,6 +80,14 @@
     background: var(--surface-3);
     font-family: var(--font-mono);
     font-size: 0.94em;
+  }
+
+  button.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
   }
 
   .link {

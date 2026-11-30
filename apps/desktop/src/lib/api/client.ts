@@ -25,3 +25,9 @@ export async function call<T>(command: string, args: Record<string, unknown>, sa
   if (import.meta.env.DEV) return sample();
   throw new Error('Harbor backend is not available');
 }
+
+/** Opens a web link in the user's browser. Anything that is not http or https is refused by the backend. */
+export async function openUrl(url: string) {
+  if (inTauri) await invoke('open_url', { url });
+  else window.open(url, '_blank', 'noopener');
+}

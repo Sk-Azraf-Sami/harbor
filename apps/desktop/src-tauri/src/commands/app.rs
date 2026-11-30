@@ -242,6 +242,24 @@ fn is_ui_state(text: &str) -> bool {
         && serde_json::from_str::<serde_json::Value>(text).is_ok_and(|v| v.is_object())
 }
 
+const MAX_URL_CHARS: usize = 2048;
+
+/// Only web addresses, and nothing that could be read as an option by the program that opens them.
+fn is_web_url(url: &str) -> bool {
+    (url.starts_with("https://") || url.starts_with("http://"))
+        && url.len() <= MAX_URL_CHARS
+        && !url.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+/// Opens a link from a terminal or a transcript in the user's browser.
+#[tauri::command(async)]
+pub fn open_url(url: String) -> Result<(), String> {
+    if !is_web_url(&url) {
+        return Err("only http and https links can be opened".into());
+    }
+    detach(HostCommand::new("xdg-open").arg(url))
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_plain_name;
@@ -254,6 +272,26 @@ mod tests {
         assert!(!super::is_ui_state(&format!(
             r#"{{"a":"{}"}}"#,
             "x".repeat(300_000)
+        )));
+    }
+
+    #[test]
+    fn only_plain_web_links_are_opened() {
+        assert!(super::is_web_url("https://example.test/a?b=1&c=2#d"));
+        assert!(super::is_web_url("http://localhost:3000/"));
+        for bad in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "--help",
+            "https://example.test/a b",
+            "https://example.test/\n--flag",
+            "ftp://example.test",
+        ] {
+            assert!(!super::is_web_url(bad), "{bad}");
+        }
+        assert!(!super::is_web_url(&format!(
+            "https://example.test/{}",
+            "a".repeat(3000)
         )));
     }
 
