@@ -12,13 +12,14 @@ const { default: App } = await import('./app/App.svelte');
 
 export default mount(App, { target: document.getElementById('app')! });
 
-// Development only: `?click=More actions` presses the control with that label once the page is up,
+// Development only: `?click=More actions` presses the control with that label or text once the page is up,
 // so documentation screenshots can show an open menu or dialog.
 if (import.meta.env.DEV) {
   const label = new URLSearchParams(location.search).get('click');
   if (label) {
     const timer = setInterval(() => {
-      const target = document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`);
+      const named = document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`);
+      const target = named ?? [...document.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent?.trim() === label);
       if (!target) return;
       clearInterval(timer);
       target.click();

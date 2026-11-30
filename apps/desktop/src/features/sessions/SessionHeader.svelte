@@ -150,10 +150,12 @@
     border-bottom: 1px solid var(--border-subtle);
   }
 
+  /* In a narrow window the buttons drop under the title instead of squeezing it to one word a line. */
   .top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px 10px;
     margin-bottom: 3px;
   }
 
@@ -230,7 +232,7 @@
   }
 
   h1 {
-    flex: 1;
+    flex: 1 1 220px;
     min-width: 0;
     margin: 0;
     font-size: 15px;

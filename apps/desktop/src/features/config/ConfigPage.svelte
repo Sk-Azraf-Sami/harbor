@@ -185,4 +185,24 @@
     margin: 0;
     color: var(--danger-text);
   }
+
+  .page {
+    container-type: inline-size;
+  }
+
+  /* Too narrow for four columns: the name and where it applies stay on top, the long text goes underneath. */
+  @container (max-width: 620px) {
+    .row,
+    .row:has(.wide) {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      padding: 4px 0;
+    }
+
+    .row code {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
 </style>

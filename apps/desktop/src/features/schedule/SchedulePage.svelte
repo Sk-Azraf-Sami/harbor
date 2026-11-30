@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { Schedule } from '@harbor/bindings';
-  import { Dropdown } from '@harbor/ui';
 
   import { deleteSchedule, listSchedules, saveSchedule } from '../../lib/api/schedules';
   import { repoName } from '../../lib/utils/format';
-  import { MODELS } from '../new-session/form';
+  import FolderField from '../../lib/components/FolderField.svelte';
+  import ModelPicker from '../../lib/components/ModelPicker.svelte';
+  import { requiredProblem } from '../../lib/utils/validate';
   import { fromLocalInput, toLocalInput } from './when';
 
   interface Props {
@@ -42,8 +43,14 @@
     void reload();
   });
 
+  let tried = $state(false);
+  let folderProblem = $state<string | null>(null);
+
   async function add(event: SubmitEvent) {
     event.preventDefault();
+    tried = true;
+    const wrong = requiredProblem(draft.name, 'A name', 80) ?? folderProblem ?? requiredProblem(draft.prompt, 'A prompt', 20_000);
+    if (wrong) return void (error = wrong);
     const nextUnix = fromLocalInput(draft.when);
     if (nextUnix === null) return void (error = 'Choose a date and time.');
     if (nextUnix * 1000 < Date.now()) return void (error = 'That time has already passed.');
@@ -61,6 +68,7 @@
       });
       error = '';
       draft = blank();
+      tried = false;
       await reload();
     } catch (e) {
       error = String(e);
@@ -119,11 +127,11 @@
     <h2>Add a schedule</h2>
     <form onsubmit={add}>
       <label>Name <input required maxlength="80" placeholder="Morning review" bind:value={draft.name} /></label>
-      <label>
-        Project folder
-        <input required class="mono" list="sched-folders" placeholder="/home/you/project" bind:value={draft.cwd} />
-      </label>
-      <datalist id="sched-folders">{#each folders as folder (folder)}<option value={folder}></option>{/each}</datalist>
+      <div class="stack">
+        <label for="sched-folder">Project folder</label>
+        <FolderField id="sched-folder" suggestions={folders} bind:value={draft.cwd} bind:problem={folderProblem} />
+        {#if folderProblem && (tried || draft.cwd.trim())}<p class="field-error">{folderProblem}</p>{/if}
+      </div>
       <label class="wide">
         Prompt
         <textarea required rows="3" placeholder="What should Claude start with?" bind:value={draft.prompt}></textarea>
@@ -131,7 +139,7 @@
       <label>When <input required type="datetime-local" bind:value={draft.when} /></label>
       <label>
         Model
-        <Dropdown wide label="Model" bind:value={draft.model} options={MODELS} />
+        <ModelPicker wide label="Model" bind:value={draft.model} />
       </label>
       <label class="check wide"><input type="checkbox" bind:checked={draft.daily} /> Repeat every day at this time</label>
       <div class="wide"><button type="submit" class="primary">Add schedule</button></div>
@@ -216,7 +224,7 @@
 
   form {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     gap: 10px;
   }
 
@@ -230,6 +238,15 @@
 
   .wide {
     grid-column: 1 / -1;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--text-2);
   }
 
   .check {
@@ -254,10 +271,6 @@
     resize: vertical;
   }
 
-  .mono {
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
 
   button {
     flex: none;

@@ -50,6 +50,7 @@
   import { getLiveStatus, notify } from '../lib/api/live';
   import { takeDueSchedules } from '../lib/api/schedules';
   import { LIVE_LABELS, live, setLive } from '../lib/stores/live.svelte';
+  import { models } from '../lib/stores/models.svelte';
   import { fontStack, MONO_FALLBACK, UI_FALLBACK } from '../lib/utils/fonts';
   import { saveSettings, settings } from '../lib/stores/settings.svelte';
   import { sendToTerminal } from '../lib/stores/terminals';
@@ -190,6 +191,10 @@
   $effect(() => {
     const stop = onSessionLink(openSession);
     return () => void stop.then((off) => off());
+  });
+
+  $effect(() => {
+    models.used = [...new Set(sessions.map((s) => s.model ?? '').filter(Boolean))];
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));
@@ -511,22 +516,24 @@
       {/if}
 
       {#if selected && layout.detailsOpen && !layout.focus}
-        <Splitter
-          label="Resize session details"
-          value={layout.detailsWidth}
-          min={220}
-          max={480}
-          direction={-1}
-          reset={LAYOUT_DEFAULTS.detailsWidth}
-          onchange={(w) => (layout.detailsWidth = w)}
-        />
-        <div class="details" style:width="{layout.detailsWidth}px">
-          <DetailsPanel
-            session={selected}
-            openFile={previewFile}
-            onopenfile={(file) => openPreview(selected.id, file)}
-            onprompt={(prompt) => (focus = { sessionId: selected.id, prompt })}
+        <div class="side">
+          <Splitter
+            label="Resize session details"
+            value={layout.detailsWidth}
+            min={220}
+            max={480}
+            direction={-1}
+            reset={LAYOUT_DEFAULTS.detailsWidth}
+            onchange={(w) => (layout.detailsWidth = w)}
           />
+          <div class="details" style:width="{layout.detailsWidth}px">
+            <DetailsPanel
+              session={selected}
+              openFile={previewFile}
+              onopenfile={(file) => openPreview(selected.id, file)}
+              onprompt={(prompt) => (focus = { sessionId: selected.id, prompt })}
+            />
+          </div>
         </div>
       {/if}
     </div>
@@ -631,7 +638,22 @@
     min-height: 0;
   }
 
+  .side {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* With too little room for both, the transcript or terminal wins and the details step aside. */
+  @container (max-width: 640px) {
+    .side {
+      display: none;
+    }
+  }
+
   .work {
+    container-type: inline-size;
     display: flex;
     flex: 1;
     min-height: 0;

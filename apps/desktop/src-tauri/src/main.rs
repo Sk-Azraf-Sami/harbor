@@ -17,6 +17,7 @@ fn main() {
         // First, so a second launch hands its link to the running window and exits before doing anything else.
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             remember_own_path();
             links::listen(app.handle());
@@ -27,6 +28,8 @@ fn main() {
             links::initial_session,
             commands::app::get_data_paths,
             commands::app::open_in_editor,
+            commands::app::pick_folder,
+            commands::app::check_folder,
             commands::app::open_url,
             commands::app::open_external_terminal,
             commands::app::load_ui_state,

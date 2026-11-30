@@ -47,3 +47,23 @@ export async function closeWindow() {
   const { getCurrentWindow } = await import('@tauri-apps/api/window');
   await getCurrentWindow().destroy();
 }
+
+/** Shows the desktop's folder chooser. Null when cancelled, or in a plain browser. */
+export async function pickFolder(start: string | null): Promise<string | null> {
+  if (!inTauri) return null;
+  return invoke<string | null>('pick_folder', { start });
+}
+
+export interface FolderCheck {
+  exists: boolean;
+  isFolder: boolean;
+  isGit: boolean;
+}
+
+/** What a typed path points at. A plain browser cannot look, so it says everything is fine. */
+export async function checkFolder(path: string): Promise<FolderCheck> {
+  if (!inTauri) return { exists: true, isFolder: true, isGit: true };
+  return invoke<FolderCheck>('check_folder', { path });
+}
+
+export const canPickFolder = inTauri || import.meta.env.DEV;

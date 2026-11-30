@@ -1,3 +1,8 @@
+import { modelProblem } from '../../lib/models';
+import { branchProblem, extraFoldersProblem, folderPathProblem } from '../../lib/utils/validate';
+
+const MAX_PROMPT_CHARS = 20_000;
+
 export interface NewSessionForm {
   cwd: string;
   model: string | null;
@@ -18,13 +23,6 @@ export interface Draft {
   folderId: number | null;
 }
 
-export const MODELS = [
-  { value: '', label: 'Default' },
-  { value: 'opus', label: 'Opus' },
-  { value: 'sonnet', label: 'Sonnet' },
-  { value: 'haiku', label: 'Haiku' },
-];
-
 export function toForm(draft: Draft): NewSessionForm {
   return {
     cwd: draft.cwd.trim(),
@@ -36,10 +34,21 @@ export function toForm(draft: Draft): NewSessionForm {
   };
 }
 
+/** What is wrong with each field, by field. An empty object means the form can be sent. */
+export function problems(draft: Draft): Partial<Record<'cwd' | 'branch' | 'addDirs' | 'model' | 'prompt', string>> {
+  const found = {
+    cwd: folderPathProblem(draft.cwd),
+    branch: draft.worktree ? branchProblem(draft.branch) : null,
+    addDirs: extraFoldersProblem(draft.addDirs),
+    model: modelProblem(draft.model),
+    prompt: draft.prompt.length > MAX_PROMPT_CHARS ? `A starting prompt can be at most ${MAX_PROMPT_CHARS} characters.` : null,
+  };
+  return Object.fromEntries(Object.entries(found).filter(([, problem]) => problem !== null));
+}
+
+/** The first thing wrong, for callers that only need to know whether the form can be sent. */
 export function problem(draft: Draft): string | null {
-  if (!draft.cwd.trim()) return 'Choose a project folder.';
-  if (draft.worktree && !draft.branch.trim()) return 'Give the new branch a name.';
-  return null;
+  return Object.values(problems(draft))[0] ?? null;
 }
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;

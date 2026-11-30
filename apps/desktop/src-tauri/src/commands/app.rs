@@ -260,6 +260,40 @@ pub fn open_url(url: String) -> Result<(), String> {
     detach(HostCommand::new("xdg-open").arg(url))
 }
 
+/// Shows the desktop's own folder chooser. `None` when the user cancels.
+#[tauri::command(async)]
+pub fn pick_folder(app: tauri::AppHandle, start: Option<String>) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let mut dialog = app.dialog().file().set_title("Choose a project folder");
+    if let Some(start) = start.map(PathBuf::from).filter(|p| p.is_dir()) {
+        dialog = dialog.set_directory(start);
+    }
+    dialog
+        .blocking_pick_folder()
+        .and_then(|folder| folder.into_path().ok())
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+/// What a typed folder path points at, so a form can say what is wrong before it is submitted.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderCheck {
+    exists: bool,
+    is_folder: bool,
+    is_git: bool,
+}
+
+#[tauri::command]
+pub fn check_folder(path: String) -> FolderCheck {
+    let path = PathBuf::from(path);
+    FolderCheck {
+        exists: path.exists(),
+        is_folder: path.is_dir(),
+        is_git: path.join(".git").exists(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_plain_name;

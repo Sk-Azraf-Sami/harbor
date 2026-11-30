@@ -11,9 +11,10 @@
   import { EDITORS, type EditorId, layout } from '../../lib/stores/layout.svelte';
   import { live } from '../../lib/stores/live.svelte';
   import { settings } from '../../lib/stores/settings.svelte';
-  import { MODELS } from '../new-session/form';
+  import ModelPicker from '../../lib/components/ModelPicker.svelte';
+  import { extraFoldersProblem, fontProblem, formatBudget, parseBudget, requiredProblem } from '../../lib/utils/validate';
 
-  const SIZES = [11, 12, 13, 14, 15, 16];
+  const SIZES = [11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24];
   const ZOOMS = [80, 90, 100, 110, 125, 150];
   const DENSITIES: { value: 'comfortable' | 'compact'; label: string }[] = [
     { value: 'comfortable', label: 'Comfortable' },
@@ -35,9 +36,17 @@
 
   let paths = $state<DataPaths | null>(null);
 
-  // Budgets are typed in thousands, the unit every token count in the window is shown in.
-  const inThousands = (tokens: number | undefined) => (tokens ? String(tokens / 1000) : '');
-  const fromThousands = (text: string) => Math.max(0, Math.round(Number(text) * 1000) || 0);
+  // What is wrong with a budget field, by field name, while its text cannot be read as a number.
+  let budgetErrors = $state<Record<string, string>>({});
+
+  function setBudget(field: string, text: string, save: (tokens: number) => void) {
+    const { tokens, problem } = parseBudget(text);
+    if (problem) budgetErrors[field] = problem;
+    else {
+      delete budgetErrors[field];
+      save(tokens);
+    }
+  }
 
   const addTemplate = () =>
     settings.templates.push({ id: crypto.randomUUID(), name: 'New template', prompt: '', model: '' });
@@ -73,12 +82,20 @@
     <p class="note">Type the name of any font installed on this computer. Leave empty for the built-in one.</p>
     <label class="row">
       <span>Interface font</span>
-      <input list="set-ui-fonts" placeholder="Inter" bind:value={layout.uiFont} />
+      <input list="set-ui-fonts" placeholder="Inter" maxlength="60" aria-invalid={fontProblem(layout.uiFont) !== null} bind:value={layout.uiFont} />
     </label>
+    {#if fontProblem(layout.uiFont)}<p class="field-error right">{fontProblem(layout.uiFont)}</p>{/if}
     <label class="row">
       <span>Terminal and code font</span>
-      <input list="set-mono-fonts" placeholder="JetBrains Mono" bind:value={layout.monoFont} />
+      <input
+        list="set-mono-fonts"
+        placeholder="JetBrains Mono"
+        maxlength="60"
+        aria-invalid={fontProblem(layout.monoFont) !== null}
+        bind:value={layout.monoFont}
+      />
     </label>
+    {#if fontProblem(layout.monoFont)}<p class="field-error right">{fontProblem(layout.monoFont)}</p>{/if}
     <datalist id="set-ui-fonts">
       {#each ['Ubuntu', 'Cantarell', 'Noto Sans', 'IBM Plex Sans', 'system-ui'] as font (font)}<option value={font}></option>{/each}
     </datalist>
@@ -119,30 +136,34 @@
   <section aria-labelledby="set-budgets">
     <h2 id="set-budgets">Daily budgets</h2>
     <p class="note">
-      In thousands of new tokens per day. Harbor only warns, in the status bar and on the usage page; it never stops a
-      session. Leave empty for no budget.
+      How many new tokens a day you are comfortable with. Type a number of tokens, with <code>k</code> for thousands or
+      <code>M</code> for millions: <code>500k</code>, <code>2.5M</code>, <code>750000</code>. Leave empty for no budget.
+      Harbor only warns, in the status bar and on the usage page; it never stops a session.
     </p>
-    <label class="row">
-      <span>Everything</span>
-      <input
-        class="num"
-        inputmode="numeric"
-        placeholder="none"
-        value={inThousands(settings.dailyBudget)}
-        onchange={(e) => (settings.dailyBudget = fromThousands(e.currentTarget.value))}
-      />
-    </label>
-    {#each folders as folder (folder.id)}
+    {#snippet budget(field: string, name: string, tokens: number, save: (tokens: number) => void)}
       <label class="row">
-        <span>Folder: {folder.name}</span>
-        <input
-          class="num"
-          inputmode="numeric"
-          placeholder="none"
-          value={inThousands(settings.folderBudgets[folder.id])}
-          onchange={(e) => (settings.folderBudgets[folder.id] = fromThousands(e.currentTarget.value))}
-        />
+        <span>{name}</span>
+        <span class="control">
+          <input
+            class="num"
+            placeholder="none"
+            aria-invalid={budgetErrors[field] !== undefined}
+            value={formatBudget(tokens)}
+            onchange={(e) => setBudget(field, e.currentTarget.value, save)}
+          />
+          <span class="unit">tokens a day</span>
+        </span>
       </label>
+      {#if budgetErrors[field]}<p class="field-error right">{budgetErrors[field]}</p>{/if}
+    {/snippet}
+    {@render budget('all', 'Everything', settings.dailyBudget, (tokens) => (settings.dailyBudget = tokens))}
+    {#each folders as folder (folder.id)}
+      {@render budget(
+        `folder-${folder.id}`,
+        `Folder: ${folder.name}`,
+        settings.folderBudgets[folder.id] ?? 0,
+        (tokens) => (settings.folderBudgets[folder.id] = tokens),
+      )}
     {/each}
   </section>
 
@@ -153,15 +174,16 @@
       <div class="row" title={project.cwd}>
         <span>{project.name}</span>
         <span class="fields">
-          <Dropdown
+          <ModelPicker
             label="Model for {project.name}"
             value={settings.projects[project.cwd]?.model ?? ''}
-            options={MODELS}
             onchange={(model) => projectField(project.cwd, 'model', model)}
           />
           <input
             aria-label="Extra folders for {project.name}"
-            placeholder="Extra folders"
+            placeholder="Extra folders, e.g. ../shared"
+            aria-invalid={extraFoldersProblem(settings.projects[project.cwd]?.addDirs ?? '') !== null}
+            title={extraFoldersProblem(settings.projects[project.cwd]?.addDirs ?? '') ?? 'Paths separated by spaces or commas'}
             value={settings.projects[project.cwd]?.addDirs ?? ''}
             onchange={(e) => projectField(project.cwd, 'addDirs', e.currentTarget.value)}
           />
@@ -235,8 +257,14 @@
     <p class="note">Starting prompts offered in the New session dialog.</p>
     {#each settings.templates as template, i (template.id)}
       <div class="template">
-        <input aria-label="Template name" placeholder="Name" maxlength="60" bind:value={template.name} />
-        <Dropdown label="Model for {template.name}" bind:value={template.model} options={MODELS} />
+        <input
+          aria-label="Template name"
+          placeholder="Name"
+          maxlength="60"
+          aria-invalid={requiredProblem(template.name, 'A name', 60) !== null}
+          bind:value={template.name}
+        />
+        <ModelPicker label="Model for {template.name}" bind:value={template.model} />
         <button onclick={() => settings.templates.splice(i, 1)}>Remove</button>
         <textarea aria-label="Prompt for {template.name}" rows="2" placeholder="Prompt" bind:value={template.prompt}
         ></textarea>
@@ -354,7 +382,7 @@
 
   .themes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
     gap: 10px;
   }
 
@@ -510,6 +538,23 @@
     font-family: var(--font-mono);
     font-size: 12px;
     user-select: all;
+  }
+
+  .control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .unit {
+    font-size: 12px;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+
+  .right {
+    text-align: right;
   }
 
   .num {

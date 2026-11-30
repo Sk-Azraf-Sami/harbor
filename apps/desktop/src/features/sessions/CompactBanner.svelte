@@ -35,6 +35,7 @@
 <style>
   .banner {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     flex: none;
@@ -45,7 +46,7 @@
   }
 
   p {
-    flex: 1;
+    flex: 1 1 260px;
     min-width: 0;
     margin: 0;
     color: var(--text-2);

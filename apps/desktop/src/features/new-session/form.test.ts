@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createdSession, type Draft, preview, problem, toForm } from './form';
+import { createdSession, type Draft, preview, problem, problems, toForm } from './form';
 
 const draft = (over: Partial<Draft> = {}): Draft => ({
   cwd: '/home/me/app',
@@ -33,6 +33,11 @@ describe('new session form', () => {
   it('reports what is missing', () => {
     expect(problem(draft({ cwd: ' ' }))).toBe('Choose a project folder.');
     expect(problem(draft({ worktree: true }))).toBe('Give the new branch a name.');
+    expect(problems(draft({ cwd: 'app', addDirs: '--x', model: 'bad model' }))).toMatchObject({
+      cwd: expect.stringMatching(/full path/),
+      addDirs: expect.stringMatching(/option/),
+      model: expect.any(String),
+    });
     expect(problem(draft())).toBeNull();
   });
 

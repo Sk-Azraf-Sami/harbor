@@ -5,7 +5,9 @@
   import { Dropdown } from '@harbor/ui';
 
   import { settings } from '../../lib/stores/settings.svelte';
-  import { type Draft, MODELS, type NewSessionForm, preview, problem, toForm } from './form';
+  import FolderField from '../../lib/components/FolderField.svelte';
+  import ModelPicker from '../../lib/components/ModelPicker.svelte';
+  import { type Draft, type NewSessionForm, preview, problems, toForm } from './form';
 
   interface Props {
     folders: string[];
@@ -42,6 +44,9 @@
     });
   });
 
+  // A template left without a name or a prompt in Settings is not offered.
+  const usable = $derived(settings.templates.filter((t) => t.name.trim() && t.prompt.trim()));
+
   function useTemplate() {
     const chosen = settings.templates.find((t) => t.id === template);
     if (!chosen) return;
@@ -49,8 +54,17 @@
     draft.model = chosen.model;
   }
   let tried = $state(false);
+  // Set by the folder field once it has looked on disk.
+  let folderProblem = $state<string | null>(null);
+  let folderIsGit = $state(false);
 
-  const issue = $derived(problem(draft));
+  const wrong = $derived.by(() => {
+    const found = problems(draft);
+    if (!found.cwd && folderProblem) found.cwd = folderProblem;
+    if (!found.branch && draft.worktree && !found.cwd && !folderIsGit) found.branch = 'A worktree needs a git repository; this folder is not one.';
+    return found;
+  });
+  const issue = $derived(Object.values(wrong)[0] ?? null);
   const isHome = $derived(/^\/(home|Users)\/[^/]+\/?$/.test(draft.cwd.trim()));
 
   // showModal gives a focus trap, Escape to close and an inert page behind, with no extra code.
@@ -68,16 +82,14 @@
     <h2 id="new-session-title">New session</h2>
 
     <label for="ns-folder">Project folder</label>
-    <input id="ns-folder" class="mono" list="ns-folders" bind:value={draft.cwd} placeholder="/home/you/project" />
-    <datalist id="ns-folders">
-      {#each folders as folder (folder)}<option value={folder}></option>{/each}
-    </datalist>
+    <FolderField id="ns-folder" suggestions={folders} bind:value={draft.cwd} bind:problem={folderProblem} bind:isGit={folderIsGit} />
+    {#if wrong.cwd && (tried || draft.cwd.trim())}<p class="field-error">{wrong.cwd}</p>{/if}
     <p class="help">Claude works inside this folder and loads its CLAUDE.md and settings. It cannot be changed later.</p>
     {#if isHome}<p class="warn">This is your home folder. Claude would get every file in it as its workspace.</p>{/if}
 
-    {#if settings.templates.length || groups.length}
+    {#if usable.length || groups.length}
       <div class="pair">
-        {#if settings.templates.length}
+        {#if usable.length}
           <div>
             <label for="ns-template">Template <span class="soft">(optional)</span></label>
             <Dropdown
@@ -85,7 +97,7 @@
               wide
               label="Template"
               bind:value={template}
-              options={[{ value: '', label: 'None' }, ...settings.templates.map((t) => ({ value: t.id, label: t.name }))]}
+              options={[{ value: '', label: 'None' }, ...usable.map((t) => ({ value: t.id, label: t.name }))]}
               onchange={useTemplate}
             />
           </div>
@@ -108,11 +120,18 @@
     <div class="pair">
       <div>
         <label for="ns-model">Model</label>
-        <Dropdown id="ns-model" wide label="Model" bind:value={draft.model} options={MODELS} />
+        <ModelPicker id="ns-model" wide label="Model" bind:value={draft.model} />
       </div>
       <div>
         <label for="ns-dirs">Extra folders <span class="soft">(optional)</span></label>
-        <input id="ns-dirs" class="mono" bind:value={draft.addDirs} placeholder="../shared-types" />
+        <input
+          id="ns-dirs"
+          class="mono"
+          aria-invalid={wrong.addDirs !== undefined}
+          bind:value={draft.addDirs}
+          placeholder="../shared-types"
+        />
+        {#if wrong.addDirs}<p class="field-error">{wrong.addDirs}</p>{/if}
       </div>
     </div>
 
@@ -122,13 +141,21 @@
     <label class="check"><input type="checkbox" bind:checked={draft.worktree} /> Work in a new git worktree</label>
     {#if draft.worktree}
       <label for="ns-branch">New branch name</label>
-      <input id="ns-branch" class="mono" bind:value={draft.branch} placeholder="feat/new-task" />
+      <input
+        id="ns-branch"
+        class="mono"
+        aria-invalid={wrong.branch !== undefined && (tried || draft.branch !== '')}
+        bind:value={draft.branch}
+        placeholder="feat/new-task"
+      />
+      {#if wrong.branch && (tried || draft.branch)}<p class="field-error">{wrong.branch}</p>{/if}
     {/if}
 
     <p class="label">Harbor will run</p>
     <pre>{preview(draft)}</pre>
 
-    {#if tried && issue}<p role="alert">{issue}</p>{/if}
+    {#if wrong.prompt}<p class="field-error">{wrong.prompt}</p>{/if}
+    {#if tried && issue}<p role="alert">Fix the marked fields first.</p>{/if}
 
     <div class="actions">
       <button type="button" onclick={() => dialog.close()}>Cancel</button>
