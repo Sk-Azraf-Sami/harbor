@@ -13,15 +13,27 @@
   let turns = $state<Turn[]>([]);
   let status = $state<'loading' | 'ready' | 'error'>('loading');
 
+  let shownId = '';
+
   $effect(() => {
     const wanted = session.id;
-    status = 'loading';
+    // Opening another session shows "loading"; the same session growing is swapped in quietly.
+    const sameSession = wanted === shownId;
+    if (!sameSession) status = 'loading';
     getTranscript(session)
-      .then((list) => {
+      .then(async (list) => {
         // A slower earlier request must not overwrite the session now on screen.
         if (wanted !== session.id) return;
+        const box = root.parentElement;
+        const atBottom = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 40;
         turns = list;
+        shownId = wanted;
         status = 'ready';
+        // Someone reading the end follows new messages; someone who scrolled up is left where they are.
+        if (sameSession && atBottom) {
+          await tick();
+          root.lastElementChild?.scrollIntoView({ block: 'end' });
+        }
       })
       .catch(() => (status = 'error'));
   });
@@ -31,9 +43,14 @@
     return turns.map((turn) => (turn.role === 'user' ? ++n : -1));
   });
 
+  // A session opens at its latest message, the way a chat does; picking a prompt jumps to that one.
+  let placedFor = '';
+
   $effect(() => {
     if (status !== 'ready') return;
-    // A session opens at its latest message, the way a chat does; picking a prompt jumps to that one.
+    const key = `${shownId}:${focusPrompt}`;
+    if (key === placedFor) return;
+    placedFor = key;
     const target = focusPrompt === null ? root.lastElementChild : root.querySelector(`[data-prompt="${focusPrompt}"]`);
     void tick().then(() => target?.scrollIntoView({ block: focusPrompt === null ? 'end' : 'center' }));
   });

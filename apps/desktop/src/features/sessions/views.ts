@@ -68,3 +68,19 @@ export function activity<S extends { id: string }>(
     .filter((s) => live[s.id])
     .sort((a, b) => URGENCY[live[a.id].state] - URGENCY[live[b.id].state] || live[b.id].updatedUnix - live[a.id].updatedUnix);
 }
+
+/**
+ * A freshly read list, but with the old object kept for every session that has not changed.
+ * Panels re-read their data when their session object changes, so this keeps a refresh from disturbing the rest.
+ */
+export function mergeSessions<S extends { id: string }>(old: S[], fresh: S[]): S[] {
+  const before = new Map(old.map((s) => [s.id, s]));
+  let same = old.length === fresh.length;
+  const merged = fresh.map((next, i) => {
+    const prev = before.get(next.id);
+    const kept = prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+    if (kept !== old[i]) same = false;
+    return kept;
+  });
+  return same ? old : merged;
+}

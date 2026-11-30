@@ -1,7 +1,7 @@
 import type { Session } from '@harbor/bindings';
 import { describe, expect, it } from 'vitest';
 
-import { activity, applyView, branches, repositories, viewTitle } from './views';
+import { activity, applyView, branches, mergeSessions, repositories, viewTitle } from './views';
 
 const session = (id: string, cwd: string | null, pinned = false) => ({ id, cwd, pinned }) as Session;
 
@@ -69,5 +69,16 @@ describe('views', () => {
       { cwd: '/home/me/work/shop-api', name: 'shop-api', count: 2 },
       { cwd: '/home/me/work/shop-web', name: 'shop-web', count: 1 },
     ]);
+  });
+
+  it('keeps unchanged sessions as they were when the list is read again', () => {
+    const a = { id: 'a', n: 1 };
+    const b = { id: 'b', n: 1 };
+    const old = [a, b];
+    expect(mergeSessions(old, [{ id: 'a', n: 1 }, { id: 'b', n: 1 }])).toBe(old);
+    const next = mergeSessions(old, [{ id: 'b', n: 2 }, { id: 'a', n: 1 }, { id: 'c', n: 1 }]);
+    expect(next.map((s) => s.id)).toEqual(['b', 'a', 'c']);
+    expect(next[1]).toBe(a);
+    expect(next[0]).not.toBe(b);
   });
 });

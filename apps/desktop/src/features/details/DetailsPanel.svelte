@@ -26,6 +26,7 @@
   ];
 
   let activity = $state<Activity | null>(null);
+  let activityFor = '';
   const tab = $derived(layout.detailsTab);
   const needsActivity = $derived(tab === 'prompts' || tab === 'files' || tab === 'commands' || tab === 'tasks');
 
@@ -33,10 +34,13 @@
     const wanted = session.id;
     // Reading the whole transcript is only worth doing once one of its tabs is opened.
     if (!needsActivity) return;
-    activity = null;
+    // The same session growing keeps its list on screen until the new one arrives.
+    if (wanted !== activityFor) activity = null;
     getActivity(session)
       .then((result) => {
-        if (wanted === session.id) activity = result;
+        if (wanted !== session.id) return;
+        activity = result;
+        activityFor = wanted;
       })
       .catch(() => (activity = { prompts: [], files: [], commands: [], tasks: [] }));
   });

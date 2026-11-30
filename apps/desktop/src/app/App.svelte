@@ -20,7 +20,7 @@
   import CompactBanner from '../features/sessions/CompactBanner.svelte';
   import SessionHeader from '../features/sessions/SessionHeader.svelte';
   import SessionList from '../features/sessions/SessionList.svelte';
-  import { activity, applyView, type View, viewTitle } from '../features/sessions/views';
+  import { activity, applyView, mergeSessions, type View, viewTitle } from '../features/sessions/views';
   import SearchPanel from '../features/search/SearchPanel.svelte';
   import ResumeBar from '../features/terminal/ResumeBar.svelte';
   import Terminal from '../features/terminal/Terminal.svelte';
@@ -107,10 +107,25 @@
   const startPage = new URLSearchParams(location.search).get('page');
   if (startPage && ['usage', 'memory', 'config', 'schedule', 'settings'].includes(startPage)) openPage(startPage as PageId);
 
+  /** Reads the session list again. Sessions that did not change keep their place, so open panels stay as they are. */
+  async function refresh() {
+    try {
+      sessions = mergeSessions(sessions, await listSessions());
+    } catch (e) {
+      error = String(e);
+    }
+  }
+
+  // Token counts and context grow while a session runs, in Harbor or in any other terminal.
+  const REFRESH_MS = 5_000;
+
   $effect(() => {
-    listSessions()
-      .then((list) => (sessions = list))
-      .catch((e) => (error = String(e)));
+    const timer = setInterval(() => document.visibilityState === 'visible' && void refresh(), REFRESH_MS);
+    return () => clearInterval(timer);
+  });
+
+  $effect(() => {
+    void refresh();
     listFolders()
       .then((list) => {
         folders = list;
@@ -128,6 +143,8 @@
   $effect(() => {
     const check = async () => {
       const changed = setLive(await getLiveStatus().catch(() => []));
+      // A session that just stopped or asked for something has new numbers to show.
+      if (changed.length) void refresh();
       if (!settings.notify || document.hasFocus()) return;
       for (const status of changed) {
         const title = byId.get(status.sessionId)?.title ?? 'A session';
