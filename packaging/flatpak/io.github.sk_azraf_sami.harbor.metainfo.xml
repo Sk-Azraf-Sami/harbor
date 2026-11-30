@@ -58,7 +58,12 @@
     <control>pointing</control>
   </supports>
   <releases>
-    <release version="0.1.0" date="2026-11-28">
+    <release version="0.1.1" date="2026-11-30">
+      <description>
+        <p>Fixes from the first days of use: the terminal's last row, themed dropdowns, links, live usage numbers and a question before closing.</p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-11-29">
       <description>
         <p>First version.</p>
       </description>

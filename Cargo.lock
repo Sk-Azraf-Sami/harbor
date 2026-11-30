@@ -1516,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "harbor-domain",
  "harbor-testkit",
@@ -1528,7 +1528,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "harbor-app",
@@ -1540,7 +1540,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.23.1",
  "harbor-app",
@@ -1562,14 +1562,14 @@ dependencies = [
 
 [[package]]
 name = "harbor-domain"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "harbor-git"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "harbor-app",
  "harbor-domain",
@@ -1578,7 +1578,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-hooks"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "harbor-domain",
  "serde",
@@ -1587,11 +1587,11 @@ dependencies = [
 
 [[package]]
 name = "harbor-host"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "harbor-pty"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "harbor-host",
  "portable-pty",
@@ -1600,7 +1600,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-scheduler"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "harbor-app",
  "harbor-domain",
@@ -1608,7 +1608,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-store"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "harbor-app",
  "harbor-domain",
@@ -1617,7 +1617,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-testkit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "harbor-app",
  "harbor-domain",
@@ -1625,7 +1625,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-transcript"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chrono",
  "harbor-app",

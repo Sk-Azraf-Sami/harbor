@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.1 - 2026-11-30
+
+- Terminal: the last row is no longer hidden; links open in the browser on one click.
+- Dropdowns are drawn by Harbor and follow the theme.
+- Editor button offers VS Code, Zed and Antigravity.
+- Token and context numbers refresh while sessions run.
+- Harbor asks before closing; settings use two columns on wide windows.
+
 ## 0.1.0 - 2026-11-29
 
 - Project scaffold.
