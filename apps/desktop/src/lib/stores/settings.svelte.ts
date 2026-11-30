@@ -22,6 +22,8 @@ export const SETTINGS_DEFAULTS = {
   automations: { onStart: '', onEnd: '' },
   /** Reopen the session and page tabs that were open when Harbor was closed. */
   restoreTabs: true,
+  /** Show a confirmation before the window closes. */
+  confirmClose: true,
   /** What the New session dialog starts with for a project folder, by path. */
   projects: {} as Record<string, ProjectDefaults>,
   /** Letters chosen in place of the built-in ones, by shortcut id. Always used with Ctrl+Shift. */

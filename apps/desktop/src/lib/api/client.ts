@@ -31,3 +31,19 @@ export async function openUrl(url: string) {
   if (inTauri) await invoke('open_url', { url });
   else window.open(url, '_blank', 'noopener');
 }
+
+/** Calls `ask` when the user tries to close the window; the window stays until `closeWindow` is called. */
+export async function onCloseRequest(ask: () => void): Promise<() => void> {
+  if (!inTauri) return () => {};
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  return getCurrentWindow().onCloseRequested((event) => {
+    event.preventDefault();
+    ask();
+  });
+}
+
+export async function closeWindow() {
+  if (!inTauri) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().destroy();
+}

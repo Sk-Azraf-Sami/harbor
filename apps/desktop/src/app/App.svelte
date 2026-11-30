@@ -46,7 +46,7 @@
     tabs,
   } from '../lib/stores/tabs.svelte';
   import { listScripts, runAutomation, runScript } from '../lib/api/automation';
-  import { onSessionLink, setZoom } from '../lib/api/client';
+  import { closeWindow, onCloseRequest, onSessionLink, setZoom } from '../lib/api/client';
   import { getLiveStatus, notify } from '../lib/api/live';
   import { takeDueSchedules } from '../lib/api/schedules';
   import { LIVE_LABELS, live, setLive } from '../lib/stores/live.svelte';
@@ -54,6 +54,7 @@
   import { saveSettings, settings } from '../lib/stores/settings.svelte';
   import { sendToTerminal } from '../lib/stores/terminals';
   import themes from '@harbor/tokens/themes.json';
+  import CloseDialog from './CloseDialog.svelte';
   import Rail from './Rail.svelte';
   import Sidebar from './Sidebar.svelte';
   import StatusBar from './StatusBar.svelte';
@@ -67,6 +68,7 @@
     layout.view = $state.snapshot(view);
   });
   let creating = $state(false);
+  let closing = $state(false);
   let scripts = $state<string[]>([]);
   // Session ids that existed when each new-session tab was opened, to tell afterwards which one it created.
   const knownAtLaunch = new Map<string, Set<string>>();
@@ -176,6 +178,13 @@
     void check();
     const timer = setInterval(check, SCHEDULE_CHECK_MS);
     return () => clearInterval(timer);
+  });
+
+  $effect(() => {
+    // With the question switched off the window closes at once, as any other would.
+    // Asking to close a second time, with the question already up, closes: the window must never get stuck open.
+    const stop = onCloseRequest(() => (settings.confirmClose && !closing ? (closing = true) : void closeWindow()));
+    return () => void stop.then((off) => off());
   });
 
   $effect(() => {
@@ -529,6 +538,14 @@
     />
   </main>
   </div>
+
+  {#if closing}
+    <CloseDialog
+      running={tabs.items.filter(hasTerminal).length}
+      onconfirm={() => void closeWindow()}
+      oncancel={() => (closing = false)}
+    />
+  {/if}
 
   {#if paletteOpen}
     <Palette {commands} onclose={() => (paletteOpen = false)} />
