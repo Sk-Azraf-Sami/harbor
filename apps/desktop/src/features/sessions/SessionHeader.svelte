@@ -9,7 +9,7 @@
     openExternalTerminal,
     openInEditor,
   } from '../../lib/api/sessions';
-  import { EDITORS, layout } from '../../lib/stores/layout.svelte';
+  import { EDITOR_OPTIONS, EDITORS, layout } from '../../lib/stores/layout.svelte';
   import { LIVE_LABELS, live } from '../../lib/stores/live.svelte';
   import { repoName, ticketOf } from '../../lib/utils/format';
 
@@ -94,7 +94,19 @@
           onchange={onmove}
         />
       {/if}
-      {#if session.cwd}<button title={session.cwd} onclick={openFolder}>Open in {EDITORS[layout.editor]}</button>{/if}
+      {#if session.cwd}
+        <span class="split">
+          <button title={session.cwd} onclick={openFolder}>Open in {EDITORS[layout.editor]}</button>
+          <!-- Picking another editor opens the folder in it and makes it the one the button uses. -->
+          <Dropdown
+            small
+            caretOnly
+            label="Open in another editor"
+            options={EDITOR_OPTIONS}
+            onchange={(editor) => ((layout.editor = editor), openFolder())}
+          />
+        </span>
+      {/if}
       <button onclick={() => (draft = session.title ?? '')}>Rename</button>
       <Dropdown small label="More actions" text="More" options={moreActions} onchange={more} />
       <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>
@@ -146,6 +158,21 @@
   }
 
 
+
+  /* The button and its arrow read as one control. */
+  .split {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .split > button {
+    border-right: 0;
+    border-radius: 6px 0 0 6px;
+  }
+
+  .split :global(.trigger) {
+    border-radius: 0 6px 6px 0;
+  }
 
   button {
     flex: none;

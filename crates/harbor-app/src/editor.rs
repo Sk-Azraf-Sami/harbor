@@ -9,6 +9,7 @@ use crate::{AppError, Launch};
 pub enum Editor {
     VsCode,
     Zed,
+    Antigravity,
 }
 
 impl Launch {
@@ -20,6 +21,7 @@ impl Launch {
         let program = match editor {
             Editor::VsCode => "code",
             Editor::Zed => "zed",
+            Editor::Antigravity => "antigravity",
         };
         Ok(Self {
             program: program.into(),
@@ -45,6 +47,12 @@ mod tests {
                 .unwrap()
                 .program,
             "code"
+        );
+        assert_eq!(
+            Launch::editor(Editor::Antigravity, Path::new("/x"))
+                .unwrap()
+                .program,
+            "antigravity"
         );
         assert!(Launch::editor(Editor::VsCode, Path::new("--help")).is_err());
     }

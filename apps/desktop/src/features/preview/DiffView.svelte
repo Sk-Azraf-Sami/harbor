@@ -2,7 +2,9 @@
   import type { FileDiff, Session } from '@harbor/bindings';
 
   import { getFileDiff, openInEditor } from '../../lib/api/sessions';
-  import { EDITORS, layout } from '../../lib/stores/layout.svelte';
+  import { Dropdown } from '@harbor/ui';
+
+  import { EDITOR_OPTIONS, EDITORS, layout } from '../../lib/stores/layout.svelte';
   import { languageOf, tokenize } from '../../lib/utils/highlight';
   import { sideBySide } from './pairs';
 
@@ -52,6 +54,16 @@
       <button onclick={() => openInEditor(layout.editor, session, file).catch((e) => (error = String(e)))}>
         Open in {EDITORS[layout.editor]}
       </button>
+      <Dropdown
+        small
+        caretOnly
+        label="Open in another editor"
+        options={EDITOR_OPTIONS}
+        onchange={(editor) => {
+          layout.editor = editor;
+          openInEditor(editor, session, file).catch((e) => (error = String(e)));
+        }}
+      />
     </div>
     <button class="close" aria-label="Close file preview" title="Close file preview" onclick={onclose}>×</button>
   </header>
