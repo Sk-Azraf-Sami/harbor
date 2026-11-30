@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.2 - 2026-11-30
+
+- Browse for a project folder in New session and Schedule.
+- Model list with every current model, models from your own sessions, and a typed name.
+- Budgets typed as 500k, 2.5M or a plain number; every form says what is wrong with a field.
+- Layouts hold up in a small window; terminal text sizes up to 24.
+
 ## 0.1.1 - 2026-11-30
 
 - Terminal: the last row is no longer hidden; links open in the browser on one click.

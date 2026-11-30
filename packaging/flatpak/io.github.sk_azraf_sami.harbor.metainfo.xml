@@ -58,6 +58,11 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.1.2" date="2026-11-30">
+      <description>
+        <p>A folder chooser, a fuller model list, clearer forms and layouts that hold up in a small window.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-11-30">
       <description>
         <p>Fixes from the first days of use: the terminal's last row, themed dropdowns, links, live usage numbers and a question before closing.</p>
