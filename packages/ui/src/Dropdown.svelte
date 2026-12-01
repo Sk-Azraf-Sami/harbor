@@ -44,6 +44,8 @@
     open = true;
     await tick();
     settle();
+    // Focus only once the list is shown: a hidden element cannot take it, and the keys would go nowhere.
+    await tick();
     list?.focus();
   }
 
@@ -130,6 +132,11 @@
     style:max-height="{spot?.maxHeight ?? 400}px"
     style:visibility={spot ? 'visible' : 'hidden'}
     onkeydown={key}
+    onclick={(e) => {
+      // Inside a <label> a click that reached the label would press the button again and reopen the list.
+      e.preventDefault();
+      e.stopPropagation();
+    }}
   >
     {#each options as item, i (i)}
       {#if item.group && item.group !== options[i - 1]?.group}<p class="group">{item.group}</p>{/if}
