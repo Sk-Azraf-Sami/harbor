@@ -283,19 +283,19 @@
           <dd>
             {#if shortcut.letter}
               <kbd>Ctrl+Shift+</kbd>
-              <!-- Typing replaces the letter at once; a letter already in use is refused and the old one stays. -->
+              <!-- Pressing a letter replaces the one shown; a letter already in use is refused and the old one stays. -->
               <input
                 class="key"
                 aria-label="Letter for {shortcut.name}"
                 maxlength="1"
                 value={shortcut.letter}
-                oninput={(e) => {
-                  setKey(shortcut.id, e.currentTarget.value);
-                  e.currentTarget.value = shortcutList(settings.keys).find((s) => s.id === shortcut.id)?.letter ?? '';
-                  // Selected again, so the next key replaces the letter whether or not this one was taken.
-                  e.currentTarget.select();
+                readonly
+                onkeydown={(e) => {
+                  // The key itself is read, not what lands in the box, so it works wherever the cursor is.
+                  if (e.ctrlKey || e.altKey || e.metaKey || !/^[a-zA-Z]$/.test(e.key)) return;
+                  e.preventDefault();
+                  setKey(shortcut.id, e.key);
                 }}
-                onfocus={(e) => e.currentTarget.select()}
               />
             {:else}
               <kbd>{shortcut.keys}</kbd>
