@@ -22,11 +22,13 @@ impl ExportFormat {
 }
 
 pub fn export(format: ExportFormat, session: &Session, turns: &[Turn]) -> String {
-    match format {
+    let text = match format {
         ExportFormat::Markdown => to_markdown(session, turns),
         ExportFormat::Json => to_json(session, turns),
         ExportFormat::Html => to_html(session, turns),
-    }
+    };
+    // A NUL from a transcript makes editors and search tools treat the whole file as binary.
+    text.replace('\0', "")
 }
 
 fn who(role: Role) -> &'static str {
@@ -211,6 +213,19 @@ mod tests {
             serde_json::from_str(&export(ExportFormat::Json, &session(Some("T")), &turns)).unwrap();
         assert_eq!(value["session"]["title"], "T");
         assert_eq!(value["turns"][0]["role"], "assistant");
+    }
+
+    #[test]
+    fn no_format_lets_a_nul_through() {
+        let turns = [Turn {
+            role: Role::Assistant,
+            text: "before\0after".into(),
+            tools: Vec::new(),
+        }];
+        for format in [ExportFormat::Markdown, ExportFormat::Html] {
+            let text = export(format, &session(Some("T")), &turns);
+            assert!(!text.contains('\0') && text.contains("beforeafter"));
+        }
     }
 
     #[test]

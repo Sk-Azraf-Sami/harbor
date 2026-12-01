@@ -6,11 +6,20 @@ mod links;
 mod state;
 
 fn main() {
-    // `harbor-desktop hook <event>` records a Claude Code hook event and exits without opening a window,
-    // so the plugin still works where the separate `harbor` command was not installed.
+    // `hook <event>` records a Claude Code hook event without opening a window, so the plugin still
+    // works where the separate `harbor` command was not installed.
     let mut args = std::env::args().skip(1);
-    if args.next().as_deref() == Some("hook") {
-        return hook(&args.next().unwrap_or_default());
+    match args.next().as_deref() {
+        Some("hook") => return hook(&args.next().unwrap_or_default()),
+        // Answered here, before anything can hand this launch over to a window that is already open.
+        Some("--version" | "-V") => return println!("harbor-desktop {}", env!("CARGO_PKG_VERSION")),
+        Some("--help" | "-h") => {
+            return println!(
+                "Harbor {}\n\nUsage: harbor-desktop [harbor://session/<id>]\n\nOpens the window, or brings the open one forward. For listing, searching and exporting\nfrom a terminal, use the `harbor` command.",
+                env!("CARGO_PKG_VERSION")
+            )
+        }
+        _ => {}
     }
 
     tauri::Builder::default()

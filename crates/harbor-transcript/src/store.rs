@@ -62,7 +62,11 @@ impl FsSessionStore {
     }
 
     fn open(&self, project: &str, id: &SessionId) -> Result<BufReader<fs::File>, AppError> {
-        fs::File::open(self.path(project, id)?)
+        let path = self.path(project, id)?;
+        if !is_real_file(&path) {
+            return Err(AppError::NotFound);
+        }
+        fs::File::open(path)
             .map(BufReader::new)
             .map_err(|_| AppError::NotFound)
     }
@@ -92,7 +96,9 @@ impl SessionStore for FsSessionStore {
             let files = fs::read_dir(project.path()).map_err(|e| AppError::Store(e.to_string()))?;
             for file in files.flatten() {
                 let path = file.path();
-                if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+                // A link could point anywhere on disk; only real files inside the projects folder are sessions.
+                let is_plain_file = file.file_type().is_ok_and(|kind| kind.is_file());
+                if !is_plain_file || path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
                     continue;
                 }
                 let Some(id) = path.file_stem().and_then(|s| s.to_str()) else {
@@ -125,6 +131,9 @@ impl SessionStore for FsSessionStore {
         let turns = self.cached(&path, |entry| match &entry.turns {
             Some(turns) => Ok(Arc::clone(turns)),
             None => {
+                if !is_real_file(&path) {
+                    return Err(AppError::NotFound);
+                }
                 let file = fs::File::open(&path).map_err(|_| AppError::NotFound)?;
                 let turns = Arc::new(read_turns(BufReader::new(file)));
                 entry.turns = Some(Arc::clone(&turns));
@@ -149,6 +158,11 @@ impl SessionStore for FsSessionStore {
         let cwd = self.details(&self.path(project, id)?).cwd;
         Ok(read_activity(self.open(project, id)?, cwd.as_deref()))
     }
+}
+
+/// True for a regular file that is not a symbolic link.
+fn is_real_file(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_file())
 }
 
 fn is_plain_name(name: &str) -> bool {
@@ -232,5 +246,28 @@ mod tests {
 
         assert_eq!(turns[0].text, "second prompt");
         assert_eq!(listed[0].details.messages, 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_a_file_elsewhere_is_not_a_session() {
+        let root = std::env::temp_dir().join(format!("harbor-link-{}", std::process::id()));
+        let project = root.join("p");
+        fs::create_dir_all(&project).unwrap();
+        let outside = root.join("outside.jsonl");
+        fs::write(
+            &outside,
+            "{\"type\":\"user\",\"message\":{\"content\":\"private\"}}\n",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(&outside, project.join("link.jsonl")).unwrap();
+
+        let store = FsSessionStore::new(&root);
+        let listed = store.list().unwrap();
+        let read = store.transcript("p", &SessionId("link".into()));
+        fs::remove_dir_all(&root).unwrap();
+
+        assert!(listed.is_empty());
+        assert!(matches!(read, Err(AppError::NotFound)));
     }
 }

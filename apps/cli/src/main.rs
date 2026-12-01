@@ -38,7 +38,7 @@ enum Command {
     },
     /// Token totals by day, repository and model
     Usage,
-    /// Print a session as Markdown
+    /// Print a session as Markdown, JSON or HTML
     Export {
         /// Session id, or the first characters of one
         id: String,
@@ -90,7 +90,12 @@ fn main() -> ExitCode {
     if let Command::Hook { event } = &cli.command {
         return hook(event);
     }
-    let marks = match SqliteStore::open(&harbor_store::default_path()) {
+    // Listing, searching and exporting do not need the database; without it they only lose pins and names.
+    let marks = SqliteStore::open(&harbor_store::default_path()).or_else(|err| {
+        eprintln!("harbor: {err}; carrying on without pins, folders and names");
+        SqliteStore::in_memory()
+    });
+    let marks = match marks {
         Ok(marks) => marks,
         Err(err) => {
             eprintln!("harbor: {err}");
@@ -138,6 +143,9 @@ fn main() -> ExitCode {
             }
         }),
         Command::Export { id, format } => sessions.recent().and_then(|list| {
+            if id.trim().is_empty() {
+                return Err(AppError::InvalidReference);
+            }
             let mut found = list.iter().filter(|s| s.id.0.starts_with(&id));
             match (found.next(), found.next()) {
                 (Some(s), None) => {
