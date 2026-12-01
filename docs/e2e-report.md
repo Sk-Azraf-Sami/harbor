@@ -4,6 +4,12 @@
 - **Date:** 2026-12-01
 - **Platform:** Ubuntu 24.04, X11, WebKitGTK 4.1; browser checks in Chrome 158
 
+## Status
+
+**All 18 issues below are fixed in 0.1.3.** Each fix was checked again with the same scripted browser or command-line step that found it, and the full interface suite was rerun afterwards: 72 checks, 69 passed. The other three were looked at one by one. Two were the test's own fault (settings left over from an earlier run, and a selector that also matched unrelated rows). The third showed that the first fix for issue 7 was not enough, since clicking back into the letter box still blocked typing; that box now reads the pressed key directly.
+
+Issue 11 was fixed the small way: Harbor's own bar no longer repeats the name. Removing the desktop's title bar instead would also have saved the height, but it could not be checked in the real window.
+
 ## Verdict
 
 No crash, no data loss and no security problem was found. **18 issues** were found: 4 medium, 12 low, 2 notes. The two that a user will hit first are both in the new dropdowns (issues 1 and 2).

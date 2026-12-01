@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.3 - 2026-12-01
+
+- Dropdowns close when you choose and work from the keyboard.
+- Small-window fixes: status bar, memory page, tab row, details button.
+- New-folder and typed-model boxes take the cursor; shortcut letters are set by pressing the key.
+- Command line works without its database; symbolic links are not followed; exports drop NUL characters.
+- End-to-end test report in docs/e2e-report.md.
+
 ## 0.1.2 - 2026-11-30
 
 - Browse for a project folder in New session and Schedule.
