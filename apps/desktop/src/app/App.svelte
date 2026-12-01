@@ -69,6 +69,10 @@
     layout.view = $state.snapshot(view);
   });
   let creating = $state(false);
+  let workWidth = $state(0);
+  // With too little room for both, the transcript or terminal wins and the details step aside.
+  const DETAILS_NEED_PX = 640;
+  const detailsFit = $derived(workWidth === 0 || workWidth >= DETAILS_NEED_PX);
   let closing = $state(false);
   let scripts = $state<string[]>([]);
   // Session ids that existed when each new-session tab was opened, to tell afterwards which one it created.
@@ -351,7 +355,7 @@
   style:--font-mono={fontStack(layout.monoFont, MONO_FALLBACK)}
   style:color-scheme={themes.find((t) => t.id === layout.theme)?.mode ?? 'dark'}
 >
-  <TitleBar keys={shortcutLabels} onpalette={() => (paletteOpen = true)} />
+  <TitleBar keys={shortcutLabels} detailsCrowdedOut={!detailsFit} onpalette={() => (paletteOpen = true)} />
   <div class="body">
   {#if layout.focus}
     <!-- Focus mode shows no navigation at all. -->
@@ -422,7 +426,7 @@
       <CompactBanner session={selected} live={isLive} oncompact={() => sendToTerminal(activeTab.key, '/compact\r')} />
     {/if}
 
-    <div class="work">
+    <div class="work" bind:clientWidth={workWidth}>
       <div class="pane">
         <!-- Terminals stay mounted while hidden or moved beside another tab, so their programs keep running. -->
         {#each tabs.items as tab (tab.key)}
@@ -515,7 +519,7 @@
         </div>
       {/if}
 
-      {#if selected && layout.detailsOpen && !layout.focus}
+      {#if selected && layout.detailsOpen && !layout.focus && detailsFit}
         <div class="side">
           <Splitter
             label="Resize session details"
@@ -645,15 +649,8 @@
     min-height: 0;
   }
 
-  /* With too little room for both, the transcript or terminal wins and the details step aside. */
-  @container (max-width: 640px) {
-    .side {
-      display: none;
-    }
-  }
 
   .work {
-    container-type: inline-size;
     display: flex;
     flex: 1;
     min-height: 0;

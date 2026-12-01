@@ -3,6 +3,7 @@
 
   import { modelChoices, modelProblem } from '../models';
   import { models } from '../stores/models.svelte';
+  import { focusWhenShown } from '../utils/focus';
 
   interface Props {
     /** What goes to Claude Code's `--model`; empty leaves the choice to Claude Code. */
@@ -45,9 +46,8 @@
 <div class="picker" class:wide>
   <Dropdown {id} {wide} {label} value={typing ? OTHER : value} {options} onchange={chosen} />
   {#if typing}
-    <!-- svelte-ignore a11y_autofocus -->
     <input
-      autofocus
+      use:focusWhenShown
       aria-label="Model name"
       aria-invalid={problem !== null}
       placeholder="claude-opus-5-5"

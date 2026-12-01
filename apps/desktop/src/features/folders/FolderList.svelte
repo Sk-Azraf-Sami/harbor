@@ -2,6 +2,7 @@
   import type { Folder, Session } from '@harbor/bindings';
 
   import Icon from '../../lib/components/Icon.svelte';
+  import { focusWhenShown } from '../../lib/utils/focus';
 
   interface Props {
     folders: Folder[];
@@ -57,9 +58,8 @@
 
 {#snippet nameBox(label: string)}
   <form onsubmit={save}>
-    <!-- svelte-ignore a11y_autofocus -->
     <input
-      autofocus
+      use:focusWhenShown
       aria-label={label}
       maxlength="60"
       placeholder="Folder name"

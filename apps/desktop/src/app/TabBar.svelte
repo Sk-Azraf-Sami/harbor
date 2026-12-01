@@ -10,13 +10,20 @@
 
   let { sessions, shellFolder }: Props = $props();
 
+  /** Brings the active tab into view when the row is scrolled away from it. */
+  function reveal(node: HTMLElement, active: boolean) {
+    const show = (on: boolean) => on && node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    show(active);
+    return { update: show };
+  }
+
   const title = (sessionId: string) => sessions.find((s) => s.id === sessionId)?.title ?? 'Untitled session';
 </script>
 
 <div class="tabs" role="tablist" aria-label="Open tabs">
   {#each tabs.items as tab (tab.key)}
     {@const name = tab.kind === 'session' ? title(tab.sessionId) : tab.title}
-    <div class="tab" class:active={tab.key === tabs.active}>
+    <div class="tab" class:active={tab.key === tabs.active} use:reveal={tab.key === tabs.active}>
       <button role="tab" aria-selected={tab.key === tabs.active} onclick={() => (tabs.active = tab.key)}>
         {#if tab.kind === 'session' && tabs.live.includes(tab.sessionId)}<span class="dot" title="Terminal running"></span>{/if}
         <span class="name">{name}</span>
@@ -39,19 +46,22 @@
 </div>
 
 <style>
+  /* Tabs keep a readable width and the row scrolls sideways once there are too many to fit. */
   .tabs {
     display: flex;
     align-items: center;
     gap: 2px;
     flex: 1;
     min-width: 0;
-    overflow: hidden;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .tab {
     display: flex;
     align-items: center;
-    min-width: 0;
+    flex: 0 1 auto;
+    min-width: 96px;
     max-width: 220px;
     height: 26px;
     border-radius: 6px;
@@ -142,6 +152,9 @@
   }
 
   .add {
+    position: sticky;
+    right: 0;
+    background: var(--surface-0);
     width: 26px;
     height: 26px;
     color: var(--text-3);

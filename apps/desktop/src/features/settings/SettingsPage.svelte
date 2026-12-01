@@ -292,6 +292,8 @@
                 oninput={(e) => {
                   setKey(shortcut.id, e.currentTarget.value);
                   e.currentTarget.value = shortcutList(settings.keys).find((s) => s.id === shortcut.id)?.letter ?? '';
+                  // Selected again, so the next key replaces the letter whether or not this one was taken.
+                  e.currentTarget.select();
                 }}
                 onfocus={(e) => e.currentTarget.select()}
               />

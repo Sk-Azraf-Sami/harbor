@@ -6,10 +6,12 @@
   interface Props {
     /** Shortcut text by action id, shown in tooltips. */
     keys: Record<string, string>;
+    /** True when the details are switched on but hidden because the window is too narrow for them. */
+    detailsCrowdedOut: boolean;
     onpalette: () => void;
   }
 
-  let { keys, onpalette }: Props = $props();
+  let { keys, detailsCrowdedOut, onpalette }: Props = $props();
 
   // The session list and the work area cannot both be closed: there would be nothing left to look at.
   function toggleList() {
@@ -22,16 +24,17 @@
     if (!layout.mainOpen) layout.listOpen = true;
   }
 
-  const panels = $derived<{ icon: IconName; label: string; on: boolean; key?: string; toggle: () => void }[]>([
+  const panels = $derived<{ icon: IconName; label: string; on: boolean; key?: string; note?: string; toggle: () => void }[]>([
     { icon: 'panelLeft', label: 'Sidebar', on: layout.sidebarOpen, key: keys.sidebar, toggle: () => (layout.sidebarOpen = !layout.sidebarOpen) },
     { icon: 'panelList', label: 'Session list', on: layout.listOpen, key: keys.list, toggle: toggleList },
     { icon: 'panelMain', label: 'Transcript and terminal', on: layout.mainOpen, toggle: toggleMain },
-    { icon: 'panelRight', label: 'Session details', on: layout.detailsOpen, key: keys.details, toggle: () => (layout.detailsOpen = !layout.detailsOpen) },
+    { icon: 'panelRight', label: 'Session details', on: layout.detailsOpen, note: layout.detailsOpen && detailsCrowdedOut ? 'Session details are on, but the window is too narrow to show them' : undefined, key: keys.details, toggle: () => (layout.detailsOpen = !layout.detailsOpen) },
   ]);
 </script>
 
 <header>
-  <p class="brand">Harbor</p>
+  <!-- The window's own title bar already says Harbor. -->
+  <span></span>
 
   <button class="find" onclick={onpalette}>
     <Icon name="search" size={13} />
@@ -45,9 +48,9 @@
     {:else}
       {#each panels as panel (panel.label)}
         <button
-          aria-pressed={panel.on}
+          aria-pressed={panel.on && !panel.note}
           aria-label={panel.label}
-          title="{panel.on ? 'Hide' : 'Show'} {panel.label.toLowerCase()}{panel.key ? ` (${panel.key})` : ''}"
+          title="{panel.note ?? `${panel.on ? 'Hide' : 'Show'} ${panel.label.toLowerCase()}`}{panel.key ? ` (${panel.key})` : ''}"
           onclick={panel.toggle}
         >
           <Icon name={panel.icon} size={17} />
@@ -73,10 +76,6 @@
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .brand {
-    margin: 0;
-    font-weight: 600;
-  }
 
   button {
     display: flex;
