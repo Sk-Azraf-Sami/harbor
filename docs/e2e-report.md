@@ -148,4 +148,9 @@ The first scripted run flagged 35 of 72 checks. Each was re-examined by hand; 21
 
 ## Reproducing
 
-The browser checks use a small script that talks to Chrome's debugging port with Node's built-in WebSocket, with no extra packages. It, the synthetic session files and the 21 layout screenshots are in a temporary folder and are not part of the repository; they can be added under `apps/desktop/e2e/` so the suite runs in CI.
+Both suites are in the repository and run in CI on every push:
+
+- `apps/cli/e2e/cli.mjs` builds a made-up home folder with the awkward session files listed above and runs the `harbor` command against it: 17 checks.
+- `apps/desktop/e2e/` drives a headless Chrome over its debugging port with Node's built-in WebSocket, with no extra packages: 72 checks against the sample data, each tried a second time before it counts as failed.
+
+Run them with `just e2e`. Screenshots from the layout sweep land in `apps/desktop/e2e/out/`.

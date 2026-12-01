@@ -34,3 +34,26 @@ jobs:
       - run: pnpm check
       - run: pnpm --filter @harbor/desktop test
       - run: pnpm --filter @harbor/desktop build
+
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tokens
+      # The command line needs none of the window's system libraries, so it is built on its own.
+      - run: cargo build -p harbor-cli
+      - run: node apps/cli/e2e/cli.mjs
+      - run: pnpm --filter @harbor/desktop e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-screenshots
+          path: apps/desktop/e2e/out

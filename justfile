@@ -20,3 +20,8 @@ lint:
 
 test:
 	cargo test --workspace
+
+e2e:
+	cargo build -p harbor-cli
+	node apps/cli/e2e/cli.mjs
+	pnpm --filter @harbor/desktop e2e

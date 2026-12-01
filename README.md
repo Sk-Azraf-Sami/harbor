@@ -158,6 +158,7 @@ pnpm dev         # run the app
 | Run the command line tool | `cargo run -p harbor-cli -- ls` |
 | Test | `cargo test --workspace` and `pnpm --filter @harbor/desktop test` |
 | Lint | `cargo clippy --workspace --all-targets` and `pnpm check` |
+| End-to-end tests | `just e2e` (needs Chrome or Chromium) |
 
 The same tasks are in the [`justfile`](justfile).
 
