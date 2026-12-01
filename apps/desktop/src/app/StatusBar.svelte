@@ -36,6 +36,8 @@
 </script>
 
 <footer aria-label="Status">
+  <!-- The left group gives way first, so the budget on the right is never the part that gets cut. -->
+  <div class="left">
   {#if selected}
     {#if git?.branch ?? selected.gitBranch}
       <span title="Branch">⎇ {git?.branch ?? selected.gitBranch}</span>
@@ -48,7 +50,7 @@
     {#if selected.model}<span title="Model">{selected.model}</span>{/if}
     <span class={contextLevel(percent)} title="Context window used">Context {percent}%</span>
   {/if}
-  <span class="gap"></span>
+  </div>
   {#if waiting}<span class="high">{waiting} {waiting === 1 ? 'session needs' : 'sessions need'} you</span>{/if}
   {#if running}<span class="live">{running} {running === 1 ? 'terminal' : 'terminals'} running</span>{/if}
   <button class={budget} title="Open token usage" onclick={onusage}>
@@ -64,8 +66,8 @@
     align-items: center;
     gap: 14px;
     flex: none;
-    height: 24px;
-    padding: 0 12px;
+    height: 26px;
+    padding: 0 8px 0 12px;
     overflow: hidden;
     border-top: 1px solid var(--border-subtle);
     background: var(--surface-1);
@@ -75,8 +77,23 @@
     white-space: nowrap;
   }
 
-  .gap {
-    flex: 1;
+  .left {
+    display: flex;
+    gap: 14px;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .left span:first-child {
+    min-width: 3ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  footer > span,
+  footer > button {
+    flex: none;
   }
 
   .high,
@@ -94,7 +111,8 @@
   }
 
   button {
-    padding: 0;
+    height: 22px;
+    padding: 0 4px;
     border: 0;
     background: transparent;
     font: inherit;

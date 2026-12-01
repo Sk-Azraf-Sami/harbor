@@ -38,6 +38,7 @@
 </script>
 
 <div class="memory">
+  <div class="cols">
   <nav aria-label="Memory files">
     {#each groups as group (group.scope)}
       <h2>{group.title} <span class="count">{group.items.length ? `about ${formatTokens(group.tokens)} tokens` : ''}</span></h2>
@@ -68,10 +69,17 @@
       <Markdown text={current.content} />
     {/if}
   </article>
+  </div>
 </div>
 
 <style>
   .memory {
+    height: 100%;
+    min-height: 0;
+    container-type: inline-size;
+  }
+
+  .cols {
     display: flex;
     height: 100%;
     min-height: 0;
@@ -189,5 +197,23 @@
 
   [role='alert'] {
     color: var(--danger-text);
+  }
+
+  /* Too narrow for two columns: the file list goes on top and the text gets the full width. */
+  @container (max-width: 560px) {
+    .cols {
+      flex-direction: column;
+    }
+
+    nav {
+      width: auto;
+      max-height: 38%;
+      border-right: 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    article {
+      padding: 14px 16px 20px;
+    }
   }
 </style>
