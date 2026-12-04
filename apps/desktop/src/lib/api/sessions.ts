@@ -1,4 +1,6 @@
 import type {
+  Attachment,
+  PastedImage,
   ClaudeConfig,
   Activity,
   FileDiff,
@@ -96,3 +98,17 @@ export const getConfig = (session: Pick<Session, 'project' | 'id'> | null) =>
 /** Moves the session's files to the desktop's trash. Refused while the session looks to be running. */
 export const deleteSession = (session: Pick<Session, 'project' | 'id'>) =>
   call<void>('delete_session', { project: session.project, id: session.id }, () => undefined);
+
+const SAMPLE_PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+export const getAttachments = (session: Pick<Session, 'project' | 'id'>) =>
+  call<Attachment[]>('get_attachments', { project: session.project, id: session.id }, () => [
+    { kind: 'image', number: 1, mime: 'image/png', text: null },
+    { kind: 'text', number: 2, mime: null, text: 'Error: total is negative\n  at cartTotal (src/cart/total.ts:12)\n  at checkout (src/checkout.ts:40)' },
+  ]);
+
+export const getPastedImage = (session: Pick<Session, 'project' | 'id'>, number: number) =>
+  call<PastedImage | null>('get_pasted_image', { project: session.project, id: session.id, number }, () => ({
+    mime: 'image/png',
+    data: SAMPLE_PIXEL,
+  }));

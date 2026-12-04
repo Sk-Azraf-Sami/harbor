@@ -8,9 +8,14 @@ use std::{
 };
 
 use harbor_app::{ports::SessionStore, AppError};
-use harbor_domain::{Activity, ClaudeConfig, MemoryFile, Session, SessionDetails, SessionId, Turn};
+use harbor_domain::{
+    Activity, Attachment, ClaudeConfig, MemoryFile, PastedImage, Session, SessionDetails,
+    SessionId, Turn,
+};
 
-use crate::{read_activity, read_config, read_memory, read_turns, summarise};
+use crate::{
+    read_activity, read_attachments, read_config, read_image, read_memory, read_turns, summarise,
+};
 
 /// Reads `<root>/<project>/<session-id>.jsonl`, the layout Claude Code uses under `~/.claude/projects`.
 pub struct FsSessionStore {
@@ -152,6 +157,20 @@ impl SessionStore for FsSessionStore {
     fn config(&self, session: Option<&Session>) -> Result<ClaudeConfig, AppError> {
         let claude_dir = self.root.parent().ok_or(AppError::NotFound)?;
         Ok(read_config(claude_dir, session))
+    }
+
+    fn attachments(&self, project: &str, id: &SessionId) -> Result<Vec<Attachment>, AppError> {
+        let claude_dir = self.root.parent().ok_or(AppError::NotFound)?;
+        Ok(read_attachments(self.open(project, id)?, claude_dir, &id.0))
+    }
+
+    fn pasted_image(
+        &self,
+        project: &str,
+        id: &SessionId,
+        number: u32,
+    ) -> Result<Option<PastedImage>, AppError> {
+        Ok(read_image(self.open(project, id)?, number))
     }
 
     fn files(&self, project: &str, id: &SessionId) -> Result<Vec<PathBuf>, AppError> {

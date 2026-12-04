@@ -6,8 +6,8 @@ use std::{
 
 use harbor_app::{ports::Git, ExportFormat};
 use harbor_domain::{
-    Activity, ClaudeConfig, FileDiff, GitStatus, MemoryFile, SearchHit, Session, SessionId, Turn,
-    UsageReport,
+    Activity, Attachment, ClaudeConfig, FileDiff, GitStatus, MemoryFile, PastedImage, SearchHit,
+    Session, SessionId, Turn, UsageReport,
 };
 use tauri::State;
 
@@ -256,4 +256,29 @@ pub fn delete_session(
     } else {
         Err(String::from_utf8_lossy(&done.stderr).trim().to_string())
     }
+}
+
+#[tauri::command(async)]
+pub fn get_attachments(
+    state: State<'_, AppState>,
+    project: String,
+    id: String,
+) -> Result<Vec<Attachment>, String> {
+    state
+        .sessions
+        .attachments(&project, &SessionId(id))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+pub fn get_pasted_image(
+    state: State<'_, AppState>,
+    project: String,
+    id: String,
+    number: u32,
+) -> Result<Option<PastedImage>, String> {
+    state
+        .sessions
+        .pasted_image(&project, &SessionId(id), number)
+        .map_err(|e| e.to_string())
 }

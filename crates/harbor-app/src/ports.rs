@@ -4,8 +4,8 @@ use std::{
 };
 
 use harbor_domain::{
-    Activity, ClaudeConfig, FileDiff, Folder, GitStatus, MemoryFile, Schedule, Session, SessionId,
-    SessionMark, Turn,
+    Activity, Attachment, ClaudeConfig, FileDiff, Folder, GitStatus, MemoryFile, PastedImage,
+    Schedule, Session, SessionId, SessionMark, Turn,
 };
 
 use crate::AppError;
@@ -18,6 +18,14 @@ pub trait SessionStore: Send + Sync {
     fn memory(&self, session: Option<&Session>) -> Result<Vec<MemoryFile>, AppError>;
     /// Claude Code's own settings, user-level plus those of `session`'s project when one is given.
     fn config(&self, session: Option<&Session>) -> Result<ClaudeConfig, AppError>;
+    /// What was pasted into the session's prompts: images by number and type, pasted text in full.
+    fn attachments(&self, project: &str, id: &SessionId) -> Result<Vec<Attachment>, AppError>;
+    fn pasted_image(
+        &self,
+        project: &str,
+        id: &SessionId,
+        number: u32,
+    ) -> Result<Option<PastedImage>, AppError>;
     /// Everything on disk that belongs to one session: its file, and its side folder when there is one.
     fn files(&self, project: &str, id: &SessionId) -> Result<Vec<PathBuf>, AppError>;
 }

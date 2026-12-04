@@ -4,17 +4,20 @@
   import { getActivity } from '../../lib/api/sessions';
   import { type DetailsTab, layout } from '../../lib/stores/layout.svelte';
   import ActivityPanel from './ActivityPanel.svelte';
+  import PastedPanel from './PastedPanel.svelte';
   import GitPanel from './GitPanel.svelte';
   import UsagePanel from './UsagePanel.svelte';
 
   interface Props {
     session: Session;
     openFile: string | null;
+    /** A pasted item to open, picked by clicking its placeholder in the terminal. */
+    wantedPaste: { kind: 'image' | 'text'; number: number } | null;
     onopenfile: (path: string) => void;
     onprompt: (index: number) => void;
   }
 
-  let { session, openFile, onopenfile, onprompt }: Props = $props();
+  let { session, openFile, wantedPaste, onopenfile, onprompt }: Props = $props();
 
   const TABS: [DetailsTab, string][] = [
     ['usage', 'Usage'],
@@ -23,6 +26,7 @@
     ['files', 'Files'],
     ['commands', 'Shell'],
     ['tasks', 'Tasks'],
+    ['pasted', 'Pasted'],
   ];
 
   let activity = $state<Activity | null>(null);
@@ -74,6 +78,8 @@
       <UsagePanel {session} />
     {:else if tab === 'changes'}
       <GitPanel {session} {openFile} onopen={onopenfile} />
+    {:else if tab === 'pasted'}
+      <PastedPanel {session} wanted={wantedPaste} />
     {:else}
       <ActivityPanel kind={tab} {activity} {onprompt} />
     {/if}

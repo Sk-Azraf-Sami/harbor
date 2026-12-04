@@ -180,3 +180,16 @@ export interface LiveStatus {
   cwd: string | null;
   updatedUnix: number;
 }
+
+/** Something pasted into a prompt, shown in the terminal only as `[Image #3]` or `[Pasted text #2]`. */
+export interface Attachment {
+  kind: 'image' | 'text';
+  number: number;
+  mime: string | null;
+  text: string | null;
+}
+
+export interface PastedImage {
+  mime: string;
+  data: string;
+}

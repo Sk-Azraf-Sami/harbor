@@ -1,7 +1,8 @@
 use std::{cmp::Reverse, path::PathBuf};
 
 use harbor_domain::{
-    Activity, ClaudeConfig, Folder, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport,
+    Activity, Attachment, ClaudeConfig, Folder, MemoryFile, PastedImage, SearchHit, Session,
+    SessionId, Turn, UsageReport,
 };
 
 use crate::{
@@ -176,5 +177,18 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
             .map(|(project, id)| self.find(project, id))
             .transpose()?;
         self.store.config(session.as_ref())
+    }
+
+    pub fn attachments(&self, project: &str, id: &SessionId) -> Result<Vec<Attachment>, AppError> {
+        self.store.attachments(project, id)
+    }
+
+    pub fn pasted_image(
+        &self,
+        project: &str,
+        id: &SessionId,
+        number: u32,
+    ) -> Result<Option<PastedImage>, AppError> {
+        self.store.pasted_image(project, id, number)
     }
 }

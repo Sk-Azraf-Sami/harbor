@@ -2,7 +2,7 @@ import { remember } from './persist';
 
 const KEY = 'harbor.layout';
 
-export type DetailsTab = 'usage' | 'changes' | 'prompts' | 'files' | 'commands' | 'tasks';
+export type DetailsTab = 'usage' | 'changes' | 'prompts' | 'files' | 'commands' | 'tasks' | 'pasted';
 
 export const EDITORS = { vscode: 'VS Code', zed: 'Zed', antigravity: 'Antigravity' } as const;
 export const EDITOR_OPTIONS = (Object.keys(EDITORS) as (keyof typeof EDITORS)[]).map((id) => ({

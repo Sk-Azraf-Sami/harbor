@@ -1,3 +1,4 @@
+mod attachment;
 mod config;
 mod git;
 mod live;
@@ -8,6 +9,7 @@ mod session;
 mod transcript;
 mod usage;
 
+pub use attachment::{Attachment, AttachmentKind, PastedImage};
 pub use config::{ClaudeConfig, Hook, McpServer, PermissionRule};
 pub use git::{ChangedFile, DiffKind, DiffLine, FileDiff, FileState, GitStatus};
 pub use live::{LiveState, LiveStatus};

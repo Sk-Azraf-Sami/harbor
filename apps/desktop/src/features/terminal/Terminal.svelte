@@ -18,9 +18,11 @@
     name: string;
     active: boolean;
     onexit: () => void;
+    /** A `[Image #3]` or `[Pasted text #2]` placeholder was clicked. */
+    onpasted?: (kind: 'image' | 'text', number: number) => void;
   }
 
-  let { start, name, active, onexit }: Props = $props();
+  let { start, name, active, onexit, onpasted }: Props = $props();
 
   let host: HTMLDivElement;
   let term: Terminal | undefined;
@@ -63,6 +65,18 @@
     const fit = new FitAddon();
     created.loadAddon(fit);
     created.loadAddon(new WebLinksAddon((_event, uri) => follow(uri)));
+    // Claude Code shows a pasted image or block of text only as a placeholder; clicking it opens the real thing.
+    const placeholders = created.registerLinkProvider({
+      provideLinks(row, done) {
+        const text = created.buffer.active.getLine(row - 1)?.translateToString(true) ?? '';
+        const links = [...text.matchAll(/\[(Image|Pasted text) #(\d+)[^\]]*\]/g)].map((m) => ({
+          range: { start: { x: m.index + 1, y: row }, end: { x: m.index + m[0].length, y: row } },
+          text: m[0],
+          activate: () => untrack(() => onpasted)?.(m[1] === 'Image' ? 'image' : 'text', Number(m[2])),
+        }));
+        done(links.length ? links : undefined);
+      },
+    });
     created.open(host);
     fit.fit();
 
@@ -96,6 +110,7 @@
     return () => {
       closed = true;
       unregister();
+      placeholders.dispose();
       forget(untrack(() => name));
       resized.disconnect();
       input.dispose();

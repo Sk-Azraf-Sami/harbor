@@ -391,6 +391,15 @@
     openMenu(event, items);
   }
 
+  // Set by clicking a placeholder in a terminal; a new object each time, so the same one can be asked for twice.
+  let wantedPaste = $state<{ kind: 'image' | 'text'; number: number } | null>(null);
+
+  function showPasted(kind: 'image' | 'text', number: number) {
+    layout.detailsOpen = true;
+    layout.detailsTab = 'pasted';
+    wantedPaste = { kind, number };
+  }
+
   /** Types a slash command into the open session's terminal, asking first when it cannot be undone. */
   function runCommand(value: string, confirmed = false) {
     const command = SLASH_COMMANDS.find((c) => c.value === value);
@@ -540,19 +549,19 @@
             <div class="term" class:second hidden={!active && !second}>
               {#if second}{@render besideHead(tab)}{/if}
               {#if tab.kind === 'launch'}
-                <Terminal name={tab.key} start={startSession(tab.form)} {active} onexit={() => finished(tab.key)} />
+                <Terminal name={tab.key} onpasted={showPasted} start={startSession(tab.form)} {active} onexit={() => finished(tab.key)} />
               {:else if tab.kind === 'shell'}
-                <Terminal name={tab.key} start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
+                <Terminal name={tab.key} onpasted={showPasted} start={shellStarter(tab.cwd)} {active} onexit={() => closeTab(tab.key)} />
               {:else if tab.kind === 'fork'}
                 <Terminal
-                  name={tab.key}
+                  name={tab.key} onpasted={showPasted}
                   start={resumeSession(byId.get(tab.sessionId)!, true)}
                   {active}
                   onexit={() => finished(tab.key)}
                 />
               {:else if tab.kind === 'session'}
                 <Terminal
-                  name={tab.key}
+                  name={tab.key} onpasted={showPasted}
                   start={resumeSession(byId.get(tab.sessionId)!)}
                   {active}
                   onexit={() => ended(tab.sessionId)}
@@ -638,7 +647,8 @@
             <DetailsPanel
               session={selected}
               openFile={previewFile}
-              onopenfile={(file) => openPreview(selected.id, file)}
+              wantedPaste={wantedPaste}
+            onopenfile={(file) => openPreview(selected.id, file)}
               onprompt={(prompt) => (focus = { sessionId: selected.id, prompt })}
             />
           </div>

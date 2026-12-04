@@ -5,8 +5,8 @@ use harbor_app::{
     AppError,
 };
 use harbor_domain::{
-    Activity, ClaudeConfig, Folder, MemoryFile, Role, Session, SessionDetails, SessionId,
-    SessionMark, Turn,
+    Activity, Attachment, ClaudeConfig, Folder, MemoryFile, PastedImage, Role, Session,
+    SessionDetails, SessionId, SessionMark, Turn,
 };
 
 pub struct FakeSessionStore {
@@ -42,6 +42,19 @@ impl SessionStore for FakeSessionStore {
 
     fn config(&self, _session: Option<&Session>) -> Result<ClaudeConfig, AppError> {
         Ok(ClaudeConfig::default())
+    }
+
+    fn attachments(&self, _project: &str, _id: &SessionId) -> Result<Vec<Attachment>, AppError> {
+        Ok(Vec::new())
+    }
+
+    fn pasted_image(
+        &self,
+        _project: &str,
+        _id: &SessionId,
+        _number: u32,
+    ) -> Result<Option<PastedImage>, AppError> {
+        Ok(None)
     }
 
     fn files(&self, project: &str, id: &SessionId) -> Result<Vec<std::path::PathBuf>, AppError> {
