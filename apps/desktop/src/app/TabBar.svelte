@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
 
+  import { attention } from '../lib/stores/attention.svelte';
   import { openMenu } from '../lib/stores/menu.svelte';
   import { closeOthers, closeTab, moveTab, openShell, sessionOf, tabs, toggleBeside } from '../lib/stores/tabs.svelte';
 
@@ -62,6 +63,7 @@
       <button role="tab" aria-selected={tab.key === tabs.active} onclick={() => (tabs.active = tab.key)}>
         {#if adopted || (tab.kind === 'session' && tabs.live.includes(tab.sessionId))}<span class="dot" title="Terminal running"></span>{/if}
         <span class="name">{name}</span>
+        {#if attention.waiting.includes(tab.key)}<span class="dot waiting" title="Finished or waiting for you"></span>{/if}
       </button>
       {#if tab.kind !== 'page' && tab.key !== tabs.active}
         <button
@@ -150,6 +152,10 @@
     height: 7px;
     border-radius: 50%;
     background: var(--success);
+  }
+
+  .dot.waiting {
+    background: var(--warning);
   }
 
   .close,

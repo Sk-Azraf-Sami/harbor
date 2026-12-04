@@ -8,6 +8,7 @@
   import { openUrl } from '../../lib/api/client';
   import type { TerminalHandle, TerminalStarter } from '../../lib/api/terminal';
   import { layout } from '../../lib/stores/layout.svelte';
+  import { forget, noteOutput } from '../../lib/stores/attention.svelte';
   import { openMenu } from '../../lib/stores/menu.svelte';
   import { registerTerminal } from '../../lib/stores/terminals';
 
@@ -69,7 +70,7 @@
     let closed = false;
 
     // The parent passes a new starter on every render; reading it tracked would restart the program each time.
-    untrack(() => start)({ cols: created.cols, rows: created.rows }, { onOutput: (bytes) => created.write(bytes), onExit: () => untrack(() => onexit)() })
+    untrack(() => start)({ cols: created.cols, rows: created.rows }, { onOutput: (bytes) => (noteOutput(untrack(() => name)), created.write(bytes)), onExit: () => untrack(() => onexit)() })
       .then((opened) => {
         // The tab may have been closed while the terminal was still starting.
         if (closed) return opened.close();
@@ -95,6 +96,7 @@
     return () => {
       closed = true;
       unregister();
+      forget(untrack(() => name));
       resized.disconnect();
       input.dispose();
       handle?.close();

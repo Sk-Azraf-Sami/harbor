@@ -221,7 +221,7 @@
         : 'Nothing has reported yet. After installing, send a prompt in any session.'}
     </p>
     <label class="row">
-      <span>Notify me when a session needs me or finishes</span>
+      <span>Notify me when a session finishes or needs me (works without the plugin for sessions run in Harbor)</span>
       <input type="checkbox" bind:checked={settings.notify} />
     </label>
   </section>

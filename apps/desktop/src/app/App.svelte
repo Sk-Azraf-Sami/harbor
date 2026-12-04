@@ -29,6 +29,8 @@
   import { deleteSession, listSessions, renameSession, setArchived, setPinned } from '../lib/api/sessions';
   import AskDialog from '../lib/components/AskDialog.svelte';
   import ContextMenu from '../lib/components/ContextMenu.svelte';
+  import { SLASH_COMMANDS, type SlashCommand } from '../lib/commands';
+  import { attention, sweep } from '../lib/stores/attention.svelte';
   import { type MenuItem, openMenu } from '../lib/stores/menu.svelte';
   import { openShell as shellStarter, resumeSession, startSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
@@ -79,7 +81,7 @@
   const detailsFit = $derived(workWidth === 0 || workWidth >= DETAILS_NEED_PX);
   let closing = $state(false);
   // The one question on screen: a new name for a session, or whether to delete one.
-  let asking = $state<{ kind: 'rename' | 'delete'; session: Session } | null>(null);
+  let asking = $state<{ kind: 'rename' | 'delete'; session: Session } | { kind: 'command'; command: SlashCommand } | null>(null);
   let scripts = $state<string[]>([]);
   // Session ids that existed when each new-session tab was opened, to tell afterwards which one it created.
   const knownAtLaunch = new Map<string, Set<string>>();
@@ -389,6 +391,37 @@
     openMenu(event, items);
   }
 
+  /** Types a slash command into the open session's terminal, asking first when it cannot be undone. */
+  function runCommand(value: string, confirmed = false) {
+    const command = SLASH_COMMANDS.find((c) => c.value === value);
+    if (!command || !activeTab) return;
+    if (command.confirm && !confirmed) asking = { kind: 'command', command };
+    else sendToTerminal(activeTab.key, `${command.value}\r`);
+  }
+
+  // Terminals are checked once a second for having gone quiet after a stretch of work.
+  $effect(() => {
+    const timer = setInterval(() => {
+      for (const key of sweep()) {
+        const tab = tabs.items.find((t) => t.key === key);
+        if (!tab) continue;
+        const looking = document.hasFocus() && tabs.active === key;
+        if (looking) continue;
+        if (!attention.waiting.includes(key)) attention.waiting.push(key);
+        const id = sessionOf(tab);
+        const title = (id && byId.get(id)?.title) || ('title' in tab ? tab.title : 'A session');
+        if (settings.notify && !document.hasFocus()) void notify(`Waiting for you: ${title}`, 'Claude has finished or needs an answer.').catch(() => {});
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  });
+
+  // Looking at a tab clears its mark.
+  $effect(() => {
+    const key = tabs.active;
+    if (key && attention.waiting.includes(key)) attention.waiting = attention.waiting.filter((k) => k !== key);
+  });
+
   async function remove(session: Session) {
     await mark(deleteSession(session), () => {
       closeTab(`session:${session.id}`);
@@ -487,6 +520,7 @@
         onpin={(pinned) => pin(selected, pinned)}
         onarchive={(archived) => archive(selected, archived)}
         onrename={(title) => rename(selected, title)}
+        oncommand={runCommand}
         {folders}
         onmove={(folder) => move(selected, folder)}
       />
@@ -636,7 +670,19 @@
       placeholder="Session name"
       confirm="Rename"
       onconfirm={(title) => {
-        if (asking) void rename(asking.session, title);
+        if (asking?.kind === 'rename') void rename(asking.session, title);
+        asking = null;
+      }}
+      oncancel={() => (asking = null)}
+    />
+  {:else if asking?.kind === 'command'}
+    <AskDialog
+      title={`Run ${asking.command.value}?`}
+      body={asking.command.confirm}
+      confirm={`Run ${asking.command.value}`}
+      danger
+      onconfirm={() => {
+        if (asking?.kind === 'command') runCommand(asking.command.value, true);
         asking = null;
       }}
       oncancel={() => (asking = null)}
@@ -648,7 +694,7 @@
       confirm="Move to trash"
       danger
       onconfirm={() => {
-        if (asking) void remove(asking.session);
+        if (asking?.kind === 'delete') void remove(asking.session);
         asking = null;
       }}
       oncancel={() => (asking = null)}

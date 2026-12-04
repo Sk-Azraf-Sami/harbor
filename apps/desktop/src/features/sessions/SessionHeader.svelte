@@ -2,6 +2,7 @@
   import type { Folder, Session } from '@harbor/bindings';
   import { Dropdown } from '@harbor/ui';
 
+  import { SLASH_COMMANDS } from '../../lib/commands';
   import {
     EXPORT_FORMATS,
     type ExportFormat,
@@ -22,9 +23,11 @@
     onarchive: (archived: boolean) => void;
     /** An empty title goes back to the one Claude Code recorded. */
     onrename: (title: string) => void;
+    /** Types a slash command into this session's terminal. Only offered while it is running. */
+    oncommand: (command: string) => void;
   }
 
-  let { session, live: isLive, folders, onmove, onpin, onarchive, onrename }: Props = $props();
+  let { session, live: isLive, folders, onmove, onpin, onarchive, onrename, oncommand }: Props = $props();
 
   let draft = $state<string | null>(null);
   let notice = $state('');
@@ -108,6 +111,9 @@
         </span>
       {/if}
       <button onclick={() => (draft = session.title ?? '')}>Rename</button>
+      {#if isLive}
+        <Dropdown small label="Run a Claude Code command" text="/ Commands" options={SLASH_COMMANDS} onchange={oncommand} />
+      {/if}
       <Dropdown small label="More actions" text="More" options={moreActions} onchange={more} />
       <button aria-pressed={session.pinned} onclick={() => onpin(!session.pinned)}>{session.pinned ? 'Unpin' : 'Pin'}</button>
       <button onclick={() => onarchive(!session.archived)}>{session.archived ? 'Unarchive' : 'Archive'}</button>
