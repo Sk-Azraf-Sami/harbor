@@ -54,6 +54,8 @@
   import { listScripts, runAutomation, runScript } from '../lib/api/automation';
   import { closeWindow, onCloseRequest, onSessionLink, setSystemTheme, setZoom } from '../lib/api/client';
   import { getLiveStatus, notify } from '../lib/api/live';
+  import { getPlanStatus } from '../lib/api/plan';
+  import { plan } from '../lib/stores/plan.svelte';
   import { takeDueSchedules } from '../lib/api/schedules';
   import { LIVE_LABELS, live, setLive } from '../lib/stores/live.svelte';
   import { models } from '../lib/stores/models.svelte';
@@ -160,6 +162,7 @@
   $effect(() => {
     const check = async () => {
       const changed = setLive(await getLiveStatus().catch(() => []));
+      plan.status = await getPlanStatus().catch(() => plan.status);
       // A session that just stopped or asked for something has new numbers to show.
       if (changed.length) void refresh();
       if (!settings.notify || document.hasFocus()) return;

@@ -54,7 +54,8 @@ sort into folders, and act on.
 
 **Keep an eye on things**
 
-- Usage by day, project and model, with optional daily budgets
+- Usage by day, project and model, with optional budgets
+- Your plan's real 5-hour and weekly limits and each session's true context window, read from Claude Code's status line (opt-in)
 - Live status of running sessions: working, needs you, finished (through a small plugin)
 - Schedules that start a prompt in a project at a set time
 - A read-only view of your Claude Code setup: MCP servers, hooks, permission rules and memory files
@@ -132,6 +133,7 @@ harbor export 0e2c9146 --format html > session.html
 ## Privacy
 
 - Harbor **only reads** Claude Code's session files and never changes them. The one exception is Delete, which you start yourself and which moves a session to the trash.
+- Harbor leaves Claude Code's settings alone. The one exception is the **Real plan limits** switch, which puts Harbor in front of your status line to read your plan's limits and is undone by switching it off.
 - Nothing leaves your computer. Harbor makes no network requests of its own.
 - What you add in Harbor (pins, folders, names, schedules, settings) is kept in `~/.config/harbor`, apart from Claude Code.
 - The window runs under a strict content security policy, and transcripts are rendered as parsed text, never as HTML.

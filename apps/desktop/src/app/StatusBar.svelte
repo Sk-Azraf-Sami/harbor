@@ -3,6 +3,7 @@
 
   import { limitRows, tightest, tokensToday } from '../features/usage/report';
   import { live } from '../lib/stores/live.svelte';
+  import { contextOf, fullest, plan, planLevel, resetsIn, windowName } from '../lib/stores/plan.svelte';
   import { limitsOf, settings } from '../lib/stores/settings.svelte';
   import { getGitStatus } from '../lib/api/sessions';
   import { contextLevel, contextPercent, formatTokens } from '../lib/utils/format';
@@ -29,7 +30,12 @@
       .catch(() => (git = null));
   });
 
-  const percent = $derived(selected ? contextPercent(selected) : 0);
+  const liveContext = $derived(selected ? contextOf(selected.id) : null);
+  const percent = $derived(liveContext ? Math.round(liveContext.usedPercent) : selected ? contextPercent(selected) : 0);
+  // Claude Code's own figure for the plan window nearest its limit, when the user has switched that on.
+  const real = $derived(fullest(plan.status.windows));
+  // Read afresh each time new figures arrive, so the time left counts down from the clock, not from the last report.
+  const nowUnix = $derived(plan.status && Math.floor(Date.now() / 1000));
   const today = $derived(tokensToday(sessions, new Date()));
   const waiting = $derived(Object.values(live.bySession).filter((s) => s.state === 'waiting').length);
   // The budget nearest its limit is the one worth showing.
@@ -52,13 +58,18 @@
     <span class={contextLevel(percent)} title="Context window used">Context {percent}%</span>
   {/if}
   </div>
-  {#if waiting}<span class="high">{waiting} {waiting === 1 ? 'session needs' : 'sessions need'} you</span>{/if}
+  {#if real}
+    <span class="plan {planLevel(real)}" title="From Claude Code. {plan.status.windows.map((w) => `${windowName(w)} ${Math.round(w.usedPercent)}%`).join(', ')}">
+      <span class="extra">{windowName(real)}&nbsp;</span><span class="brief">Plan&nbsp;</span>{Math.round(real.usedPercent)}%{#if resetsIn(real, nowUnix)}<span class="extra">, resets {resetsIn(real, nowUnix)}</span>{/if}
+    </span>
+  {/if}
+  {#if waiting}<span class="high">{waiting}<span class="extra">&nbsp;{waiting === 1 ? 'session needs' : 'sessions need'} you</span><span class="brief">&nbsp;waiting</span></span>{/if}
   {#if running}<span class="live">{running} {running === 1 ? 'terminal' : 'terminals'} running</span>{/if}
   <button class={limit?.state ?? 'off'} title="Open token usage" onclick={onusage}>
     {#if limit}
       {limit.name}: {formatTokens(limit.used)} of {formatTokens(limit.budget)}{limit.state === 'over' ? ' · over budget' : ''}
     {:else}
-      {formatTokens(today)} new tokens today
+      {formatTokens(today)}<span class="extra">&nbsp;new</span> tokens today
     {/if}
   </button>
 </footer>
@@ -100,11 +111,13 @@
   }
 
   .high,
+  .plan.near,
   button.near {
     color: var(--warning-text);
   }
 
   .crit,
+  .plan.over,
   button.over {
     color: var(--danger-text);
   }
@@ -124,5 +137,28 @@
 
   button:hover {
     color: var(--text-1);
+  }
+
+  footer {
+    container-type: inline-size;
+  }
+
+  /* In a narrow window the right-hand items keep their figures and drop the words around them. */
+  .brief {
+    display: none;
+  }
+
+  @container (max-width: 700px) {
+    .extra {
+      display: none;
+    }
+
+    .brief {
+      display: inline;
+    }
+
+    .left {
+      flex-basis: 60px;
+    }
   }
 </style>

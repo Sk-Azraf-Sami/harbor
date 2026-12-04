@@ -11,6 +11,12 @@ fn main() {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
         Some("hook") => return hook(&args.next().unwrap_or_default()),
+        Some("statusline") => {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            std::process::exit(harbor_hooks::run_statusline(&args.collect::<Vec<_>>(), now))
+        }
         // Answered here, before anything can hand this launch over to a window that is already open.
         Some("--version" | "-V") => return println!("harbor-desktop {}", env!("CARGO_PKG_VERSION")),
         Some("--help" | "-h") => {
@@ -44,6 +50,9 @@ fn main() {
             commands::app::load_ui_state,
             commands::app::save_ui_state,
             commands::app::get_live_status,
+            commands::plan::get_plan_status,
+            commands::plan::get_plan_setup,
+            commands::plan::set_plan_setup,
             commands::app::notify,
             commands::app::run_automation,
             commands::app::list_scripts,

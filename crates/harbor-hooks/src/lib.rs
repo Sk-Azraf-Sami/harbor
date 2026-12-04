@@ -1,6 +1,11 @@
 //! Live status of running sessions. Claude Code runs `harbor hook <event>` through Harbor's plugin;
 //! each call leaves one small file per session, which the window reads. No socket, no daemon.
 
+pub mod setup;
+mod status;
+
+pub use status::{read_status, record_status, run_statusline};
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -15,6 +20,11 @@ const STALE_SECS: u64 = 24 * 60 * 60;
 const MAX_MESSAGE_CHARS: usize = 300;
 
 /// The same folder for the app and for hooks, also when the app is sandboxed and the hook is not.
+/// Where the status line's reports are kept, beside the live states.
+pub fn status_dir() -> PathBuf {
+    default_dir().with_file_name("status")
+}
+
 pub fn default_dir() -> PathBuf {
     PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/state/harbor/live")
 }
@@ -28,7 +38,7 @@ struct Payload {
     message: Option<String>,
 }
 
-fn is_plain(id: &str) -> bool {
+pub(crate) fn is_plain(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 

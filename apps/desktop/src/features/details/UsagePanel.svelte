@@ -1,12 +1,16 @@
 <script lang="ts">
   import type { Session } from '@harbor/bindings';
 
+  import { contextOf } from '../../lib/stores/plan.svelte';
   import { contextLevel, contextPercent, contextWindow, formatTokens, freshTokens } from '../../lib/utils/format';
 
   let { session }: { session: Session } = $props();
 
-  const percent = $derived(contextPercent(session));
-  const window = $derived(contextWindow(session));
+  // Claude Code's own measure when it is on hand; otherwise worked out from the session file.
+  const measured = $derived(contextOf(session.id));
+  const percent = $derived(measured ? Math.round(measured.usedPercent) : contextPercent(session));
+  const window = $derived(measured?.size ?? contextWindow(session));
+  const held = $derived(measured ? Math.round((measured.size * measured.usedPercent) / 100) : session.contextTokens);
   const level = $derived(contextLevel(percent));
   const usage = $derived(session.usage);
   const total = $derived(usage.input + usage.output + usage.cacheRead + usage.cacheWrite);
@@ -24,12 +28,12 @@
     <h2>Context window</h2>
     <p class="big">
       <span class="num">{percent}%</span>
-      <span class="sub">{formatTokens(session.contextTokens)} of {formatTokens(window)}</span>
+      <span class="sub">{formatTokens(held)} of {formatTokens(window)}</span>
     </p>
     <div class="meter" role="meter" aria-label="Context used" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}>
       <span class={level} style:width="{percent}%"></span>
     </div>
-    <p class="sub">{formatTokens(Math.max(0, window - session.contextTokens))} left</p>
+    <p class="sub">{formatTokens(Math.max(0, window - held))} left · {measured ? 'measured by Claude Code' : 'estimated from the session file'}</p>
   </section>
 
   <section>

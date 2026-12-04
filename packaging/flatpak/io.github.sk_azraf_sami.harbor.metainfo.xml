@@ -58,6 +58,11 @@
     <control>pointing</control>
   </supports>
   <releases>
+    <release version="0.2.1" date="2026-12-04">
+      <description>
+        <p>Shows your plan's real 5-hour and weekly limits and each session's measured context window, once switched on in Settings.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-04">
       <description>
         <p>Right-click menus, deleting sessions, tab reordering, a commands menu, pasted items, more budgets and notices when a terminal is waiting.</p>

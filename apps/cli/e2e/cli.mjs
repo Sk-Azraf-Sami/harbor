@@ -151,6 +151,34 @@ check('hook removes the session when it ends', () => {
   must(fs.readdirSync(live).length === 0, 'status file left behind');
 });
 
+const statusInput = JSON.stringify({
+  session_id: FIRST,
+  cwd: '/work/shop',
+  context_window: { context_window_size: 1_000_000, used_percentage: 32.5 },
+  rate_limits: { five_hour: { used_percentage: 62, resets_at: 9_999_999_999 }, seven_day: { used_percentage: 31, resets_at: 9_999_999_999 } },
+});
+const statusDir = path.join(home, '.local/state/harbor/status');
+check('statusline runs the wrapped command on the same input and keeps its output and exit code', () => {
+  const r = run(['statusline', '--sh', `node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log('line for',JSON.parse(s).session_id))"`], statusInput);
+  must(r.code === 0 && r.out.trim() === `line for ${FIRST}`, `exit ${r.code}, printed ${JSON.stringify(r.out)}`);
+  must(run(['statusline', '--sh', 'exit 3'], statusInput).code === 3, 'exit code of the wrapped command lost');
+  const bare = run(['statusline'], statusInput);
+  must(bare.code === 0 && bare.out === '', 'printed something with no command to wrap');
+});
+check('statusline saves the limits and the context, and nothing else', () => {
+  const limits = JSON.parse(fs.readFileSync(path.join(statusDir, 'limits.json'), 'utf8'));
+  must(limits.windows.map((w) => `${w.name}:${w.usedPercent}`).join() === 'five_hour:62,seven_day:31', JSON.stringify(limits.windows));
+  const context = JSON.parse(fs.readFileSync(path.join(statusDir, `context-${FIRST}.json`), 'utf8'));
+  must(context.size === 1_000_000 && context.usedPercent === 32.5, JSON.stringify(context));
+  must(!fs.readdirSync(statusDir).some((f) => fs.readFileSync(path.join(statusDir, f), 'utf8').includes('/work/shop')), 'the folder was saved');
+});
+check('statusline never fails on bad input', () => {
+  for (const input of ['not json', '', '{"session_id":"../../x","context_window":{"context_window_size":1,"used_percentage":1}}']) {
+    must(run(['statusline', '--sh', 'true'], input).code === 0, `failed on ${JSON.stringify(input)}`);
+  }
+  must(fs.readdirSync(statusDir).length === 2, 'bad input left files behind');
+});
+
 fs.rmSync(home, { recursive: true, force: true });
 console.log(`\n${failed ? `${failed} failed` : 'all passed'}`);
 process.exit(failed ? 1 : 0);

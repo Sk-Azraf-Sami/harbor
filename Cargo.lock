@@ -1615,7 +1615,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-app"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "harbor-domain",
  "harbor-testkit",
@@ -1627,7 +1627,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "harbor-app",
@@ -1639,7 +1639,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.23.1",
  "harbor-app",
@@ -1662,14 +1662,14 @@ dependencies = [
 
 [[package]]
 name = "harbor-domain"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "harbor-git"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "harbor-app",
  "harbor-domain",
@@ -1678,7 +1678,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-hooks"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "harbor-domain",
  "serde",
@@ -1687,11 +1687,11 @@ dependencies = [
 
 [[package]]
 name = "harbor-host"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "harbor-pty"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "harbor-host",
  "portable-pty",
@@ -1700,7 +1700,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-scheduler"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "harbor-app",
  "harbor-domain",
@@ -1708,7 +1708,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-store"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "harbor-app",
  "harbor-domain",
@@ -1717,7 +1717,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-testkit"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "harbor-app",
  "harbor-domain",
@@ -1725,7 +1725,7 @@ dependencies = [
 
 [[package]]
 name = "harbor-transcript"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "harbor-app",
@@ -3592,6 +3592,8 @@ version = "1.0.154"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
 dependencies = [
+ "foldhash",
+ "indexmap 2.14.2",
  "itoa",
  "memchr",
  "serde",

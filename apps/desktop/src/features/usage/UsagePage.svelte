@@ -5,6 +5,7 @@
   import { formatTokens, freshTokens } from '../../lib/utils/format';
   import { settings } from '../../lib/stores/settings.svelte';
   import { budgetState, lastDays, limitRows, tokensToday } from './report';
+  import { plan, planLevel, resetsIn, windowName } from '../../lib/stores/plan.svelte';
   import { limitsOf } from '../../lib/stores/settings.svelte';
 
   interface Props {
@@ -29,6 +30,7 @@
   const bars = $derived(report ? lastDays(report.days, DAYS, new Date()) : []);
   const peak = $derived(Math.max(1, ...bars.map((b) => b.fresh)));
   const week = $derived(bars.slice(-7).reduce((n, b) => n + b.fresh, 0));
+  const nowUnix = $derived(plan.status && Math.floor(Date.now() / 1000));
   const budgets = $derived.by(() => {
     const now = new Date();
     const folderRows = folders
@@ -67,6 +69,22 @@
         <p class="sub">new · {formatTokens(report.total.cacheRead)} cached reads · {report.sessions} sessions</p>
       </div>
     </div>
+
+    {#if plan.status.windows.length}
+      <section class="card">
+        <h2>Plan limits</h2>
+        <p class="note">Claude Code's own figures, passed on by its status line.</p>
+        {#each plan.status.windows as window (window.name)}
+          <div class="row">
+            <span class="name">{windowName(window)}</span>
+            <span class="amount {planLevel(window)}">
+              {Math.round(window.usedPercent)}% used{resetsIn(window, nowUnix) ? ` · resets ${resetsIn(window, nowUnix)}` : ''}
+            </span>
+            <span class="meter"><span class={planLevel(window)} style:width="{Math.min(100, window.usedPercent)}%"></span></span>
+          </div>
+        {/each}
+      </section>
+    {/if}
 
     {#if budgets.length}
       <section class="card">

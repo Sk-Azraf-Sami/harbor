@@ -1,9 +1,12 @@
 <script lang="ts">
   import themes from '@harbor/tokens/themes.json';
 
-  import type { DataPaths, Folder } from '@harbor/bindings';
+  import type { DataPaths, Folder, PlanSetup } from '@harbor/bindings';
 
+  import { getPlanSetup, setPlanSetup } from '../../lib/api/plan';
   import { getDataPaths } from '../../lib/api/sessions';
+  import AskDialog from '../../lib/components/AskDialog.svelte';
+  import { plan } from '../../lib/stores/plan.svelte';
   import { shortcutList } from '../../lib/shortcuts';
   import type { Repository } from '../sessions/views';
   import { Dropdown } from '@harbor/ui';
@@ -35,6 +38,27 @@
   }
 
   let paths = $state<DataPaths | null>(null);
+
+  let planSetup = $state<PlanSetup | null>(null);
+  let planAsk = $state(false);
+  let planError = $state('');
+
+  const readPlanSetup = () =>
+    getPlanSetup()
+      .then((found) => (planSetup = found))
+      .catch((e) => (planError = String(e)));
+  $effect(() => void readPlanSetup());
+
+  async function switchPlan(on: boolean) {
+    planAsk = false;
+    planError = '';
+    try {
+      await setPlanSetup(on);
+    } catch (e) {
+      planError = String(e);
+    }
+    await readPlanSetup();
+  }
 
   // What is wrong with a budget field, by field name, while its text cannot be read as a number.
   let budgetErrors = $state<Record<string, string>>({});
@@ -132,6 +156,44 @@
       <Dropdown label="Editor" bind:value={layout.editor} options={EDITOR_OPTIONS} />
     </label>
   </section>
+
+  <section aria-labelledby="set-plan">
+    <h2 id="set-plan">Real plan limits</h2>
+    <p class="note">
+      Claude Code tells its status line how much of your plan's 5-hour and weekly limits you have used, when they
+      reset, and the true size of each session's context window. Turning this on puts Harbor in front of your status
+      line: it saves those figures on this computer and then runs your own status line exactly as before. This is the
+      one place Harbor changes Claude Code's settings, and turning it off puts them back.
+    </p>
+    {#if planSetup}
+      <label class="row">
+        <span>Show real plan limits and context</span>
+        <input type="checkbox" checked={planSetup.enabled} onclick={(e) => (e.preventDefault(), (planAsk = true))} />
+      </label>
+      <p class="note">
+        {#if planSetup.enabled && plan.status.windows.length}
+          Working: last figures arrived from Claude Code.
+        {:else if planSetup.enabled}
+          On. Figures arrive after the next reply in any session. They are sent only on Pro, Max and Ultra plans.
+        {:else}
+          Off. Budgets below are Harbor's own token counts.
+        {/if}
+      </p>
+    {/if}
+    {#if planError}<p class="field-error">{planError}</p>{/if}
+  </section>
+
+  {#if planAsk && planSetup}
+    <AskDialog
+      title={planSetup.enabled ? 'Put your status line back?' : 'Change the status line in Claude Code’s settings?'}
+      body={planSetup.enabled
+        ? `Harbor will restore the status line it replaced in ${planSetup.settingsFile}. Plan limits and measured context will stop updating.`
+        : `In ${planSetup.settingsFile} the status line command ${planSetup.current ? `“${planSetup.current}”` : '(none yet)'} becomes “${planSetup.proposed}”. A copy of the file is kept beside it as settings.json.harbor-backup.`}
+      confirm={planSetup.enabled ? 'Put it back' : 'Change it'}
+      onconfirm={() => void switchPlan(!planSetup?.enabled)}
+      oncancel={() => (planAsk = false)}
+    />
+  {/if}
 
   <section aria-labelledby="set-budgets">
     <h2 id="set-budgets">Budgets</h2>
@@ -319,6 +381,10 @@
       <li>
         Harbor only reads Claude Code's session files and never changes them. The one exception is Delete, which you
         start yourself and which moves a session to the trash.
+      </li>
+      <li>
+        Harbor leaves Claude Code's settings alone, unless you turn on Real plan limits above, which wraps the status
+        line and is undone by turning it off.
       </li>
       <li>Nothing leaves this computer. Harbor makes no network requests of its own.</li>
       <li>Pins and other marks you add are kept in Harbor's own database, separate from Claude Code.</li>

@@ -49,6 +49,12 @@ enum Command {
     /// Record a Claude Code hook event read from standard input (run by Harbor's plugin)
     #[command(hide = true)]
     Hook { event: String },
+    /// Save plan limits from Claude Code's status line input, then run the user's own status line
+    #[command(hide = true)]
+    Statusline {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        rest: Vec<String>,
+    },
     /// Find text inside every session
     Search {
         text: String,
@@ -67,6 +73,12 @@ fn parse_format(text: &str) -> Result<ExportFormat, String> {
     }
 }
 
+fn now_unix() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
 /// Never fails and never prints: a hook that did either would get in Claude Code's way.
 fn hook(event: &str) -> ExitCode {
     const MAX_INPUT_BYTES: u64 = 1 << 20;
@@ -74,10 +86,7 @@ fn hook(event: &str) -> ExitCode {
     let _ = std::io::stdin()
         .take(MAX_INPUT_BYTES)
         .read_to_string(&mut input);
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    let _ = harbor_hooks::record(&harbor_hooks::default_dir(), event, &input, now);
+    let _ = harbor_hooks::record(&harbor_hooks::default_dir(), event, &input, now_unix());
     ExitCode::SUCCESS
 }
 
@@ -89,6 +98,10 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     if let Command::Hook { event } = &cli.command {
         return hook(event);
+    }
+    if let Command::Statusline { rest } = &cli.command {
+        let code = harbor_hooks::run_statusline(rest, now_unix());
+        return ExitCode::from(u8::try_from(code).unwrap_or(1));
     }
     // Listing, searching and exporting do not need the database; without it they only lose pins and names.
     let marks = SqliteStore::open(&harbor_store::default_path()).or_else(|err| {
@@ -105,7 +118,7 @@ fn main() -> ExitCode {
     let sessions = SessionService::new(FsSessionStore::new(projects_dir()), marks);
 
     let result = match cli.command {
-        Command::Hook { .. } => Ok(()),
+        Command::Hook { .. } | Command::Statusline { .. } => Ok(()),
         Command::Ls { json } => sessions.recent().map(|list| {
             if json {
                 say!(

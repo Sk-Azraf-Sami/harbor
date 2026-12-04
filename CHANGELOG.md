@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-04
+
+- Real plan limits (5-hour and weekly, with reset times) and each session's measured context window, read from Claude Code's status line. Off until switched on in Settings.
+
 ## 0.2.0 - 2026-12-04
 
 - Right-click menus for sessions, tabs and the terminal; delete a session to the trash.

@@ -193,3 +193,30 @@ export interface PastedImage {
   mime: string;
   data: string;
 }
+
+/** One of the plan's usage windows, as Claude Code reports it to the status line. */
+export interface PlanWindow {
+  name: string;
+  usedPercent: number;
+  resetsAt: number | null;
+}
+
+export interface LiveContext {
+  sessionId: string;
+  size: number;
+  usedPercent: number;
+  updatedUnix: number;
+}
+
+export interface PlanStatus {
+  windows: PlanWindow[];
+  updatedUnix: number | null;
+  contexts: LiveContext[];
+}
+
+export interface PlanSetup {
+  enabled: boolean;
+  current: string | null;
+  proposed: string;
+  settingsFile: string;
+}

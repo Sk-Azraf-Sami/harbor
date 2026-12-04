@@ -180,6 +180,20 @@ await t('pasted', 'clicking a placeholder in the terminal opens it', async () =>
 });
 await t('limits', 'a five-hour budget shows in the status bar', async () => { await fresh('?page=settings'); await p.clickSel('input.num'); await p.type('2M'); await p.key('Tab'); await p.sleep(300); must(/Last 5 hours: .* of 2\.00M/.test(await p.text('footer')), 'status bar shows: ' + (await p.text('footer')).replace(/\n/g, ' ')); });
 
+await t('limits', 'real plan limits show in the status bar, usage page and context panel', async () => {
+  await fresh('?session=s3', 1500, 900); await p.sleep(2500); must(/5-hour limit\s62%, resets in 2 h/.test(await p.text('footer')), 'status bar: ' + (await p.text('footer')).replace(/\n/g, ' '));
+  must(/of 1\.00M/.test(await p.text('[role=tabpanel]')) && /measured by Claude Code/.test(await p.text('[role=tabpanel]')), 'context panel does not use the measured window');
+  await fresh('?page=usage'); await p.sleep(2500); const page = await p.text('.page'); must(/Plan limits/.test(page) && /Weekly limit/.test(page) && /31% used/.test(page), 'usage page has no plan limits card');
+});
+await t('limits', 'the settings switch shows the exact change and asks before either way', async () => {
+  await fresh('?page=settings'); await p.sleep(600); const box = `[...document.querySelectorAll('label.row')].find((l) => /Show real plan limits/.test(l.textContent)).querySelector('input')`;
+  must(!(await p.js(`return ${box}.checked`)), 'switch starts on'); await p.js(`${box}.click()`); await p.sleep(300);
+  const ask = await p.text('dialog[open]'); must(/settings\.json/.test(ask) && /statusline --sh/.test(ask) && /harbor-backup/.test(ask), 'dialog does not show the change: ' + ask.slice(0, 120));
+  await p.key('Escape'); await p.sleep(200); must(!(await p.js(`return ${box}.checked`)), 'cancel still switched it on');
+  await p.js(`${box}.click()`); await p.sleep(200); await p.click('Change it'); await p.sleep(500); must(await p.js(`return ${box}.checked`), 'confirm did not switch it on');
+  await p.js(`${box}.click()`); await p.sleep(200); must((await p.text('dialog[open] h2')) === 'Put your status line back?', 'turning off does not ask'); await p.click('Put it back'); await p.sleep(500); must(!(await p.js(`return ${box}.checked`)), 'did not switch off');
+});
+
 // ---------- new session ----------
 await t('new session', 'validation blocks bad input and says why', async () => {
   await fresh('?session=s1'); await p.click('New session'); must(await count('dialog[open]') === 1, 'dialog did not open');
