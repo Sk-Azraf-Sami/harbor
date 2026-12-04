@@ -10,7 +10,7 @@ const USED = 'Used in your sessions';
 
 /** What Claude Code's `--model` flag is given. Empty leaves the flag out. */
 export const BUILT_IN: ModelChoice[] = [
-  { value: '', label: 'Not set: use Claude Code’s own setting' },
+  { value: '', label: 'Not set (Claude Code decides)' },
   { value: 'fable', label: 'Fable (newest)', group: NEWEST },
   { value: 'opus', label: 'Opus (newest)', group: NEWEST },
   { value: 'sonnet', label: 'Sonnet (newest)', group: NEWEST },

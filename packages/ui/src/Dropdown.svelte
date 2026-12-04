@@ -163,8 +163,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    flex: none;
+    flex: 0 1 auto;
     min-width: 0;
+    max-width: 100%;
     height: 28px;
     padding: 0 6px 0 9px;
     border: 1px solid var(--border);

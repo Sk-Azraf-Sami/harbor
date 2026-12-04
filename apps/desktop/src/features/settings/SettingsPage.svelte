@@ -333,7 +333,7 @@
   .page {
     max-width: 1500px;
     padding: 22px 26px 28px;
-    columns: 2 460px;
+    columns: 2 560px;
     column-gap: 14px;
   }
 
@@ -361,6 +361,9 @@
     border: 1px solid var(--border-subtle);
     border-radius: 10px;
     background: var(--surface-2);
+    /* A column is only as wide as it is; nothing inside may spill into the next one. */
+    min-width: 0;
+    overflow: hidden;
   }
 
   h2 {
@@ -464,10 +467,17 @@
 
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 6px 16px;
     min-height: 32px;
+    min-width: 0;
+  }
+
+  .row > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   dl .row + .row {
@@ -510,7 +520,15 @@
 
   .fields {
     display: flex;
+    flex: 1 1 300px;
+    justify-content: flex-end;
     gap: 6px;
+    min-width: 0;
+  }
+
+  .fields input {
+    flex: 1 1 120px;
+    max-width: 220px;
   }
 
   .command {
