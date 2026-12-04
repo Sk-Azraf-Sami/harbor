@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-04
+
+- Right-click menus for sessions, tabs and the terminal; delete a session to the trash.
+- A new session shows its details at once; + opens New session; tabs can be dragged into order.
+- Commands menu for a running session; notice and notification when a terminal is waiting.
+- Pasted images and text can be opened, from a Pasted tab or by clicking the placeholder.
+- Budgets for the last five hours, seven days, and Fable; context window sized from the session's peak.
+- Dark system menus and dialogs; settings columns no longer overlap.
+
 ## 0.1.3 - 2026-12-01
 
 - Dropdowns close when you choose and work from the keyboard.

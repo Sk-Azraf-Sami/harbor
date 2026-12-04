@@ -109,7 +109,7 @@ await t('list', 'j / k / Enter / g / G', async () => { await fresh(''); await p.
 
 // ---------- session view ----------
 await t('session', 'opens at the latest message', async () => { await fresh('?session=s1'); const atEnd = await p.js(`const b = document.querySelector('.transcript').parentElement; return b.scrollHeight - b.scrollTop - b.clientHeight < 60;`); must(atEnd, 'transcript is not scrolled to the bottom'); });
-await t('session', 'details tabs all show content', async () => { await fresh('?session=s1'); for (const tab of ['Changes', 'Prompts', 'Files', 'Shell', 'Tasks', 'Usage']) { await p.click(tab); await p.sleep(250); const txt = await p.text('[role=tabpanel]'); must(txt.trim().length > 20, `${tab} tab is empty`); } });
+await t('session', 'details tabs all show content', async () => { await fresh('?session=s1'); for (const tab of ['Changes', 'Prompts', 'Files', 'Shell', 'Tasks', 'Pasted', 'Usage']) { await p.click(tab); await p.sleep(250); const txt = await p.text('[role=tabpanel]'); must(txt.trim().length > 20, `${tab} tab is empty`); } });
 await t('session', 'arrow keys move between details tabs', async () => { await fresh('?session=s1'); await p.click('Usage'); await p.key('ArrowRight'); const sel = await p.js(`return document.querySelector('[aria-label="Session details"] [aria-selected=true]').textContent.trim()`); must(sel === 'Changes', `after ArrowRight selected tab is ${sel}`); });
 await t('session', 'changed file opens a diff, layouts switch, closes', async () => { await fresh('?session=s1', 1700, 900); await p.click('Changes'); await p.sleep(300); await clickText('src/cart/total.ts', '[role=tabpanel] *'); await p.sleep(400); must(await count('section[aria-label^="Changes in"]') === 1, 'diff preview did not open'); await p.click('Side by side'); must(await count('.split, table') > 0, 'side by side not shown'); await p.click('Unified'); await p.click('Close file preview'); must(await count('section[aria-label^="Changes in"]') === 0, 'preview did not close'); });
 await t('session', 'image file opens the image preview', async () => { await fresh('?session=s1', 1700, 900); await p.click('Changes'); await p.sleep(300); await clickText('checkout-flow.svg', '[role=tabpanel] *'); await p.sleep(500); must(await count('main img') > 0, 'no image shown'); });
@@ -131,8 +131,54 @@ await t('terminal', 'resume starts a terminal; typing echoes', async () => { awa
 await t('terminal', 'terminal fits its box (no clipped rows or columns)', async () => { await fresh('?session=s3'); await p.click('Resume'); await p.sleep(800); const over = await p.js(`const h = document.querySelector('.host').getBoundingClientRect(); const s = document.querySelector('.xterm-screen').getBoundingClientRect(); return { dh: Math.round(s.bottom - h.bottom), dw: Math.round(s.right - h.right) };`); must(over.dh <= 0 && over.dw <= 0, `terminal is larger than its box by ${over.dw}px wide, ${over.dh}px tall`); });
 await t('terminal', 'compact banner: Compact now types /compact', async () => { await fresh('?session=s1'); must(/Context is 92% full/.test(await body()), 'no banner at 92%'); must(!(await p.exists('Compact now')), 'Compact now offered with nothing running'); await p.click('Resume session'); await p.sleep(700); await p.click('Compact now'); await p.sleep(300); must(/\/compact/.test(await p.text('.xterm')), '/compact not typed into terminal'); await p.click('Dismiss'); must(!/Context is 92% full/.test(await body()), 'Dismiss did not hide banner'); });
 await t('terminal', 'fork opens a copy tab', async () => { await fresh('?session=s3'); await p.click('Fork'); await p.sleep(600); must(/Copy of/.test(await p.text('[role=tablist][aria-label="Open tabs"]')), 'no "Copy of" tab'); });
-await t('terminal', 'shell tab opens and closes', async () => { await fresh(''); await p.click('New shell tab'); await p.sleep(500); must(await count('.xterm') === 1, 'no shell terminal'); await p.click('Close shell 1'); must(await count('.xterm') === 0, 'shell did not close'); });
-await t('terminal', 'split view shows two panes and closes', async () => { await fresh('?session=s1', 1700, 900); await p.click('New shell tab'); await p.sleep(400); await p.click('Cart total ignores discount codes'); const lab = await p.js(`return [...document.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')).filter((l) => l && /beside/.test(l))`); must(lab.length > 0, 'no beside button'); await p.js(`document.querySelector('button.beside').click()`); await p.sleep(400); must(await p.exists('Close split'), 'split did not open'); await p.click('Close split'); must(!(await p.exists('Close split')), 'split did not close'); });
+await t('terminal', 'shell tab opens and closes', async () => { await fresh(''); await p.key('t', CTRL | SHIFT); await p.sleep(500); must(await count('.xterm') === 1, 'no shell terminal'); await p.click('Close shell 1'); must(await count('.xterm') === 0, 'shell did not close'); });
+await t('terminal', 'split view shows two panes and closes', async () => { await fresh('?session=s1', 1700, 900); await p.key('t', CTRL | SHIFT); await p.sleep(400); await p.click('Cart total ignores discount codes'); const lab = await p.js(`return [...document.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')).filter((l) => l && /beside/.test(l))`); must(lab.length > 0, 'no beside button'); await p.js(`document.querySelector('button.beside').click()`); await p.sleep(400); must(await p.exists('Close split'), 'split did not open'); await p.click('Close split'); must(!(await p.exists('Close split')), 'split did not close'); });
+
+// ---------- right-click menus ----------
+const menuItems = () => p.js(`return [...document.querySelectorAll('[role=menuitem]')].map((b) => b.textContent.trim())`);
+await t('menus', 'session: pin, move to folder, rename, delete', async () => {
+  await fresh('?session=s1'); await p.rightClick('Coupon rules for bundles'); const items = await menuItems();
+  for (const want of ['Open', 'Pin', 'Rename…', 'Archive', 'Move to Hobby', 'Delete…']) must(items.includes(want), `menu lacks "${want}": ${items.join(', ')}`);
+  await p.click('Pin'); await p.sleep(300); must(/Pinned[\s\S]*Coupon rules/.test(await p.text('section[aria-label="Sessions"]')), 'Pin from the menu did nothing');
+  await p.rightClick('Coupon rules for bundles'); await p.click('Move to Hobby'); await p.sleep(200); await p.click('Hobby'); must(/Coupon rules/.test(await p.text('section[aria-label="Sessions"]')), 'session not in the folder it was moved to'); await p.click('All sessions');
+  await p.rightClick('Coupon rules for bundles'); await p.click('Rename…'); must((await p.text('dialog[open] h2')) === 'Rename session', 'no rename dialog'); must(await p.js(`return document.activeElement.tagName`) === 'INPUT', 'rename box not focused'); await p.key('Escape');
+  const n = () => count('section[aria-label="Sessions"] .row .title'); const before = await n();
+  await p.rightClick('Compare charting libraries'); await p.click('Delete…'); must(/moved to the trash/.test(await p.text('dialog[open]')), 'delete does not say where the session goes'); await p.click('Move to trash'); await p.sleep(300); must(await n() === before - 1, 'session still listed after delete');
+});
+await t('menus', 'Escape and outside click close the menu; system menu is off', async () => {
+  await fresh('?session=s1'); await p.rightClick('Coupon rules for bundles'); await p.key('Escape'); must((await menuItems()).length === 0, 'Escape did not close');
+  await p.rightClick('Coupon rules for bundles'); await p.clickAt(900, 600); must((await menuItems()).length === 0, 'outside click did not close');
+  must(await p.js(`const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('nav').dispatchEvent(e); return e.defaultPrevented`), 'system menu not suppressed outside text fields');
+  must(!(await p.js(`const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('#session-filter').dispatchEvent(e); return e.defaultPrevented`)), 'system menu suppressed inside a text field');
+});
+await t('menus', 'tabs: + opens New session, right-click offers a shell, drag reorders', async () => {
+  await fresh('?session=s1'); await p.click('New session tab'); must(await count('dialog[open] #ns-folder') === 1, '+ did not open New session'); await p.key('Escape');
+  await p.rightClick('New session tab'); await p.click('New shell tab'); await p.sleep(400); must(await count('.xterm') === 1, 'no shell from the + menu');
+  const order = () => p.js(`return [...document.querySelectorAll('[aria-label="Open tabs"] .tab .name')].map((n) => n.textContent.slice(0, 5))`); const before = await order();
+  await p.js(`const t = [...document.querySelectorAll('[aria-label="Open tabs"] .tab')]; const dt = new DataTransfer(); t[1].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt })); t[0].dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt })); t[1].dispatchEvent(new DragEvent('dragend', { bubbles: true }));`); await p.sleep(200);
+  must((await order()).join() === [before[1], before[0]].join(), `tabs did not swap: ${await order()}`);
+  await p.rightClick(await p.js(`return document.querySelector('[aria-label="Open tabs"] [role=tab]').textContent.trim()`)); const items = await menuItems(); must(items.includes('Close the other tabs'), 'tab menu missing'); await p.click('Close the other tabs'); must(await count('[aria-label="Open tabs"] .tab') === 1, 'other tabs not closed');
+});
+await t('menus', 'terminal: copy, paste, select all, clear', async () => { await fresh(''); await p.key('t', CTRL | SHIFT); await p.sleep(500); await p.js(`document.querySelector('.pad').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 700, clientY: 400 }))`); await p.sleep(200); const items = await menuItems(); must(items.join() === 'Copy,Paste,Select all,Clear the screen', items.join()); await p.key('Escape'); });
+
+// ---------- commands and pasted items ----------
+await t('commands', 'menu only while running; types the command; /clear asks first', async () => {
+  await fresh('?session=s3', 1400, 800); must(!(await p.exists('Run a Claude Code command')), 'offered with nothing running');
+  await p.click('Resume'); await p.sleep(700); await p.click('Run a Claude Code command'); await p.click('/context: what is using the context window'); await p.sleep(300); must(/\/context/.test(await p.text('.xterm')), '/context not typed');
+  await p.click('Run a Claude Code command'); await p.click('/clear: start over with an empty conversation'); must((await p.text('dialog[open] h2')) === 'Run /clear?', '/clear did not ask'); await p.key('Escape'); await p.sleep(200); must(!/\/clear/.test(await p.text('.xterm')), '/clear typed after cancel');
+});
+await t('pasted', 'tab lists items; text and image open', async () => {
+  await fresh('?session=s3', 1500, 800); await p.click('Pasted'); await p.sleep(300); await p.click('Text'); await p.sleep(200); must(/total is negative/.test(await p.text('[role=tabpanel] pre')), 'pasted text not shown');
+  await p.click('Image'); await p.sleep(300); must(await p.js(`return !!document.querySelector('[role=tabpanel] img')?.src.startsWith('data:image/')`), 'pasted image not shown');
+});
+await t('pasted', 'clicking a placeholder in the terminal opens it', async () => {
+  await fresh('?session=s3', 1500, 800); await p.click('Resume'); await p.sleep(800); await p.clickSel('.xterm'); await p.type('see [Image #1] and [Pasted text #7 +3 lines]'); await p.sleep(400);
+  const geo = await p.js(`const row = [...document.querySelectorAll('.xterm-rows > div')].find((r) => r.textContent.includes('[Image #1]')); const scr = document.querySelector('.xterm-screen').getBoundingClientRect(); const r = row.getBoundingClientRect(); const m = document.querySelector('.xterm-char-measure-element'); return { y: r.y + r.height / 2, left: scr.x, text: row.textContent, cell: m.getBoundingClientRect().width / (m.textContent.length || 1) }`);
+  const hit = async (needle) => { const x = geo.left + (geo.text.indexOf(needle) + 3) * geo.cell; await p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y: geo.y }); await p.sleep(250); await p.clickAt(x, geo.y); await p.sleep(400); };
+  await hit('[Image #1]'); must(await count('[role=tabpanel] img') === 1, 'placeholder click did not open the image');
+  await hit('[Pasted text #7'); must(/not saved yet/.test(await p.text('[role=tabpanel] [role=status]')), 'no explanation for an item that is not on disk');
+});
+await t('limits', 'a five-hour budget shows in the status bar', async () => { await fresh('?page=settings'); await p.clickSel('input.num'); await p.type('2M'); await p.key('Tab'); await p.sleep(300); must(/Last 5 hours: .* of 2\.00M/.test(await p.text('footer')), 'status bar shows: ' + (await p.text('footer')).replace(/\n/g, ' ')); });
 
 // ---------- new session ----------
 await t('new session', 'validation blocks bad input and says why', async () => {

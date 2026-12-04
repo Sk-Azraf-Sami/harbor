@@ -131,7 +131,7 @@ harbor export 0e2c9146 --format html > session.html
 
 ## Privacy
 
-- Harbor **only reads** Claude Code's session files. It never changes or deletes them.
+- Harbor **only reads** Claude Code's session files and never changes them. The one exception is Delete, which you start yourself and which moves a session to the trash.
 - Nothing leaves your computer. Harbor makes no network requests of its own.
 - What you add in Harbor (pins, folders, names, schedules, settings) is kept in `~/.config/harbor`, apart from Claude Code.
 - The window runs under a strict content security policy, and transcripts are rendered as parsed text, never as HTML.
