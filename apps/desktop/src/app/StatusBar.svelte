@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { GitStatus, Session } from '@harbor/bindings';
 
-  import { budgetState, tokensToday } from '../features/usage/report';
+  import { limitRows, tightest, tokensToday } from '../features/usage/report';
   import { live } from '../lib/stores/live.svelte';
-  import { settings } from '../lib/stores/settings.svelte';
+  import { limitsOf, settings } from '../lib/stores/settings.svelte';
   import { getGitStatus } from '../lib/api/sessions';
   import { contextLevel, contextPercent, formatTokens } from '../lib/utils/format';
 
@@ -29,10 +29,11 @@
       .catch(() => (git = null));
   });
 
-  const percent = $derived(selected ? contextPercent(selected.contextTokens) : 0);
+  const percent = $derived(selected ? contextPercent(selected) : 0);
   const today = $derived(tokensToday(sessions, new Date()));
   const waiting = $derived(Object.values(live.bySession).filter((s) => s.state === 'waiting').length);
-  const budget = $derived(budgetState(today, settings.dailyBudget));
+  // The budget nearest its limit is the one worth showing.
+  const limit = $derived(tightest(limitRows(sessions, limitsOf(settings), new Date())));
 </script>
 
 <footer aria-label="Status">
@@ -53,10 +54,12 @@
   </div>
   {#if waiting}<span class="high">{waiting} {waiting === 1 ? 'session needs' : 'sessions need'} you</span>{/if}
   {#if running}<span class="live">{running} {running === 1 ? 'terminal' : 'terminals'} running</span>{/if}
-  <button class={budget} title="Open token usage" onclick={onusage}>
-    {formatTokens(today)}{budget === 'off' ? '' : ` of ${formatTokens(settings.dailyBudget)}`} new tokens today{budget === 'over'
-      ? ' · over budget'
-      : ''}
+  <button class={limit?.state ?? 'off'} title="Open token usage" onclick={onusage}>
+    {#if limit}
+      {limit.name}: {formatTokens(limit.used)} of {formatTokens(limit.budget)}{limit.state === 'over' ? ' · over budget' : ''}
+    {:else}
+      {formatTokens(today)} new tokens today
+    {/if}
   </button>
 </footer>
 

@@ -15,8 +15,11 @@ describe('formatTokens', () => {
 
 describe('context', () => {
   it('uses the large window once the standard one is exceeded', () => {
-    expect(contextPercent(100_000)).toBe(50);
-    expect(contextPercent(300_000)).toBe(30);
+    expect(contextPercent({ contextTokens: 100_000 })).toBe(50);
+    expect(contextPercent({ contextTokens: 300_000 })).toBe(30);
+    // After compacting, a session that once held 300k is still on the large window.
+    expect(contextPercent({ contextTokens: 100_000, peakContextTokens: 300_000 })).toBe(10);
+    expect(contextPercent({ contextTokens: 100_000, model: 'claude-opus-5-5[1m]' })).toBe(10);
     expect(contextLevel(74)).toBe('ok');
     expect(contextLevel(75)).toBe('high');
     expect(contextLevel(90)).toBe('crit');

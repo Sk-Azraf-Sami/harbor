@@ -23,6 +23,10 @@ export interface Session {
   messages: number;
   usage: TokenUsage;
   contextTokens: number;
+  /** The most context the session has ever held. */
+  peakContextTokens: number;
+  /** New tokens by clock hour and model, for the last eight days. */
+  hourly: { hourUnix: number; model: string; fresh: number }[];
   daily: DailyUsage[];
 }
 

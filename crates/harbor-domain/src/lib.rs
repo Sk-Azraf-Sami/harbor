@@ -18,4 +18,4 @@ pub use session::{Folder, Session, SessionDetails, SessionId, SessionMark};
 pub use transcript::{
     Activity, BackgroundTask, FileOp, FileTouch, Role, SearchHit, SearchMatch, TaskKind, Turn,
 };
-pub use usage::{DailyUsage, TokenUsage};
+pub use usage::{DailyUsage, HourUsage, TokenUsage};

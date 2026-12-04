@@ -4,7 +4,8 @@
   import { getUsageReport } from '../../lib/api/sessions';
   import { formatTokens, freshTokens } from '../../lib/utils/format';
   import { settings } from '../../lib/stores/settings.svelte';
-  import { budgetState, lastDays, tokensToday } from './report';
+  import { budgetState, lastDays, limitRows, tokensToday } from './report';
+  import { limitsOf } from '../../lib/stores/settings.svelte';
 
   interface Props {
     sessions: Session[];
@@ -30,18 +31,17 @@
   const week = $derived(bars.slice(-7).reduce((n, b) => n + b.fresh, 0));
   const budgets = $derived.by(() => {
     const now = new Date();
-    const rows = folders
+    const folderRows = folders
       .filter((f) => (settings.folderBudgets[f.id] ?? 0) > 0)
-      .map((f) => ({
-        name: f.name,
-        used: tokensToday(
+      .map((f) => {
+        const used = tokensToday(
           sessions.filter((s) => s.folderId === f.id),
           now,
-        ),
-        budget: settings.folderBudgets[f.id],
-      }));
-    if (settings.dailyBudget > 0) rows.unshift({ name: 'Everything', used: tokensToday(sessions, now), budget: settings.dailyBudget });
-    return rows.map((row) => ({ ...row, state: budgetState(row.used, row.budget) }));
+        );
+        const budget = settings.folderBudgets[f.id];
+        return { name: `${f.name}, today`, used, budget, state: budgetState(used, budget) };
+      });
+    return [...limitRows(sessions, limitsOf(settings), now), ...folderRows];
   });
   const share = (bucket: UsageBucket, list: UsageBucket[]) =>
     Math.round((freshTokens(bucket.usage) / Math.max(1, freshTokens(list[0].usage))) * 100);
@@ -70,7 +70,8 @@
 
     {#if budgets.length}
       <section class="card">
-        <h2>Budgets for today</h2>
+        <h2>Your budgets</h2>
+        <p class="note">Counted by Harbor from the session files. For your plan's real limits, run /usage in a session.</p>
         {#each budgets as row (row.name)}
           <div class="row">
             <span class="name">{row.name}</span>

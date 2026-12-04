@@ -16,6 +16,16 @@ pub struct DailyUsage {
     pub usage: TokenUsage,
 }
 
+/// New tokens used in one clock hour by one model. Kept for recent hours only, to add up short windows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HourUsage {
+    /// Start of the hour, in seconds since 1970.
+    pub hour_unix: u64,
+    pub model: String,
+    pub fresh: u64,
+}
+
 impl TokenUsage {
     pub fn add(&mut self, other: TokenUsage) {
         self.input += other.input;

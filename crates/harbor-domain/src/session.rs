@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{DailyUsage, TokenUsage};
+use crate::{DailyUsage, HourUsage, TokenUsage};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -18,7 +18,14 @@ pub struct SessionDetails {
     pub usage: TokenUsage,
     /// Context held by the most recent turn, not a running total.
     pub context_tokens: u64,
+    /// The most context the session has ever held. Tells a large-window session from a standard one
+    /// even after compacting has brought it back down.
+    #[serde(default)]
+    pub peak_context_tokens: u64,
     pub daily: Vec<DailyUsage>,
+    /// The last eight days, hour by hour and model by model.
+    #[serde(default)]
+    pub hourly: Vec<HourUsage>,
 }
 
 impl SessionDetails {

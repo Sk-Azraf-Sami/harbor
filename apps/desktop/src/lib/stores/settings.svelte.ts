@@ -30,6 +30,10 @@ export const SETTINGS_DEFAULTS = {
   keys: {} as Record<string, string>,
   /** New tokens per calendar day. Zero means no budget. */
   dailyBudget: 0,
+  /** Budgets over rolling windows, in new tokens as Harbor counts them. Zero means none. */
+  fiveHourBudget: 0,
+  weekBudget: 0,
+  weekFableBudget: 0,
   /** Daily budgets for Harbor folders, by folder id. */
   folderBudgets: {} as Record<string, number>,
   templates: [
@@ -54,3 +58,6 @@ export const settings = $state(load());
 export function saveSettings(value: Settings) {
   remember(KEY, JSON.stringify(value));
 }
+
+/** The four overall budgets, in the shape the usage helpers take. */
+export const limitsOf = (s: Settings) => ({ daily: s.dailyBudget, fiveHour: s.fiveHourBudget, week: s.weekBudget, weekFable: s.weekFableBudget });

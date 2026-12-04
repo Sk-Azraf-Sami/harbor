@@ -13,7 +13,7 @@
 
   let hiddenFor = $state<string | null>(null);
 
-  const percent = $derived(contextPercent(session.contextTokens));
+  const percent = $derived(contextPercent(session));
   const shown = $derived(contextLevel(percent) === 'crit' && hiddenFor !== session.id);
 </script>
 

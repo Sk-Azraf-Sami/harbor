@@ -134,9 +134,10 @@
   </section>
 
   <section aria-labelledby="set-budgets">
-    <h2 id="set-budgets">Daily budgets</h2>
+    <h2 id="set-budgets">Budgets</h2>
     <p class="note">
-      How many new tokens a day you are comfortable with. Type a number of tokens, with <code>k</code> for thousands or
+      How many new tokens you are comfortable with in each window. These are Harbor's own counts, not your plan's
+      limits, which Harbor cannot read; run /usage in a session for those. Type a number of tokens, with <code>k</code> for thousands or
       <code>M</code> for millions: <code>500k</code>, <code>2.5M</code>, <code>750000</code>. Leave empty for no budget.
       Harbor only warns, in the status bar and on the usage page; it never stops a session.
     </p>
@@ -151,16 +152,19 @@
             value={formatBudget(tokens)}
             onchange={(e) => setBudget(field, e.currentTarget.value, save)}
           />
-          <span class="unit">tokens a day</span>
+          <span class="unit">tokens</span>
         </span>
       </label>
       {#if budgetErrors[field]}<p class="field-error right">{budgetErrors[field]}</p>{/if}
     {/snippet}
-    {@render budget('all', 'Everything', settings.dailyBudget, (tokens) => (settings.dailyBudget = tokens))}
+    {@render budget('five', 'Last 5 hours', settings.fiveHourBudget, (tokens) => (settings.fiveHourBudget = tokens))}
+    {@render budget('all', 'Today', settings.dailyBudget, (tokens) => (settings.dailyBudget = tokens))}
+    {@render budget('week', 'Last 7 days', settings.weekBudget, (tokens) => (settings.weekBudget = tokens))}
+    {@render budget('fable', 'Fable, last 7 days', settings.weekFableBudget, (tokens) => (settings.weekFableBudget = tokens))}
     {#each folders as folder (folder.id)}
       {@render budget(
         `folder-${folder.id}`,
-        `Folder: ${folder.name}`,
+        `Folder: ${folder.name}, today`,
         settings.folderBudgets[folder.id] ?? 0,
         (tokens) => (settings.folderBudgets[folder.id] = tokens),
       )}

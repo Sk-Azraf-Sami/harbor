@@ -5,8 +5,8 @@
 
   let { session }: { session: Session } = $props();
 
-  const percent = $derived(contextPercent(session.contextTokens));
-  const window = $derived(contextWindow(session.contextTokens));
+  const percent = $derived(contextPercent(session));
+  const window = $derived(contextWindow(session));
   const level = $derived(contextLevel(percent));
   const usage = $derived(session.usage);
   const total = $derived(usage.input + usage.output + usage.cacheRead + usage.cacheWrite);

@@ -15,7 +15,7 @@
 
   let { session, selected, marked, now, onselect, onmenu }: Props = $props();
 
-  const percent = $derived(contextPercent(session.contextTokens));
+  const percent = $derived(contextPercent(session));
   const level = $derived(contextLevel(percent));
   const ticket = $derived(ticketOf(session.gitBranch));
   const status = $derived(live.bySession[session.id]);

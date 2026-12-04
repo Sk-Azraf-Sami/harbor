@@ -30,6 +30,8 @@ const make = (id: string, title: string, cwd: string, gitBranch: string | null, 
   messages: 40,
   usage: { input: total * 0.02, output: total * 0.05, cacheRead: total * 0.82, cacheWrite: total * 0.11 },
   contextTokens: context,
+  peakContextTokens: context,
+  hourly: [{ hourUnix: now - (now % 3600), model: id === 's4' ? 'claude-fable-5-2' : 'claude-opus-5-5', fresh: Math.round(total * 0.02) }],
   daily: [],
 });
 

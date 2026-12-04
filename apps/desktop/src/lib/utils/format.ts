@@ -1,9 +1,15 @@
 const STANDARD_WINDOW = 200_000;
 const LARGE_WINDOW = 1_000_000;
 
-/** Session files do not record the window size, so a session holding more than the standard window must be on the large one. */
-export function contextWindow(tokens: number): number {
-  return tokens > STANDARD_WINDOW ? LARGE_WINDOW : STANDARD_WINDOW;
+type Sized = { contextTokens: number; peakContextTokens?: number; model?: string | null };
+
+/**
+ * Session files do not record the window size. A session that has ever held more than the standard
+ * window must be on the large one, and stays there after compacting brings it back under the line.
+ */
+export function contextWindow(session: Sized): number {
+  const most = Math.max(session.contextTokens, session.peakContextTokens ?? 0);
+  return most > STANDARD_WINDOW || session.model?.includes('[1m]') ? LARGE_WINDOW : STANDARD_WINDOW;
 }
 
 export function formatTokens(n: number): string {
@@ -17,8 +23,8 @@ export function freshTokens(usage: { input: number; output: number; cacheWrite: 
   return usage.input + usage.output + usage.cacheWrite;
 }
 
-export function contextPercent(tokens: number): number {
-  return Math.min(100, Math.round((tokens / contextWindow(tokens)) * 100));
+export function contextPercent(session: Sized): number {
+  return Math.min(100, Math.round((session.contextTokens / contextWindow(session)) * 100));
 }
 
 export type ContextLevel = 'ok' | 'high' | 'crit';

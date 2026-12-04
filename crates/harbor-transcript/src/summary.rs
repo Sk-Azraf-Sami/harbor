@@ -4,18 +4,21 @@ use std::{
 };
 
 use chrono::{DateTime, Local, TimeZone};
-use harbor_domain::{DailyUsage, SessionDetails, TokenUsage};
+use harbor_domain::{DailyUsage, HourUsage, SessionDetails, TokenUsage};
 
 use crate::line::{self, Content};
 
 const TITLE_MAX: usize = 80;
+/// Long enough for a seven-day window with a day to spare.
+const HOURLY_KEPT_SECS: u64 = 8 * 24 * 3600;
 
 /// Days are the user's own calendar days, so "today" means what it does on their clock.
 pub fn summarise(reader: impl BufRead) -> SessionDetails {
-    summarise_in(reader, &Local)
+    let now = Local::now().timestamp().max(0) as u64;
+    summarise_in(reader, &Local, now.saturating_sub(HOURLY_KEPT_SECS))
 }
 
-fn summarise_in<Tz: TimeZone>(reader: impl BufRead, zone: &Tz) -> SessionDetails
+fn summarise_in<Tz: TimeZone>(reader: impl BufRead, zone: &Tz, hourly_since: u64) -> SessionDetails
 where
     Tz::Offset: std::fmt::Display,
 {
@@ -23,6 +26,7 @@ where
     let mut first_prompt = None;
     let mut seen = HashSet::new();
     let mut daily: BTreeMap<String, TokenUsage> = BTreeMap::new();
+    let mut hourly: BTreeMap<(u64, String), u64> = BTreeMap::new();
 
     for text in reader.lines().map_while(Result::ok) {
         let Some(line) = line::parse(&text) else {
@@ -66,7 +70,17 @@ where
                     if let Some(day) = line.timestamp.as_deref().and_then(|t| day_in(t, zone)) {
                         daily.entry(day).or_default().add(usage);
                     }
+                    let moment = line
+                        .timestamp
+                        .as_deref()
+                        .and_then(|t| DateTime::parse_from_rfc3339(t).ok())
+                        .map(|t| t.timestamp().max(0) as u64);
+                    if let Some(at) = moment.filter(|at| *at >= hourly_since) {
+                        let model = message.model.clone().unwrap_or_default();
+                        *hourly.entry((at - at % 3600, model)).or_default() += usage.fresh();
+                    }
                     details.context_tokens = usage.context();
+                    details.peak_context_tokens = details.peak_context_tokens.max(usage.context());
                     details.messages += 1;
                 }
                 if message.model.is_some() {
@@ -79,6 +93,14 @@ where
     details.daily = daily
         .into_iter()
         .map(|(day, usage)| DailyUsage { day, usage })
+        .collect();
+    details.hourly = hourly
+        .into_iter()
+        .map(|((hour_unix, model), fresh)| HourUsage {
+            hour_unix,
+            model,
+            fresh,
+        })
         .collect();
     if details.title.is_none() {
         details.title = first_prompt;
@@ -123,7 +145,7 @@ not json at all
 
     #[test]
     fn collects_details_and_counts_each_reply_once() {
-        let d = summarise_in(SAMPLE.as_bytes(), &chrono::Utc);
+        let d = summarise_in(SAMPLE.as_bytes(), &chrono::Utc, 0);
         assert_eq!(d.title.as_deref(), Some("Fix the login bug"));
         assert_eq!(d.cwd.as_deref(), Some("/home/me/app"));
         assert_eq!(d.git_branch.as_deref(), Some("feat/x"));
@@ -172,5 +194,29 @@ not json at all
             Some("2026-11-28")
         );
         assert_eq!(day_in("not a time", &chrono::Utc), None);
+    }
+
+    #[test]
+    fn keeps_the_peak_context_and_recent_hours_by_model() {
+        let lines = r#"{"type":"assistant","timestamp":"2026-11-28T06:10:00.000Z","message":{"id":"a","model":"claude-opus-5-5","usage":{"input_tokens":300000,"output_tokens":10}}}
+{"type":"assistant","timestamp":"2026-11-28T06:50:00.000Z","message":{"id":"b","model":"claude-opus-5-5","usage":{"input_tokens":1000,"output_tokens":5}}}
+{"type":"assistant","timestamp":"2026-11-28T08:05:00.000Z","message":{"id":"c","model":"claude-fable-5-2","usage":{"input_tokens":2000,"output_tokens":1}}}
+{"type":"assistant","timestamp":"2026-11-01T08:05:00.000Z","message":{"id":"d","model":"claude-fable-5-2","usage":{"input_tokens":7,"output_tokens":1}}}
+"#;
+        let cutoff = DateTime::parse_from_rfc3339("2026-11-20T00:00:00Z")
+            .unwrap()
+            .timestamp() as u64;
+        let d = summarise_in(lines.as_bytes(), &chrono::Utc, cutoff);
+        assert_eq!((d.context_tokens, d.peak_context_tokens), (7, 300_000));
+        let hours: Vec<_> = d
+            .hourly
+            .iter()
+            .map(|h| (h.model.as_str(), h.fresh))
+            .collect();
+        assert_eq!(
+            hours,
+            [("claude-opus-5-5", 301_015), ("claude-fable-5-2", 2_001)]
+        );
+        assert_eq!(d.hourly[0].hour_unix % 3600, 0);
     }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { budgetState, lastDays, tokensToday } from './report';
+import { budgetState, lastDays, limitRows, tightest, tokensSince, tokensToday } from './report';
 
 const usage = (input: number) => ({ input, output: 0, cacheRead: 999, cacheWrite: 0 });
 
@@ -36,5 +36,37 @@ describe('budgetState', () => {
     expect(budgetState(79, 100)).toBe('ok');
     expect(budgetState(80, 100)).toBe('near');
     expect(budgetState(100, 100)).toBe('over');
+  });
+});
+
+describe('limits', () => {
+  const now = new Date(2026, 10, 28, 12, 30);
+  const at = Math.floor(now.getTime() / 1000);
+  const hour = (ago: number) => at - (at % 3600) - ago * 3600;
+  const sessions = [
+    {
+      daily: [],
+      hourly: [
+        { hourUnix: hour(1), model: 'claude-opus-5-5', fresh: 100 },
+        { hourUnix: hour(6), model: 'claude-fable-5-2', fresh: 40 },
+        { hourUnix: hour(24 * 8), model: 'claude-fable-5-2', fresh: 999 },
+      ],
+    },
+  ];
+
+  it('adds up a window, for all models or one', () => {
+    expect(tokensSince(sessions, at - 5 * 3600)).toBe(100);
+    expect(tokensSince(sessions, at - 7 * 86_400)).toBe(140);
+    expect(tokensSince(sessions, at - 7 * 86_400, 'fable')).toBe(40);
+  });
+
+  it('lists only the budgets that are set and picks the tightest', () => {
+    const rows = limitRows(sessions, { daily: 0, fiveHour: 110, week: 1000, weekFable: 0 }, now);
+    expect(rows.map((r) => [r.name, r.used, r.state])).toEqual([
+      ['Last 5 hours', 100, 'near'],
+      ['Last 7 days', 140, 'ok'],
+    ]);
+    expect(tightest(rows)?.name).toBe('Last 5 hours');
+    expect(tightest([])).toBeNull();
   });
 });
