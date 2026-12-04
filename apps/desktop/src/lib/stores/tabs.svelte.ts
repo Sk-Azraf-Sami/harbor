@@ -5,8 +5,9 @@ import { settings } from './settings.svelte';
 export type Tab =
   | { key: string; kind: 'session'; sessionId: string }
   | { key: string; kind: 'shell'; title: string; cwd: string | null }
-  | { key: string; kind: 'launch'; title: string; form: NewSessionForm }
-  | { key: string; kind: 'fork'; title: string; sessionId: string }
+  // `adopted` is the session Claude Code created for this terminal, once its file has appeared.
+  | { key: string; kind: 'launch'; title: string; form: NewSessionForm; adopted?: string }
+  | { key: string; kind: 'fork'; title: string; sessionId: string; adopted?: string }
   | { key: string; kind: 'page'; page: PageId; title: string };
 
 export type PageId = 'usage' | 'memory' | 'config' | 'schedule' | 'settings';
@@ -49,7 +50,20 @@ export const tabs = $state({
 
 const sessionKey = (id: string) => `session:${id}`;
 
+/** The session a tab is showing: its own, or the one a new or forked terminal turned into. */
+export function sessionOf(tab: Tab | null | undefined): string | null {
+  if (!tab) return null;
+  if (tab.kind === 'session') return tab.sessionId;
+  return tab.kind === 'launch' || tab.kind === 'fork' ? (tab.adopted ?? null) : null;
+}
+
 export function openSession(id: string) {
+  // A session still running in the terminal that created it is shown there, not in a second tab.
+  const running = tabs.items.find((t) => t.kind !== 'session' && sessionOf(t) === id);
+  if (running) {
+    tabs.active = running.key;
+    return;
+  }
   const key = sessionKey(id);
   if (!tabs.items.some((t) => t.key === key)) tabs.items.push({ key, kind: 'session', sessionId: id });
   tabs.active = key;

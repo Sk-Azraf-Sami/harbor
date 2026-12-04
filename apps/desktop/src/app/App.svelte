@@ -11,7 +11,7 @@
   import SettingsPage from '../features/settings/SettingsPage.svelte';
   import UsagePage from '../features/usage/UsagePage.svelte';
   import NewSessionDialog from '../features/new-session/NewSessionDialog.svelte';
-  import { createdSession } from '../features/new-session/form';
+  import { createdSession, type NewSessionForm } from '../features/new-session/form';
   import { repositories } from '../features/sessions/views';
   import type { Command } from '../features/palette/commands';
   import Palette from '../features/palette/Palette.svelte';
@@ -46,6 +46,7 @@
     type Tab,
     resume,
     saveTabs,
+    sessionOf,
     tabs,
   } from '../lib/stores/tabs.svelte';
   import { listScripts, runAutomation, runScript } from '../lib/api/automation';
@@ -90,7 +91,7 @@
 
   const byId = $derived(new Map(sessions.map((s) => [s.id, s])));
   const activeTab = $derived(tabs.items.find((t) => t.key === tabs.active) ?? null);
-  const selected = $derived(activeTab?.kind === 'session' ? (byId.get(activeTab.sessionId) ?? null) : null);
+  const selected = $derived(byId.get(sessionOf(activeTab) ?? '') ?? null);
   const hasTerminal = (tab: Tab) =>
     tab.kind === 'launch' ||
     tab.kind === 'shell' ||
@@ -99,7 +100,8 @@
   const besideTab = $derived(
     tabs.beside !== tabs.active && activeTab?.kind !== 'page' ? (tabs.items.find((t) => t.key === tabs.beside) ?? null) : null,
   );
-  const isLive = $derived(selected !== null && tabs.live.includes(selected.id));
+  // A new or forked terminal that has turned into a session is live for as long as its tab is open.
+  const isLive = $derived(selected !== null && (activeTab?.kind !== 'session' || tabs.live.includes(selected.id)));
   const previewFile = $derived(selected && preview?.sessionId === selected.id ? preview.file : null);
 
   const lastSession = $derived.by(() => {
@@ -179,7 +181,7 @@
         const due = await takeDueSchedules();
         for (const s of due) {
           const form = { cwd: s.cwd, model: s.model, prompt: s.prompt, addDirs: [], worktreeBranch: null, folderId: null };
-          openLaunch(form, s.name);
+          launch(form, s.name);
         }
         if (due.length) scheduleStamp += 1;
       } catch (e) {
@@ -302,20 +304,40 @@
   }
 
   /** A new or forked session has ended, so the list is read again to show the file Claude Code wrote. */
+  /** Starts a new session's terminal and remembers which sessions existed, to spot the one it creates. */
+  function launch(form: NewSessionForm, title?: string) {
+    openLaunch(form, title);
+    if (tabs.active) knownAtLaunch.set(tabs.active, new Set(sessions.map((s) => s.id)));
+  }
+
+  function fork(session: Session) {
+    openFork(session.id, session.title ?? 'Untitled session');
+    if (tabs.active) knownAtLaunch.set(tabs.active, new Set(sessions.map((s) => s.id)));
+  }
+
+  // Claude Code writes a new session's file a moment after it starts. Once that file shows up in the list,
+  // the terminal's tab becomes that session: title, details and menus appear without reopening Harbor.
+  $effect(() => {
+    for (const tab of tabs.items) {
+      if ((tab.kind !== 'launch' && tab.kind !== 'fork') || tab.adopted) continue;
+      const before = knownAtLaunch.get(tab.key);
+      if (!before) continue;
+      const origin = tab.kind === 'launch' ? tab.form : { cwd: byId.get(tab.sessionId)?.cwd ?? '', worktreeBranch: null };
+      const made = createdSession(before, sessions, origin);
+      if (!made) continue;
+      tab.adopted = made.id;
+      const folder = tab.kind === 'launch' ? tab.form.folderId : null;
+      if (folder !== null) void mark(moveSession(made.id, folder), () => (made.folderId = folder));
+    }
+  });
+
+  /** A new or forked session's terminal has ended: its tab goes back to being a saved session. */
   async function finished(key: string) {
-    const tab = tabs.items.find((t) => t.key === key);
-    const before = knownAtLaunch.get(key);
+    const adopted = sessionOf(tabs.items.find((t) => t.key === key));
     knownAtLaunch.delete(key);
     closeTab(key);
-    try {
-      sessions = await listSessions();
-      if (tab?.kind !== 'launch' || tab.form.folderId === null || !before) return;
-      const made = createdSession(before, sessions, tab.form);
-      const folder = tab.form.folderId;
-      if (made) await mark(moveSession(made.id, folder), () => (made.folderId = folder));
-    } catch (e) {
-      error = String(e);
-    }
+    await refresh();
+    if (adopted && byId.has(adopted)) openSession(adopted);
   }
 
   /** Saves a mark, then shows it; a failed save leaves the screen as it was. */
@@ -349,7 +371,7 @@
     const running = tabs.live.includes(session.id);
     const items: MenuItem[] = [
       { label: 'Open', run: () => openSession(session.id) },
-      { label: 'Fork into a copy', run: () => openFork(session.id, session.title ?? 'Untitled session') },
+      { label: 'Fork into a copy', run: () => fork(session) },
       { label: session.pinned ? 'Unpin' : 'Pin', run: () => void pin(session, !session.pinned), divider: true },
       { label: 'Rename…', run: () => (asking = { kind: 'rename', session }) },
       { label: session.archived ? 'Unarchive' : 'Archive', run: () => void archive(session, !session.archived) },
@@ -529,7 +551,7 @@
               <ResumeBar
                 session={selected}
                 onresume={() => resumeLive(selected)}
-                onfork={() => openFork(selected.id, selected.title ?? 'Untitled session')}
+                onfork={() => fork(selected)}
               />
             {:else if !activeTab}
               <p class="hint">Pick a session from the list, or press + for a shell.</p>
@@ -647,8 +669,7 @@
       initialGroup={view.kind === 'folder' ? view.id : null}
       oncreate={(form) => {
         creating = false;
-        openLaunch(form);
-        if (tabs.active) knownAtLaunch.set(tabs.active, new Set(sessions.map((s) => s.id)));
+        launch(form);
       }}
       onclose={() => (creating = false)}
     />

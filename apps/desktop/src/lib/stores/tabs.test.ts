@@ -11,6 +11,7 @@ import {
   resetTabs,
   resume,
   savedTabs,
+  sessionOf,
   tabs,
   toggleBeside,
 } from './tabs.svelte';
@@ -69,6 +70,18 @@ describe('tabs', () => {
     closeOthers('session:b');
     expect(tabs.items.map((t) => t.key)).toEqual(['session:b']);
     expect(tabs.active).toBe('session:b');
+  });
+
+  it('a session running in the terminal that created it is shown there', () => {
+    openFork('a', 'Fix login');
+    const fork = tabs.items[0];
+    expect(sessionOf(fork)).toBeNull();
+    if (fork.kind === 'fork') fork.adopted = 'new';
+    expect(sessionOf(fork)).toBe('new');
+    openSession('b');
+    openSession('new');
+    expect(tabs.items).toHaveLength(2);
+    expect(tabs.active).toBe(fork.key);
   });
 
   it('closing a session tab ends its terminal', () => {

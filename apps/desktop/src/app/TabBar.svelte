@@ -2,7 +2,7 @@
   import type { Session } from '@harbor/bindings';
 
   import { openMenu } from '../lib/stores/menu.svelte';
-  import { closeOthers, closeTab, moveTab, openShell, tabs, toggleBeside } from '../lib/stores/tabs.svelte';
+  import { closeOthers, closeTab, moveTab, openShell, sessionOf, tabs, toggleBeside } from '../lib/stores/tabs.svelte';
 
   interface Props {
     sessions: Session[];
@@ -37,7 +37,8 @@
 
 <div class="tabs" role="tablist" aria-label="Open tabs">
   {#each tabs.items as tab (tab.key)}
-    {@const name = tab.kind === 'session' ? title(tab.sessionId) : tab.title}
+    {@const adopted = tab.kind === 'session' ? null : sessionOf(tab)}
+    {@const name = tab.kind === 'session' ? title(tab.sessionId) : adopted ? title(adopted) : tab.title}
     <!-- Dragging a tab onto another puts it there. -->
     <div
       class="tab"
@@ -59,7 +60,7 @@
       ondragend={() => (dragging = null)}
     >
       <button role="tab" aria-selected={tab.key === tabs.active} onclick={() => (tabs.active = tab.key)}>
-        {#if tab.kind === 'session' && tabs.live.includes(tab.sessionId)}<span class="dot" title="Terminal running"></span>{/if}
+        {#if adopted || (tab.kind === 'session' && tabs.live.includes(tab.sessionId))}<span class="dot" title="Terminal running"></span>{/if}
         <span class="name">{name}</span>
       </button>
       {#if tab.kind !== 'page' && tab.key !== tabs.active}
