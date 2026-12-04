@@ -94,3 +94,15 @@ fn folders_need_a_real_name_and_hold_sessions() {
     service.delete_folder(folder.id).unwrap();
     assert_eq!(service.find("project", &id).unwrap().folder_id, None);
 }
+
+#[test]
+fn a_session_in_use_cannot_be_deleted() {
+    let service = service();
+    let id = SessionId("new".into());
+    assert!(matches!(
+        service.files_to_delete("project", &id, 20 + 30),
+        Err(harbor_app::AppError::InUse)
+    ));
+    let files = service.files_to_delete("project", &id, 20 + 500).unwrap();
+    assert_eq!(files.len(), 1);
+}

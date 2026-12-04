@@ -11,9 +11,10 @@
     /** Keep the order given and show no day headings. */
     ungrouped?: boolean;
     onselect: (id: string) => void;
+    onmenu: (event: MouseEvent, session: Session) => void;
   }
 
-  let { title, sessions, selectedId, ungrouped = false, onselect }: Props = $props();
+  let { title, sessions, selectedId, ungrouped = false, onselect, onmenu }: Props = $props();
 
   let query = $state('');
   const now = Math.floor(Date.now() / 1000);
@@ -66,7 +67,7 @@
     {#each groups as group (group.name)}
       {#if group.name}<h3>{group.name}</h3>{/if}
       {#each group.items as session (session.id)}
-        <SessionRow {session} {now} selected={session.id === selectedId} marked={flat[cursor]?.id === session.id} {onselect} />
+        <SessionRow {session} {now} selected={session.id === selectedId} marked={flat[cursor]?.id === session.id} {onselect} {onmenu} />
       {/each}
     {:else}
       <p class="empty">{query ? 'No session matches that filter.' : 'No sessions yet.'}</p>

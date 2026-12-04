@@ -8,6 +8,7 @@
   import { openUrl } from '../../lib/api/client';
   import type { TerminalHandle, TerminalStarter } from '../../lib/api/terminal';
   import { layout } from '../../lib/stores/layout.svelte';
+  import { openMenu } from '../../lib/stores/menu.svelte';
   import { registerTerminal } from '../../lib/stores/terminals';
 
   interface Props {
@@ -24,6 +25,25 @@
   let term: Terminal | undefined;
   let refit: (() => void) | undefined;
   let error = $state('');
+
+  let type: ((data: string) => void) | undefined;
+
+  function terminalMenu(event: MouseEvent) {
+    const picked = term?.getSelection() ?? '';
+    openMenu(event, [
+      { label: 'Copy', disabled: !picked, run: () => void navigator.clipboard.writeText(picked).catch(() => {}) },
+      {
+        label: 'Paste',
+        run: () =>
+          void navigator.clipboard
+            .readText()
+            .then((text) => type?.(text))
+            .catch(() => (error = 'The system did not allow reading the clipboard. Use Ctrl+Shift+V.')),
+      },
+      { label: 'Select all', run: () => term?.selectAll(), divider: true },
+      { label: 'Clear the screen', run: () => term?.clear() },
+    ]);
+  }
 
   const follow = (uri: string) => void openUrl(uri).catch((e) => (error = String(e)));
 
@@ -58,6 +78,7 @@
       .catch((e) => (error = String(e)));
 
     const input = created.onData((data) => handle?.write(data));
+    type = (data) => handle?.write(data);
     const unregister = registerTerminal(
       untrack(() => name),
       (data) => handle?.write(data),
@@ -101,7 +122,7 @@
 </script>
 
 {#if error}<p role="alert">{error}</p>{/if}
-<div class="pad"><div class="host" bind:this={host}></div></div>
+<div class="pad" role="presentation" oncontextmenu={terminalMenu}><div class="host" bind:this={host}></div></div>
 
 <style>
   /* The padding sits on a wrapper: the fit add-on measures .host and would count padding as room for text,

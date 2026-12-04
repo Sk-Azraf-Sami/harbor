@@ -89,6 +89,19 @@ export function toggleBeside(key: string) {
   tabs.beside = !tab || tab.kind === 'page' || tabs.beside === key ? null : key;
 }
 
+/** Puts one tab where another is; the rest shuffle along. */
+export function moveTab(key: string, ontoKey: string) {
+  const from = tabs.items.findIndex((t) => t.key === key);
+  const to = tabs.items.findIndex((t) => t.key === ontoKey);
+  if (from < 0 || to < 0 || from === to) return;
+  const [tab] = tabs.items.splice(from, 1);
+  tabs.items.splice(to, 0, tab);
+}
+
+export function closeOthers(key: string) {
+  for (const tab of tabs.items.filter((t) => t.key !== key)) closeTab(tab.key);
+}
+
 export function closeTab(key: string) {
   const index = tabs.items.findIndex((t) => t.key === key);
   if (index < 0) return;

@@ -43,6 +43,10 @@ impl SessionStore for FakeSessionStore {
     fn config(&self, _session: Option<&Session>) -> Result<ClaudeConfig, AppError> {
         Ok(ClaudeConfig::default())
     }
+
+    fn files(&self, project: &str, id: &SessionId) -> Result<Vec<std::path::PathBuf>, AppError> {
+        Ok(vec![format!("/{project}/{}.jsonl", id.0).into()])
+    }
 }
 
 #[derive(Default)]

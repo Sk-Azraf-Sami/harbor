@@ -48,6 +48,12 @@ export async function open(port = 9333) {
       for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
       await sleep(250);
     },
+    async rightClick(what) {
+      const box = await page.js(`const e = ${page.find(what)}; if (!e) return null; e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
+      if (!box) throw new Error(`not found: ${what}`);
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: box.x, y: box.y, button: 'right', clickCount: 1 });
+      await sleep(250);
+    },
     async clickSel(sel) {
       const box = await page.js(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
       if (!box) throw new Error(`not found: ${sel}`);

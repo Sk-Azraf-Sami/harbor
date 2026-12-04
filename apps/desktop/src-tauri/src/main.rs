@@ -68,6 +68,7 @@ fn main() {
             commands::sessions::get_file_diff,
             commands::sessions::get_image_preview,
             commands::sessions::set_pinned,
+            commands::sessions::delete_session,
             commands::sessions::set_archived,
             commands::sessions::rename_session,
             commands::sessions::export_session,

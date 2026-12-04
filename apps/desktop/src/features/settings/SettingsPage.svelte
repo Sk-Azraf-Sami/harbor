@@ -312,7 +312,10 @@
   <section aria-labelledby="set-data">
     <h2 id="set-data">Data and privacy</h2>
     <ul>
-      <li>Harbor only reads Claude Code's session files. It never changes or deletes them.</li>
+      <li>
+        Harbor only reads Claude Code's session files and never changes them. The one exception is Delete, which you
+        start yourself and which moves a session to the trash.
+      </li>
       <li>Nothing leaves this computer. Harbor makes no network requests of its own.</li>
       <li>Pins and other marks you add are kept in Harbor's own database, separate from Claude Code.</li>
     </ul>

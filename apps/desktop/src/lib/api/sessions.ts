@@ -92,3 +92,7 @@ export const getConfig = (session: Pick<Session, 'project' | 'id'> | null) =>
       { scope: 'central', kind: 'deny', rule: 'Read(.env)' },
     ],
   }));
+
+/** Moves the session's files to the desktop's trash. Refused while the session looks to be running. */
+export const deleteSession = (session: Pick<Session, 'project' | 'id'>) =>
+  call<void>('delete_session', { project: session.project, id: session.id }, () => undefined);

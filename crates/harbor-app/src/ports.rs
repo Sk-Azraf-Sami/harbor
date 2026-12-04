@@ -18,6 +18,8 @@ pub trait SessionStore: Send + Sync {
     fn memory(&self, session: Option<&Session>) -> Result<Vec<MemoryFile>, AppError>;
     /// Claude Code's own settings, user-level plus those of `session`'s project when one is given.
     fn config(&self, session: Option<&Session>) -> Result<ClaudeConfig, AppError>;
+    /// Everything on disk that belongs to one session: its file, and its side folder when there is one.
+    fn files(&self, project: &str, id: &SessionId) -> Result<Vec<PathBuf>, AppError>;
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]

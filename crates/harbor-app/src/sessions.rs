@@ -1,4 +1,4 @@
-use std::cmp::Reverse;
+use std::{cmp::Reverse, path::PathBuf};
 
 use harbor_domain::{
     Activity, ClaudeConfig, Folder, MemoryFile, SearchHit, Session, SessionId, Turn, UsageReport,
@@ -12,6 +12,8 @@ use crate::{
 
 const MATCHES_PER_SESSION: usize = 5;
 const MAX_TITLE_CHARS: usize = 200;
+/// A session file written this recently probably has Claude Code attached to it.
+const IN_USE_SECS: u64 = 120;
 const MAX_FOLDER_CHARS: usize = 60;
 
 fn folder_name(name: &str) -> Result<&str, AppError> {
@@ -99,6 +101,21 @@ impl<S: SessionStore, M: Marks> SessionService<S, M> {
 
     pub fn delete_folder(&self, id: u32) -> Result<(), AppError> {
         self.marks.delete_folder(id)
+    }
+
+    /// The files to remove when a session is deleted. Refused while the session looks to be in use.
+    pub fn files_to_delete(
+        &self,
+        project: &str,
+        id: &SessionId,
+        now_unix: u64,
+    ) -> Result<Vec<PathBuf>, AppError> {
+        let session = self.find(project, id)?;
+        let idle_for = now_unix.saturating_sub(session.updated_unix.unwrap_or(0));
+        if idle_for < IN_USE_SECS {
+            return Err(AppError::InUse);
+        }
+        self.store.files(project, id)
     }
 
     pub fn export(

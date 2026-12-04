@@ -26,7 +26,10 @@
   import Terminal from '../features/terminal/Terminal.svelte';
   import Transcript from '../features/transcript/Transcript.svelte';
   import { createFolder, deleteFolder, listFolders, moveSession, renameFolder } from '../lib/api/folders';
-  import { listSessions, renameSession, setArchived, setPinned } from '../lib/api/sessions';
+  import { deleteSession, listSessions, renameSession, setArchived, setPinned } from '../lib/api/sessions';
+  import AskDialog from '../lib/components/AskDialog.svelte';
+  import ContextMenu from '../lib/components/ContextMenu.svelte';
+  import { type MenuItem, openMenu } from '../lib/stores/menu.svelte';
   import { openShell as shellStarter, resumeSession, startSession } from '../lib/api/terminal';
   import { layout, LAYOUT_DEFAULTS, saveLayout } from '../lib/stores/layout.svelte';
   import { isImage } from '../lib/utils/format';
@@ -46,7 +49,7 @@
     tabs,
   } from '../lib/stores/tabs.svelte';
   import { listScripts, runAutomation, runScript } from '../lib/api/automation';
-  import { closeWindow, onCloseRequest, onSessionLink, setZoom } from '../lib/api/client';
+  import { closeWindow, onCloseRequest, onSessionLink, setSystemTheme, setZoom } from '../lib/api/client';
   import { getLiveStatus, notify } from '../lib/api/live';
   import { takeDueSchedules } from '../lib/api/schedules';
   import { LIVE_LABELS, live, setLive } from '../lib/stores/live.svelte';
@@ -74,6 +77,8 @@
   const DETAILS_NEED_PX = 640;
   const detailsFit = $derived(workWidth === 0 || workWidth >= DETAILS_NEED_PX);
   let closing = $state(false);
+  // The one question on screen: a new name for a session, or whether to delete one.
+  let asking = $state<{ kind: 'rename' | 'delete'; session: Session } | null>(null);
   let scripts = $state<string[]>([]);
   // Session ids that existed when each new-session tab was opened, to tell afterwards which one it created.
   const knownAtLaunch = new Map<string, Set<string>>();
@@ -132,7 +137,8 @@
   });
 
   $effect(() => {
-    void refresh();
+    // Run once at start. Untracked, or reading the list inside would make every change to it start this again.
+    untrack(() => void refresh());
     listFolders()
       .then((list) => {
         folders = list;
@@ -199,6 +205,11 @@
 
   $effect(() => {
     models.used = [...new Set(sessions.map((s) => s.model ?? '').filter(Boolean))];
+  });
+
+  $effect(() => {
+    const mode = themes.find((t) => t.id === layout.theme)?.mode === 'light' ? 'light' : 'dark';
+    void setSystemTheme(mode).catch(() => {});
   });
 
   $effect(() => saveLayout($state.snapshot(layout)));
@@ -334,6 +345,35 @@
       if (view.kind === 'folder' && view.id === id) view = { kind: 'all' };
     });
 
+  function sessionMenu(event: MouseEvent, session: Session) {
+    const running = tabs.live.includes(session.id);
+    const items: MenuItem[] = [
+      { label: 'Open', run: () => openSession(session.id) },
+      { label: 'Fork into a copy', run: () => openFork(session.id, session.title ?? 'Untitled session') },
+      { label: session.pinned ? 'Unpin' : 'Pin', run: () => void pin(session, !session.pinned), divider: true },
+      { label: 'Rename…', run: () => (asking = { kind: 'rename', session }) },
+      { label: session.archived ? 'Unarchive' : 'Archive', run: () => void archive(session, !session.archived) },
+      ...folders.map((f, i) => ({
+        label: `Move to ${f.name}`,
+        hint: session.folderId === f.id ? 'here now' : undefined,
+        disabled: session.folderId === f.id,
+        divider: i === 0,
+        run: () => void move(session, f.id),
+      })),
+      ...(session.folderId !== null ? [{ label: 'Take out of its folder', run: () => void move(session, null) }] : []),
+      { label: 'Copy session ID', run: () => void navigator.clipboard.writeText(session.id).catch(() => {}), divider: true },
+      { label: 'Delete…', danger: true, disabled: running, hint: running ? 'running' : undefined, run: () => (asking = { kind: 'delete', session }), divider: true },
+    ];
+    openMenu(event, items);
+  }
+
+  async function remove(session: Session) {
+    await mark(deleteSession(session), () => {
+      closeTab(`session:${session.id}`);
+      sessions = sessions.filter((s) => s.id !== session.id);
+    });
+  }
+
   // The list is read again because clearing a name brings back a title only the backend knows.
   const rename = (session: Session, title: string) =>
     mark(renameSession(session.id, title), async () => (sessions = await listSessions()));
@@ -346,7 +386,14 @@
   </header>
 {/snippet}
 
-<svelte:window onkeydowncapture={shortcut} />
+<!-- The webview's own right-click menu is drawn by the system and ignores the theme. It is kept only in
+     text fields, where Cut, Copy and Paste are worth having. -->
+<svelte:window
+  onkeydowncapture={shortcut}
+  oncontextmenu={(e) => {
+    if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
+  }}
+/>
 
 <div
   class="app th-{layout.theme}"
@@ -393,6 +440,7 @@
           ungrouped={view.kind === 'activity'}
           selectedId={selected?.id ?? null}
           onselect={openSession}
+          onmenu={sessionMenu}
         />
       {/if}
     </aside>
@@ -407,7 +455,7 @@
   {/if}
 
   <main hidden={!layout.mainOpen && !layout.focus}>
-    <div class="tabrow"><TabBar {sessions} shellFolder={selected?.cwd ?? null} /></div>
+    <div class="tabrow"><TabBar {sessions} shellFolder={selected?.cwd ?? null} onnew={() => (creating = true)} /></div>
     {#if error}<p role="alert">{error}</p>{/if}
 
     {#if selected}
@@ -557,6 +605,35 @@
       oncancel={() => (closing = false)}
     />
   {/if}
+
+  {#if asking?.kind === 'rename'}
+    <AskDialog
+      title="Rename session"
+      body="Leave it empty to go back to the name Claude Code gave it."
+      value={asking.session.title ?? ''}
+      placeholder="Session name"
+      confirm="Rename"
+      onconfirm={(title) => {
+        if (asking) void rename(asking.session, title);
+        asking = null;
+      }}
+      oncancel={() => (asking = null)}
+    />
+  {:else if asking?.kind === 'delete'}
+    <AskDialog
+      title="Delete this session?"
+      body={`“${asking.session.title ?? 'Untitled session'}” will be moved to the trash, with its transcript. You can put it back from the trash; Claude Code will not find it until you do.`}
+      confirm="Move to trash"
+      danger
+      onconfirm={() => {
+        if (asking) void remove(asking.session);
+        asking = null;
+      }}
+      oncancel={() => (asking = null)}
+    />
+  {/if}
+
+  <ContextMenu />
 
   {#if paletteOpen}
     <Palette {commands} onclose={() => (paletteOpen = false)} />

@@ -8,6 +8,10 @@ pub enum AppError {
     InvalidPattern(String),
     #[error("{0}")]
     InvalidName(&'static str),
+    #[error(
+        "this session changed in the last two minutes and may still be running; close it first"
+    )]
+    InUse,
     #[error("session not found")]
     NotFound,
     #[error("more than one session matches")]

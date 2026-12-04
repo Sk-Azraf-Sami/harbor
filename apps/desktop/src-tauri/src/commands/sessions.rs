@@ -229,3 +229,31 @@ pub fn get_config(
     let session = project.as_deref().zip(id.as_ref());
     state.sessions.config(session).map_err(|e| e.to_string())
 }
+
+/// Moves a session's files to the desktop's trash, from where they can be put back. Nothing is erased.
+#[tauri::command(async)]
+pub fn delete_session(
+    state: State<'_, AppState>,
+    project: String,
+    id: String,
+) -> Result<(), String> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let files = state
+        .sessions
+        .files_to_delete(&project, &SessionId(id), now)
+        .map_err(|e| e.to_string())?;
+    let done = harbor_host::HostCommand::new("gio")
+        .arg("trash")
+        .arg("--")
+        .args(files.iter().map(|f| f.to_string_lossy().into_owned()))
+        .build()
+        .output()
+        .map_err(|_| "the `gio` command is needed to move files to the trash".to_string())?;
+    if done.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&done.stderr).trim().to_string())
+    }
+}

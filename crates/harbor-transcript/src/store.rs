@@ -154,6 +154,19 @@ impl SessionStore for FsSessionStore {
         Ok(read_config(claude_dir, session))
     }
 
+    fn files(&self, project: &str, id: &SessionId) -> Result<Vec<PathBuf>, AppError> {
+        let file = self.path(project, id)?;
+        if !is_real_file(&file) {
+            return Err(AppError::NotFound);
+        }
+        // Claude Code keeps subagent transcripts and large tool results in a folder named after the session.
+        let folder = file.with_extension("");
+        let has_folder = fs::symlink_metadata(&folder).is_ok_and(|m| m.file_type().is_dir());
+        Ok(std::iter::once(file)
+            .chain(has_folder.then_some(folder))
+            .collect())
+    }
+
     fn activity(&self, project: &str, id: &SessionId) -> Result<Activity, AppError> {
         let cwd = self.details(&self.path(project, id)?).cwd;
         Ok(read_activity(self.open(project, id)?, cwd.as_deref()))

@@ -67,3 +67,10 @@ export async function checkFolder(path: string): Promise<FolderCheck> {
 }
 
 export const canPickFolder = inTauri || import.meta.env.DEV;
+
+/** Tells the desktop which way Harbor's theme leans, so menus and dialogs the system draws match it. */
+export async function setSystemTheme(mode: 'light' | 'dark') {
+  if (!inTauri) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().setTheme(mode);
+}

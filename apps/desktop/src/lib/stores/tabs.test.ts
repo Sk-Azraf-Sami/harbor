@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  closeOthers,
   closeTab,
+  moveTab,
   openFork,
   openPage,
   openSession,
@@ -54,6 +56,19 @@ describe('tabs', () => {
     openFork('a', 'Fix login');
     expect(tabs.items.at(-1)).toMatchObject({ kind: 'fork', title: 'Copy of Fix login', sessionId: 'a' });
     expect(savedTabs(tabs.items, tabs.active).items.map((t) => t.kind)).toEqual(['session']);
+  });
+
+  it('tabs can be reordered and the others closed', () => {
+    openSession('a');
+    openSession('b');
+    openSession('c');
+    moveTab('session:c', 'session:a');
+    expect(tabs.items.map((t) => t.key)).toEqual(['session:c', 'session:a', 'session:b']);
+    moveTab('session:c', 'session:b');
+    expect(tabs.items.map((t) => t.key)).toEqual(['session:a', 'session:b', 'session:c']);
+    closeOthers('session:b');
+    expect(tabs.items.map((t) => t.key)).toEqual(['session:b']);
+    expect(tabs.active).toBe('session:b');
   });
 
   it('closing a session tab ends its terminal', () => {

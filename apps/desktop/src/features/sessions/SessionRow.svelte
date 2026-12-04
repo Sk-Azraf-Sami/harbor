@@ -10,9 +10,10 @@
     marked: boolean;
     now: number;
     onselect: (id: string) => void;
+    onmenu: (event: MouseEvent, session: Session) => void;
   }
 
-  let { session, selected, marked, now, onselect }: Props = $props();
+  let { session, selected, marked, now, onselect, onmenu }: Props = $props();
 
   const percent = $derived(contextPercent(session.contextTokens));
   const level = $derived(contextLevel(percent));
@@ -28,6 +29,7 @@
   aria-current={selected}
   tabindex="-1"
   onclick={() => onselect(session.id)}
+  oncontextmenu={(e) => onmenu(e, session)}
 >
   <span class="line">
     {#if status}<span class="live {status.state}" title={status.message ?? LIVE_LABELS[status.state]}></span>{/if}
